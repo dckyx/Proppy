@@ -1,0 +1,161 @@
+# Pełny stack DEV: PostGIS + Redis + Django runserver + Celery + Next.js dev
+# Hot reload przez volume (kod z hosta).
+#
+#   docker compose up --build
+#
+# http://localhost:3000  |  http://localhost:8000
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-crm_db}
+      POSTGRES_USER: ${POSTGRES_USER:-crm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crm_pass}
+    ports:
+      - "127.0.0.1:${POSTGRES_PUBLISH_PORT:-5433}:5432"  # tylko lokalnie
+    volumes:
+      - backend_crm_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crm_user} -d ${POSTGRES_DB:-crm_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REDIS_PUBLISH_PORT:-6379}:6379"  # Redis bez hasła - tylko lokalnie
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ./Backend_CRM
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-django-insecure-docker-dev-only}
+      DEBUG: ${DEBUG:-1}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      PLATFORM_RP_ID: ${PLATFORM_RP_ID:-localhost}
+      PLATFORM_ORIGINS: ${PLATFORM_ORIGINS:-http://localhost:3000}
+      PLATFORM_TENANT_ROOT: ${PLATFORM_TENANT_ROOT:-localhost}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-crm_db}
+      POSTGRES_USER: ${POSTGRES_USER:-crm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crm_pass}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      CELERY_TASK_ALWAYS_EAGER: "0"
+      RUN_MIGRATIONS: "1"
+      SERVE_MEDIA: "1"
+      MEDIA_PUBLIC_BASE: ${MEDIA_PUBLIC_BASE:-http://localhost:8000/media}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-localhost}
+      EMAIL_PORT: ${EMAIL_PORT:-25}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-0}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Proppy CRM <no-reply@localhost>}
+      AWS_STORAGE_BUCKET_NAME: ${AWS_STORAGE_BUCKET_NAME:-}
+      AWS_S3_REGION_NAME: ${AWS_S3_REGION_NAME:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_S3_PRIVATE: ${AWS_S3_PRIVATE:-true}
+      AWS_S3_SSE: ${AWS_S3_SSE:-AES256}
+    volumes:
+      - ./Backend_CRM:/app
+      - media_data:/app/media
+    ports:
+      - "${BACKEND_PUBLISH_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery:
+    build:
+      context: ./Backend_CRM
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-django-insecure-docker-dev-only}
+      DEBUG: ${DEBUG:-1}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
+      PLATFORM_TENANT_ROOT: ${PLATFORM_TENANT_ROOT:-localhost}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-crm_db}
+      POSTGRES_USER: ${POSTGRES_USER:-crm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crm_pass}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      CELERY_TASK_ALWAYS_EAGER: "0"
+      RUN_MIGRATIONS: "0"
+      MEDIA_PUBLIC_BASE: ${MEDIA_PUBLIC_BASE:-http://localhost:8000/media}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-localhost}
+      EMAIL_PORT: ${EMAIL_PORT:-25}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-0}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Proppy CRM <no-reply@localhost>}
+      AWS_STORAGE_BUCKET_NAME: ${AWS_STORAGE_BUCKET_NAME:-}
+      AWS_S3_REGION_NAME: ${AWS_S3_REGION_NAME:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_S3_PRIVATE: ${AWS_S3_PRIVATE:-true}
+      AWS_S3_SSE: ${AWS_S3_SSE:-AES256}
+    command: ["celery", "-A", "Backend_CRM", "worker", "-l", "info"]
+    volumes:
+      - ./Backend_CRM:/app
+      - media_data:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./Frontend_CRM
+      dockerfile: Dockerfile.dev
+    command:
+      [
+        "sh",
+        "-c",
+        "if [ ! -x node_modules/.bin/next ] || [ ! -d node_modules/react-grid-layout ]; then npm ci; fi && npm run dev -- -H 0.0.0.0 -p 3000",
+      ]
+    environment:
+      API_INTERNAL_URL: http://backend:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_ROOT_DOMAIN: ${NEXT_PUBLIC_ROOT_DOMAIN:-localhost:3000}
+      NEXT_PUBLIC_TENANT_HEADER: ${NEXT_PUBLIC_TENANT_HEADER:-X-Tenant-Host}
+      AUTH_ACCESS_COOKIE: ${AUTH_ACCESS_COOKIE:-crm_access_token}
+      AUTH_REFRESH_COOKIE: ${AUTH_REFRESH_COOKIE:-crm_refresh_token}
+      PLATFORM_ADMIN_PATH: ${PLATFORM_ADMIN_PATH:-/admin}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./Frontend_CRM:/app
+      - frontend_node_modules:/app/node_modules
+      - frontend_next:/app/.next
+    ports:
+      - "${FRONTEND_PUBLISH_PORT:-3000}:3000"
+    depends_on:
+      - backend
+
+volumes:
+  backend_crm_postgres_data:
+    external: true
+  media_data:
+  frontend_node_modules:
+  frontend_next:

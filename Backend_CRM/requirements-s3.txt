@@ -1,0 +1,2 @@
+# Optional object storage (gallery / documents). App falls back to MEDIA_ROOT without it.
+boto3>=1.34.0

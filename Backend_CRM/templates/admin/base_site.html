@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+  <a href="{% url 'admin:index' %}">
+    {% if platform_tenant_access %}
+      CRM — {{ platform_tenant_name }}
+    {% else %}
+      {{ site_header|default:_('Django administration') }}
+    {% endif %}
+  </a>
+</h1>
+{% endblock %}
+
+{% block nav-global %}
+  {% if platform_tenant_access and user.is_superuser %}
+    <div style="padding:8px 16px;background:#7c2d12;color:#fff;font-weight:600;">
+      Platform superuser managing tenant
+      <strong>{{ platform_tenant_name }}</strong>
+      ({{ platform_tenant_schema }})
+      —
+      <a href="{% url 'platform_exit_tenant' %}" style="color:#fde68a;">Exit tenant</a>
+    </div>
+  {% elif user.is_superuser and not platform_tenant_access %}
+    <div style="padding:6px 16px;background:#1e3a5f;color:#e2e8f0;font-size:13px;">
+      SaaS admin — open an agency and click <em>Manage tenant data</em> to work inside that office.
+    </div>
+  {% endif %}
+{% endblock %}

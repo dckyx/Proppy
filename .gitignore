@@ -1,0 +1,23 @@
+# Sekrety i konfiguracja lokalna
+.env
+.env.*
+!.env.docker.example
+
+# Zależności i artefakty budowania
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.venv/
+
+# Dane lokalne
+media/
+staticfiles/
+*.tar.gz
+.DS_Store
+.ruff_cache/
+other stuff/
+_backup*
+*.pptx
+*.docx
+*.pdf
