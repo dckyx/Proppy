@@ -1,0 +1,266 @@
+@import "tailwindcss";
+
+:root {
+  --agency-primary: #0c1f1a;
+  --agency-secondary: #1a3a32;
+  --agency-accent: #c4a574;
+  --agency-background: #f7f4ef;
+  --agency-foreground: #14201c;
+  --agency-muted: #ebe6de;
+  --agency-radius: 0.75rem;
+  --agency-font-heading:
+    var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --agency-font-body:
+    var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--agency-background);
+  --color-foreground: var(--agency-foreground);
+  --color-primary: var(--agency-primary);
+  --color-secondary: var(--agency-secondary);
+  --color-accent: var(--agency-accent);
+  --color-muted: var(--agency-muted);
+  --color-crm-button: var(--crm-button, var(--agency-primary));
+  --color-crm-button-fg: var(--crm-button-fg, #ffffff);
+  --radius-agency: var(--agency-radius);
+  --font-sans: var(--agency-font-body);
+  --font-heading: var(--agency-font-heading);
+  --animate-fade-in: fade-in 0.45s ease-out both;
+  --animate-fade-up: fade-up 0.55s ease-out both;
+  --animate-row-in: fade-up 0.35s ease-out both;
+  --animate-fade-up-delay: fade-up 0.55s ease-out 0.12s both;
+  --animate-fade-up-delay-2: fade-up 0.55s ease-out 0.22s both;
+  --animate-soft-pulse: soft-pulse 2.4s ease-in-out infinite;
+  --animate-marquee-ltr: marquee-ltr 40s linear infinite;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes marquee-ltr {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* react-grid-layout — minimum potrzebne do DnD widżetów */
+.react-grid-layout {
+  position: relative;
+}
+
+.react-grid-item {
+  transition:
+    left 150ms ease,
+    top 150ms ease,
+    width 150ms ease,
+    height 150ms ease;
+}
+
+.react-grid-item.cssTransforms {
+  transition-property: transform, width, height;
+}
+
+.react-grid-item.react-draggable-dragging,
+.react-grid-item.resizing {
+  transition: none;
+  z-index: 20;
+}
+
+.react-grid-item.react-grid-placeholder {
+  background: var(--agency-muted);
+  border-radius: var(--agency-radius);
+  opacity: 0.7;
+  z-index: 2;
+  user-select: none;
+}
+
+.react-resizable-hide > .react-resizable-handle {
+  display: none;
+}
+
+/* Sformatowany opis oferty (edytor w CRM + strona publiczna) */
+.property-desc-html h2 {
+  font-family: var(--agency-font-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0.85em 0 0.35em;
+  color: var(--agency-primary);
+}
+
+.property-desc-html h3 {
+  font-family: var(--agency-font-heading);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0.75em 0 0.3em;
+  color: var(--agency-primary);
+}
+
+.property-desc-html p {
+  margin: 0.45em 0;
+}
+
+.property-desc-html ul {
+  list-style: disc;
+  margin: 0.5em 0;
+  padding-left: 1.35rem;
+}
+
+.property-desc-html ol {
+  list-style: decimal;
+  margin: 0.5em 0;
+  padding-left: 1.35rem;
+}
+
+.property-desc-html blockquote {
+  border-left: 3px solid
+    color-mix(in srgb, var(--agency-accent) 70%, transparent);
+  margin: 0.65em 0;
+  padding-left: 0.85rem;
+  color: color-mix(in srgb, var(--agency-foreground) 75%, transparent);
+}
+
+.property-desc-html a {
+  color: var(--agency-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.property-desc-html hr {
+  border: 0;
+  border-top: 1px solid
+    color-mix(in srgb, var(--agency-primary) 15%, transparent);
+  margin: 1em 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Zasady wizualne projektu                                            */
+/*                                                                     */
+/* 1. Odstępy: skala 4 px (Tailwind: 1, 2, 3, 4, 6, 8) — bez wartości   */
+/*    „na oko”. Odstęp między blokami = 6 (24 px), w karcie = 4–5.      */
+/* 2. Proporcje: układ główna kolumna : panel boczny ≈ 1,618 : 1        */
+/*    (złoty podział) — klasa `layout-golden`.                          */
+/* 3. Typografia: tekst 14 px (text-sm), podpisy 12 px (text-xs),        */
+/*    tytuł strony 24 px. Różnica ok. 1,2× między poziomami.            */
+/* 4. Kolor: jeden kolor akcji (primary); czerwień tylko dla akcji       */
+/*    destrukcyjnych i błędów.                                          */
+/* ------------------------------------------------------------------ */
+
+/* Układ „złoty podział”: kolumna główna szersza 1,618 razy od bocznej. */
+@utility layout-golden {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: 64rem) {
+    grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
+  }
+}
+
+/*
+ * Wyłączenie HDR: zdjęcia HDR (np. Ultra HDR JPEG, AVIF) na ekranach HDR świecą
+ * jaśniej niż reszta strony. `dynamic-range-limit: standard` każe przeglądarce
+ * pokazywać je w zwykłym zakresie SDR. Dziedziczy się, więc wystarczy na :root;
+ * dla pewności ustawiamy też wprost na elementach multimedialnych.
+ */
+:root,
+img,
+video,
+canvas {
+  dynamic-range-limit: standard;
+}
+
+/* Widoczny fokus z klawiatury (dostępność, WCAG 2.4.7). */
+:focus-visible {
+  outline: 2px solid var(--agency-primary);
+  outline-offset: 2px;
+}
+
+/* Pola formularza mają własny stan fokusu (ramka + poświata). */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+/*
+ * Płynne interakcje na stronie wizytówki (klasa `site-smooth` w layoucie).
+ * Warstwa base: klasy Tailwinda (np. duration-300) nadal mają pierwszeństwo.
+ */
+@layer base {
+  .site-smooth a,
+  .site-smooth button,
+  .site-smooth input,
+  .site-smooth select,
+  .site-smooth textarea,
+  .crm-smooth a,
+  .crm-smooth button,
+  .crm-smooth input,
+  .crm-smooth select,
+  .crm-smooth textarea {
+    transition-property:
+      color, background-color, border-color, box-shadow, opacity, scale,
+      translate;
+    transition-duration: 0.22s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .site-smooth button:not(:disabled):active,
+  .site-smooth a[class*="rounded"]:active,
+  .crm-smooth button:not(:disabled):active {
+    scale: 0.98;
+  }
+
+  /* Pola formularza: ramka i poświata pojawiają się płynnie. */
+  .site-smooth input:focus,
+  .site-smooth select:focus,
+  .site-smooth textarea:focus {
+    border-color: var(--agency-primary);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--agency-primary) 14%, transparent);
+  }
+}
+
+/* Użytkownicy z ograniczeniem ruchu nie dostają animacji. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

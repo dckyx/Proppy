@@ -45,9 +45,4 @@ AWS_S3_SSE=AES256
 
 Compose przekazuje je do `backend` i `celery`. Bucket: prywatny + Block Public Access; API wystawia presigned URL.
 
-## Tylko baza (stary workflow)
-
-```bash
-cd Backend_CRM && docker compose up -d
-# potem lokalnie: runserver + next dev
-```
+Wdrożenie na serwer (Cloudflare Tunnel): zob. `DEPLOY.md`.

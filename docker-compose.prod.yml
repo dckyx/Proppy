@@ -1,0 +1,134 @@
+# Stack PRODUKCYJNY: gunicorn + zbudowany Next.js + Cloudflare Tunnel.
+# Nic nie wystawia portów na świat - ruch wchodzi wyłącznie przez tunel (kontener cloudflared).
+#
+#   cp .env.prod.example .env.prod   # i uzupełnij
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Instrukcja krok po kroku: DEPLOY.md
+
+x-backend-env: &backend-env
+  SECRET_KEY: ${SECRET_KEY:?ustaw SECRET_KEY (min. 40 znaków)}
+  DEBUG: "0"
+  # "backend" = Host, którym łączy się frontend wewnątrz sieci Dockera
+  ALLOWED_HOSTS: backend,${DOMAIN:?ustaw DOMAIN},.${DOMAIN}
+  # TLS kończy Cloudflare; wewnątrz sieci Docker ruch idzie po http
+  SECURE_SSL_REDIRECT: "0"
+  PLATFORM_TENANT_ROOT: ${DOMAIN}
+  PLATFORM_RP_ID: ${DOMAIN}
+  PLATFORM_ORIGINS: https://${DOMAIN}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:-crm_db}
+  POSTGRES_USER: ${POSTGRES_USER:-crm_user}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ustaw POSTGRES_PASSWORD}
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/0
+  CELERY_TASK_ALWAYS_EAGER: "0"
+  MEDIA_PUBLIC_BASE: ${MEDIA_PUBLIC_BASE:-}
+  EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+  EMAIL_HOST: ${EMAIL_HOST:-localhost}
+  EMAIL_PORT: ${EMAIL_PORT:-25}
+  EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+  EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+  EMAIL_USE_TLS: ${EMAIL_USE_TLS:-0}
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Proppy CRM <no-reply@localhost>}
+  AWS_STORAGE_BUCKET_NAME: ${AWS_STORAGE_BUCKET_NAME:-}
+  AWS_S3_REGION_NAME: ${AWS_S3_REGION_NAME:-}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+  AWS_S3_PRIVATE: ${AWS_S3_PRIVATE:-true}
+  AWS_S3_SSE: ${AWS_S3_SSE:-AES256}
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-crm_db}
+      POSTGRES_USER: ${POSTGRES_USER:-crm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crm_user} -d ${POSTGRES_DB:-crm_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ./Backend_CRM
+    restart: unless-stopped
+    # CMD z Dockerfile: gunicorn. Migracje robi entrypoint.
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "1"
+      SERVE_MEDIA: "0"
+    volumes:
+      - media_data:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery:
+    build:
+      context: ./Backend_CRM
+    restart: unless-stopped
+    command: ["celery", "-A", "Backend_CRM", "worker", "-l", "info"]
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "0"
+    volumes:
+      - media_data:/app/media
+    depends_on:
+      backend:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./Frontend_CRM
+      args:
+        # Wartości NEXT_PUBLIC_* są wbijane w build, więc po zmianie zrób --build.
+        NEXT_PUBLIC_API_URL: https://${DOMAIN}
+        NEXT_PUBLIC_ROOT_DOMAIN: ${DOMAIN}
+        NEXT_PUBLIC_TENANT_HEADER: X-Tenant-Host
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://backend:8000
+      NEXT_PUBLIC_ROOT_DOMAIN: ${DOMAIN}
+      AUTH_ACCESS_COOKIE: crm_access_token
+      AUTH_REFRESH_COOKIE: crm_refresh_token
+      PLATFORM_ADMIN_PATH: ${PLATFORM_ADMIN_PATH:-/admin}
+    depends_on:
+      - backend
+
+  # Brama do świata: tunel wychodzący do Cloudflare (bez otwierania portów na serwerze).
+  # Hostnames ustawiasz w panelu Cloudflare (Zero Trust -> Networks -> Tunnels):
+  #   DOMAIN   -> http://frontend:3000
+  #   *.DOMAIN -> http://frontend:3000
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?wklej token tunelu z panelu Cloudflare}
+    depends_on:
+      - frontend
+
+volumes:
+  postgres_data:
+  media_data:

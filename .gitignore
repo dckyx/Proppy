@@ -21,3 +21,5 @@ _backup*
 *.pptx
 *.docx
 *.pdf
+!.env.prod.example
+.env.prod

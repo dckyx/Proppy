@@ -45,7 +45,8 @@ wszystkie biura (tańsze utrzymanie niż osobna instalacja dla każdego).
 Inżynierka/
 ├── Frontend_CRM/     Next.js (App Router) + TypeScript + Tailwind
 ├── Backend_CRM/      Django + DRF + django-tenants
-├── docker-compose.yml  cały stack deweloperski
+├── docker-compose.yml       stack deweloperski
+├── docker-compose.prod.yml stack produkcyjny (Cloudflare Tunnel), zob. DEPLOY.md
 ├── DOCKER.md         instrukcja uruchomienia
 └── other stuff/      materiały do pracy (diagramy, analizy) — poza kodem
 ```
