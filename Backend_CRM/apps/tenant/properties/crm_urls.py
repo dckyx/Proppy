@@ -10,13 +10,17 @@ from apps.tenant.operations.crm_views import (
     ValuationDetailView,
     ValuationPdfView,
 )
-from apps.tenant.properties.crm_views import (
-    DictionaryListView,
+from apps.tenant.properties.document_views import (
     DocumentDetailView,
     DocumentListCreateView,
+)
+from apps.tenant.properties.gallery_views import (
     GalleryDetailView,
     GalleryListCreateView,
     GalleryReorderView,
+)
+from apps.tenant.properties.property_views import (
+    DictionaryListView,
     PropertyDetailView,
     PropertyListCreateView,
     PropertyRestoreView,

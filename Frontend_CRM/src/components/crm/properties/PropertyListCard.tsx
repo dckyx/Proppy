@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
-import { HotOfferBadge } from "@/components/HotOfferMark";
+import { HotOfferBadge } from "@/components/shared/HotOfferMark";
 import { BedDouble, Building2, MapPin, Ruler } from "@/components/crm/icons";
 import { Avatar, Badge, MetaItem } from "@/components/crm/ui";
 import { NewViewerButton } from "@/components/crm/viewings/NewViewerButton";

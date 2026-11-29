@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FavoriteButton } from "@/components/site/FavoriteButton";
-import { OfferTracker } from "@/components/site/OfferTracker";
-import { LockedMap } from "@/components/site/LockedMap";
-import { LeadForm } from "@/components/site/LeadForm";
-import { PropertyDescriptionHtml } from "@/components/site/PropertyDescriptionHtml";
-import { PropertyGallery } from "@/components/site/PropertyGallery";
+import { FavoriteButton } from "@/components/site/offers/FavoriteButton";
+import { OfferTracker } from "@/components/site/offers/OfferTracker";
+import { LockedMap } from "@/components/site/offers/LockedMap";
+import { LeadForm } from "@/components/site/offers/LeadForm";
+import { PropertyDescriptionHtml } from "@/components/site/offers/PropertyDescriptionHtml";
+import { PropertyGallery } from "@/components/site/offers/PropertyGallery";
 import {
   formatPrice,
   propertyTypeLabel,

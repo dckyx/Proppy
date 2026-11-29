@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CrmLoginForm } from "@/components/crm/CrmLoginForm";
+import { CrmLoginForm } from "@/components/crm/auth/CrmLoginForm";
 import { getCurrentUser } from "@/lib/auth/session";
 import { agencyMeta } from "@/lib/seo";
 import { getTenantBootstrap } from "@/lib/tenant";

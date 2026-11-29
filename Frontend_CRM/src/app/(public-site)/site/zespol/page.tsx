@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { renderEditableSitePage } from "@/components/site/EditableSitePage";
+import { renderEditableSitePage } from "@/components/site/editor/EditableSitePage";
 import { translate } from "@/lib/i18n";
 import { getServerLocale } from "@/lib/i18n/server";
 import { agencyMeta } from "@/lib/seo";

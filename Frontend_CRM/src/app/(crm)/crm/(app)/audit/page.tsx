@@ -6,7 +6,7 @@
 import { useResource } from "@/lib/use-resource";
 import { useState } from "react";
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { ChevronDown, ClipboardList, FileText } from "@/components/crm/icons";
 import {
   Avatar,

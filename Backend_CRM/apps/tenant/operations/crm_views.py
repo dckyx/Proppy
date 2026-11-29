@@ -22,7 +22,7 @@ from apps.tenant.operations.models import PropertyExport, ValuationRecord
 from apps.tenant.operations.pdf import valuation_pdf_path
 from apps.tenant.operations.tasks import run_portal_sync, run_valuation_job
 from apps.tenant.users.permissions import CrmAuthMixin
-from apps.tenant.properties.crm_views import crm_property_queryset
+from apps.tenant.properties.property_views import crm_property_queryset
 from apps.tenant.properties.models import Property
 
 

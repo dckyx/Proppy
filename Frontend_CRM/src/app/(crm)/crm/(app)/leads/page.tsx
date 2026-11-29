@@ -6,13 +6,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { Inbox, Plus } from "@/components/crm/icons";
 import { AnimatePresence } from "motion/react";
 import { LeadCard } from "@/components/crm/leads/LeadCard";
 import { LeadCreateDialog } from "@/components/crm/leads/LeadCreateDialog";
 import { LeadMeetingDialog } from "@/components/crm/leads/LeadMeetingDialog";
-import { AddToCalendarDialog } from "@/components/crm/AddToCalendarDialog";
+import { AddToCalendarDialog } from "@/components/crm/calendar/AddToCalendarDialog";
 import { AnimatedItem } from "@/components/crm/ui/AnimatedItem";
 import {
   CardListSkeleton,

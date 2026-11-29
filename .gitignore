@@ -16,7 +16,7 @@ staticfiles/
 *.tar.gz
 .DS_Store
 .ruff_cache/
-other stuff/
+thesis/
 _backup*
 *.pptx
 *.docx
@@ -24,3 +24,6 @@ _backup*
 !.env.prod.example
 .env.prod
 celerybeat-schedule*
+
+# IDE
+.idea/

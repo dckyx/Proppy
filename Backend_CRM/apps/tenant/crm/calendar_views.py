@@ -13,7 +13,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.tenant.crm.crm_serializers import (
+from apps.tenant.crm.pipeline_serializers import (
     AppointmentSerializer,
     PropertyViewingSerializer,
 )

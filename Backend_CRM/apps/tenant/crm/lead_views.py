@@ -16,8 +16,8 @@ from apps.tenant.crm.calendar_views import (
     appointment_queryset,
 )
 from apps.tenant.crm.client_views import client_queryset
-from apps.tenant.crm.crm_serializers import AppointmentSerializer, LeadSerializer
-from apps.tenant.crm.crm_serializers import ClientDetailSerializer
+from apps.tenant.crm.pipeline_serializers import AppointmentSerializer, LeadSerializer
+from apps.tenant.crm.client_serializers import ClientDetailSerializer
 from apps.tenant.crm.models import Client
 from apps.tenant.crm.models import Lead
 from apps.tenant.users.permissions import CrmAuthMixin

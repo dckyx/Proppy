@@ -364,7 +364,7 @@ class AgencyUsersView(AdminView):
             return Response(status=404)
         from django.contrib.auth import get_user_model
 
-        from apps.tenant.users.crm_views import _agent_offers
+        from apps.tenant.users.user_deletion import _agent_offers
 
         with schema_context(agency.schema_name):
             users = get_user_model().objects.filter(
@@ -385,7 +385,7 @@ class AgencyUserDetailView(AdminView):
             return Response(status=404)
         from django.contrib.auth import get_user_model
 
-        from apps.tenant.users.crm_views import ROLE_CHOICES
+        from apps.tenant.users.team_views import ROLE_CHOICES
 
         role = str((request.data or {}).get("role") or "").strip()
         if role not in ROLE_CHOICES:
@@ -418,7 +418,7 @@ class AgencyUserDetailView(AdminView):
             return Response(status=404)
         from django.contrib.auth import get_user_model
 
-        from apps.tenant.users.crm_views import (
+        from apps.tenant.users.user_deletion import (
             _execute_user_deletion,
             deletion_blocked,
             resolve_offer_assignments,

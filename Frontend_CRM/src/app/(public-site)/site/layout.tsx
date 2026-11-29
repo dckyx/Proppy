@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
-import { CookieNotice } from "@/components/CookieNotice";
-import { DemoBanner } from "@/components/DemoBanner";
-import { ContactStrip } from "@/components/site/ContactStrip";
-import { PublicFooter } from "@/components/site/PublicFooter";
-import { PublicHeader } from "@/components/site/PublicHeader";
+import { CookieNotice } from "@/components/legal/CookieNotice";
+import { DemoBanner } from "@/components/shared/DemoBanner";
+import { ContactStrip } from "@/components/site/layout/ContactStrip";
+import { PublicFooter } from "@/components/site/layout/PublicFooter";
+import { PublicHeader } from "@/components/site/layout/PublicHeader";
 import { agencyMeta } from "@/lib/seo";
 import { TENANT_HEADERS } from "@/lib/host";
 import { getTenantBootstrap } from "@/lib/tenant";

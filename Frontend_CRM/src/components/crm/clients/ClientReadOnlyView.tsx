@@ -5,7 +5,7 @@
 "use client";
 
 import Link from "next/link";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import {
   Building2,
   Mail,

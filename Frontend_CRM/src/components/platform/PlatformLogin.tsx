@@ -8,17 +8,17 @@
 
 import { useState, type InputHTMLAttributes } from "react";
 import { call, login } from "@/lib/platform-admin";
-import Aurora from "@/components/react-bits/Aurora";
-import ClickSpark from "@/components/react-bits/ClickSpark";
-import ElectricBorder from "@/components/react-bits/ElectricBorder";
-import GlareHover from "@/components/react-bits/GlareHover";
-import LightRays from "@/components/react-bits/LightRays";
-import Noise from "@/components/react-bits/Noise";
-import Particles from "@/components/react-bits/Particles";
-import ShinyText from "@/components/react-bits/ShinyText";
-import SpotlightCard from "@/components/react-bits/SpotlightCardFx";
-import SplashCursor from "@/components/react-bits/SplashCursor";
-import StarBorder from "@/components/react-bits/StarBorder";
+import Aurora from "@/components/vendor/react-bits/Aurora";
+import ClickSpark from "@/components/vendor/react-bits/ClickSpark";
+import ElectricBorder from "@/components/vendor/react-bits/ElectricBorder";
+import GlareHover from "@/components/vendor/react-bits/GlareHover";
+import LightRays from "@/components/vendor/react-bits/LightRays";
+import Noise from "@/components/vendor/react-bits/Noise";
+import Particles from "@/components/vendor/react-bits/Particles";
+import ShinyText from "@/components/vendor/react-bits/ShinyText";
+import SpotlightCard from "@/components/vendor/react-bits/SpotlightCardFx";
+import SplashCursor from "@/components/vendor/react-bits/SplashCursor";
+import StarBorder from "@/components/vendor/react-bits/StarBorder";
 import { errorText } from "./ui";
 
 const AURORA = ["#2563eb", "#7c3aed", "#06b6d4"];

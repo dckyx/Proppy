@@ -7,7 +7,7 @@ import { useResource } from "@/lib/use-resource";
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import {
   Bell,
   Calendar,

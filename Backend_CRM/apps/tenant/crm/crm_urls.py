@@ -37,11 +37,13 @@ from apps.tenant.crm.lead_views import (
 )
 from apps.tenant.crm.task_views import TaskDetailView, TaskListCreateView
 from apps.tenant.crm.market_views import MarketPricesView
-from apps.tenant.crm.dashboard_insights import (
-    AgentWorkSlotListView,
+from apps.tenant.crm.dashboard_office import DashboardOfficeStatsView
+from apps.tenant.crm.dashboard_ranking import (
     DashboardHotOffersView,
-    DashboardOfficeStatsView,
     DashboardRankingView,
+)
+from apps.tenant.crm.dashboard_schedule import (
+    AgentWorkSlotListView,
     DashboardScheduleView,
 )
 from apps.tenant.operations.ops_views import (
@@ -55,8 +57,8 @@ from apps.tenant.operations.ops_views import (
     NotificationReadView,
     NotificationUnreadCountView,
 )
-from apps.tenant.users.crm_views import (
-    DashboardLayoutView,
+from apps.tenant.users.dashboard_layout_views import DashboardLayoutView
+from apps.tenant.users.team_views import (
     TeamInviteView,
     TeamUserDetailView,
     TeamUserListView,

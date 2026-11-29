@@ -8,7 +8,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import {
   Building2,
   ExternalLink,

@@ -9,7 +9,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.tenant.crm.crm_serializers import (
+from apps.tenant.crm.client_serializers import (
     AgentOptionSerializer,
     ClientDetailSerializer,
     ClientListSerializer,
@@ -20,7 +20,7 @@ from apps.tenant.crm.crm_serializers import (
 from apps.tenant.crm.matching import run_matching_for_client
 from apps.tenant.crm.models import Client, ClientPropertyMatch, ClientRequirement
 from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
-from apps.tenant.properties.crm_views import (
+from apps.tenant.properties.property_views import (
     can_edit_assigned,
     edit_denied_response,
 )

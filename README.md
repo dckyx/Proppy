@@ -46,9 +46,9 @@ Inżynierka/
 ├── Frontend_CRM/     Next.js (App Router) + TypeScript + Tailwind
 ├── Backend_CRM/      Django + DRF + django-tenants
 ├── docker-compose.yml       stack deweloperski
-├── docker-compose.prod.yml stack produkcyjny (Cloudflare Tunnel), zob. DEPLOY.md
-├── DOCKER.md         instrukcja uruchomienia
-└── other stuff/      materiały do pracy (diagramy, analizy) — poza kodem
+├── docker-compose.prod.yml stack produkcyjny (Cloudflare Tunnel), zob. docs/DEPLOY.md
+├── docs/             DOCKER.md, DEPLOY.md, DEPLOY-PI.md (uruchomienie i wdrożenie)
+└── thesis/           materiały do pracy (diagramy, analizy) — poza kodem, nie w gicie
 ```
 
 Szczegóły w `Frontend_CRM/README.md` i `Backend_CRM/README.md`.
@@ -64,4 +64,4 @@ docker compose up --build
 - Biuro demo (wizytówka / CRM): http://biuro.localhost:3000 , `/crm`
 - API: http://localhost:8000
 
-Pełny opis i opcjonalny AWS S3: `DOCKER.md`.
+Pełny opis i opcjonalny AWS S3: `docs/DOCKER.md`.

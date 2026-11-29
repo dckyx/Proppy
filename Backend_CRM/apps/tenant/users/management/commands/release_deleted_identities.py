@@ -11,7 +11,7 @@ Użycie (dla wszystkich tenantów):
 from django.core.management.base import BaseCommand
 from django_tenants.utils import get_tenant_model, schema_context
 
-from apps.tenant.users.crm_views import _release_identity
+from apps.tenant.users.user_identity import _release_identity
 from apps.tenant.users.models import User
 
 

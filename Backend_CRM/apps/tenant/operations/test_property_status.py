@@ -6,7 +6,7 @@ from django_tenants.test.cases import TenantTestCase
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from apps.tenant.crm.models import Client
-from apps.tenant.properties.crm_views import PropertyStatusView
+from apps.tenant.properties.property_views import PropertyStatusView
 from apps.tenant.properties.models import Property
 
 
@@ -64,7 +64,9 @@ class DraftOfferTests(TenantTestCase):
         return PropertyStatusView.as_view()(request, pk=self.prop.pk)
 
     def test_serializer_accepts_minimal_draft_and_lease(self):
-        from apps.tenant.properties.crm_serializers import CrmPropertyWriteSerializer
+        from apps.tenant.properties.property_serializers import (
+            CrmPropertyWriteSerializer,
+        )
 
         ser = CrmPropertyWriteSerializer(
             data={"property_type": "plot", "transaction_type": "lease", "title": "Działka"}
@@ -72,7 +74,9 @@ class DraftOfferTests(TenantTestCase):
         self.assertTrue(ser.is_valid(), ser.errors)
 
     def test_serializer_requires_full_data_outside_draft(self):
-        from apps.tenant.properties.crm_serializers import CrmPropertyWriteSerializer
+        from apps.tenant.properties.property_serializers import (
+            CrmPropertyWriteSerializer,
+        )
 
         ser = CrmPropertyWriteSerializer(
             data={
@@ -136,7 +140,7 @@ class GalleryMainFirstTests(TenantTestCase):
         return [(r.pk, r.is_main) for r in rows]
 
     def test_reorder_makes_first_photo_main(self):
-        from apps.tenant.properties.crm_views import GalleryReorderView
+        from apps.tenant.properties.gallery_views import GalleryReorderView
 
         a, b, c = self.ids
         request = APIRequestFactory().post("/", {"order": [c, a, b]}, format="json")

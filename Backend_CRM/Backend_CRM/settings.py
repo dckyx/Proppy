@@ -124,6 +124,13 @@ DATABASES = {
         # Lokalnie: 127.0.0.1:5433; w Docker Compose: db:5432
         "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
         "PORT": os.environ.get("POSTGRES_PORT", "5433"),
+        # Połączenie z bazą żyje chwilę między żądaniami (bez tego każde żądanie
+        # otwiera nowe: ok. 50 ms narzutu). Health check odrzuca zerwane połączenia.
+        "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+        "CONN_HEALTH_CHECKS": True,
+        # JIT w PostgreSQL potrafi kompilować zapytania po ok. 1,5 s przy kilku ms
+        # samego wykonania; w aplikacji webowej (krótkie zapytania) jest szkodliwy.
+        "OPTIONS": {"options": "-c jit=off"},
     }
 }
 ORIGINAL_BACKEND = "django.contrib.gis.db.backends.postgis"

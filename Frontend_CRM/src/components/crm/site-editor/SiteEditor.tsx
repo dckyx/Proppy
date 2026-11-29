@@ -461,7 +461,7 @@ export function SiteEditor() {
         site_layout: serializeSiteLayout(pages),
         theme_settings: theme,
       });
-      await fetch("/api/crm/site/revalidate/", { method: "POST" }).catch(
+      await fetch("/api/crm/site/revalidate", { method: "POST" }).catch(
         () => undefined,
       );
       setSavedDoc(doc);

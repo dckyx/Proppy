@@ -242,7 +242,7 @@ class ClientEmailTests(ClientFixture):
 
 class AcquisitionTests(NotificationsTestCase):
     def serializer(self, **data):
-        from apps.tenant.crm.crm_serializers import AppointmentSerializer
+        from apps.tenant.crm.pipeline_serializers import AppointmentSerializer
 
         start = timezone.now() + timedelta(days=1)
         base = {
@@ -316,7 +316,7 @@ class AcquisitionTests(NotificationsTestCase):
         self.assertIn("LOCATION:Lipowa 1\\, Białystok", mail.outbox[0].attachments[0][1])
 
     def test_serializer_handles_missing_client(self):
-        from apps.tenant.crm.crm_serializers import AppointmentSerializer
+        from apps.tenant.crm.pipeline_serializers import AppointmentSerializer
 
         appt = self.make_appointment(
             meeting_type="acquisition", client=None, contact_name="Maria Nowak"

@@ -1,4 +1,4 @@
-import { renderEditableSitePage } from "@/components/site/EditableSitePage";
+import { renderEditableSitePage } from "@/components/site/editor/EditableSitePage";
 
 export default async function PublicHomePage({
   searchParams,

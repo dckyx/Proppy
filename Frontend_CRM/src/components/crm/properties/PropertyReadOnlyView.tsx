@@ -7,10 +7,10 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LockedMap } from "@/components/site/LockedMap";
+import { LockedMap } from "@/components/site/offers/LockedMap";
 import { ExternalLink } from "@/components/crm/icons";
-import { PropertyDescriptionHtml } from "@/components/site/PropertyDescriptionHtml";
-import { PropertyGallery } from "@/components/site/PropertyGallery";
+import { PropertyDescriptionHtml } from "@/components/site/offers/PropertyDescriptionHtml";
+import { PropertyGallery } from "@/components/site/offers/PropertyGallery";
 import { Avatar, Badge } from "@/components/crm/ui";
 import { useLocale } from "@/lib/i18n";
 import {

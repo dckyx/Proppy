@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useResource } from "@/lib/use-resource";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -44,7 +44,7 @@ import {
   GRID_END_MIN,
 } from "@/components/crm/calendar/calendar-utils";
 import { AppointmentPopover, TaskPopover } from "@/components/crm/calendar/EventPopovers";
-import { AddToCalendarDialog } from "@/components/crm/AddToCalendarDialog";
+import { AddToCalendarDialog } from "@/components/crm/calendar/AddToCalendarDialog";
 import { useCurrentUser } from "@/components/crm/auth/AuthProvider";
 import { CalendarExportDialog } from "@/components/crm/calendar/CalendarExportDialog";
 import { listAgents, type CrmAgentOption } from "@/lib/crm/clients";

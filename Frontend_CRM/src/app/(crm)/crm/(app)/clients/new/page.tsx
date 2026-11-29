@@ -3,7 +3,7 @@
  */
 "use client";
 
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { ClientCreateWizard } from "@/components/crm/clients/ClientCreateWizard";
 import { UserPlus } from "@/components/crm/icons";
 

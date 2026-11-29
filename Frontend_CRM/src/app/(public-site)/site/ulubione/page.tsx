@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SavedOffers } from "@/components/site/SavedOffers";
+import { SavedOffers } from "@/components/site/offers/SavedOffers";
 import { agencyMeta } from "@/lib/seo";
 import { getAgency } from "@/lib/tenant";
 

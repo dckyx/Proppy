@@ -29,7 +29,7 @@ from apps.tenant.crm.models import (
     PropertyViewing,
     Task,
 )
-from apps.tenant.properties.crm_serializers import create_typed_property
+from apps.tenant.properties.property_writer import create_typed_property
 from apps.tenant.properties.models import Property
 
 User = get_user_model()

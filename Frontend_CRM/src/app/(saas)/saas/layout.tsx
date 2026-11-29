@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
-import { AnalyticsLoader } from "@/components/AnalyticsLoader";
-import { CookieNotice } from "@/components/CookieNotice";
+import { AnalyticsLoader } from "@/components/legal/AnalyticsLoader";
+import { CookieNotice } from "@/components/legal/CookieNotice";
 import { SaasFooter } from "@/components/saas/SaasFooter";
 import { SaasHeader } from "@/components/saas/SaasHeader";
 import { SaasThemeProvider } from "@/lib/saas-theme";

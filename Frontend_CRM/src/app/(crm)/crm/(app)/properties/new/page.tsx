@@ -6,7 +6,7 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { CirclePlus } from "@/components/crm/icons";
 import { PropertyCreateWizard } from "@/components/crm/properties/PropertyCreateWizard";
 

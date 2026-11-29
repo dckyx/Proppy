@@ -10,9 +10,8 @@ from apps.tenant.crm.client_views import (
     DeletionRequestListView,
 )
 from apps.tenant.crm.models import Client, DeletionRequest
-from apps.tenant.users.crm_views import (
-    TeamInviteView,
-    TeamUserDetailView,
+from apps.tenant.users.team_views import TeamInviteView, TeamUserDetailView
+from apps.tenant.users.user_deletion import (
     _execute_user_deletion,
     deletion_blocked,
     resolve_offer_assignments,

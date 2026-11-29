@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/crm/auth/AuthProvider";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { UserPlus, Users } from "@/components/crm/icons";
 import { CreateMemberWizard } from "@/components/crm/team/CreateMemberWizard";
 import { EditMemberDialog } from "@/components/crm/team/EditMemberDialog";

@@ -28,7 +28,11 @@ type SearchParams = Record<
 
 type CrmFetchInit = RequestInit & { searchParams?: SearchParams };
 
-/** Składa adres `/api/crm/<ścieżka>/?<parametry>` (Django wymaga ukośnika na końcu). */
+/**
+ * Składa adres `/api/crm/<ścieżka>?<parametry>` bez końcowego ukośnika: Next.js
+ * przekierowuje adresy z ukośnikiem (dodatkowe żądanie), a proxy samo dopisuje
+ * ukośnik, którego wymaga Django.
+ */
 function buildUrl(path: string, searchParams?: SearchParams): string {
   let url = path.startsWith("/") ? path : `/api/crm/${path}`;
   if (!url.startsWith("/api/crm")) {
@@ -36,7 +40,7 @@ function buildUrl(path: string, searchParams?: SearchParams): string {
   }
 
   const [base, existingQuery] = url.split("?");
-  const withSlash = base.endsWith("/") ? base : `${base}/`;
+  const clean = base.length > 1 ? base.replace(/\/+$/, "") : base;
 
   const query = new URLSearchParams(existingQuery || "");
   for (const [key, value] of Object.entries(searchParams ?? {})) {
@@ -45,7 +49,7 @@ function buildUrl(path: string, searchParams?: SearchParams): string {
   }
 
   const queryString = query.toString();
-  return queryString ? `${withSlash}?${queryString}` : withSlash;
+  return queryString ? `${clean}?${queryString}` : clean;
 }
 
 /** Odpowiedź może być pusta, JSON-em albo zwykłym tekstem. */

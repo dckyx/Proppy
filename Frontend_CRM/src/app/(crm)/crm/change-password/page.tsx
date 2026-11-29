@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ChangePasswordForm } from "@/components/crm/ChangePasswordForm";
+import { ChangePasswordForm } from "@/components/crm/auth/ChangePasswordForm";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTenantBootstrap } from "@/lib/tenant";
 import { AgencyShell } from "@/lib/theme";

@@ -26,15 +26,6 @@ export type CrmPropertyListItem = {
     show_street?: boolean;
     show_building_number?: boolean;
   } | null;
-  gallery: Array<{
-    id: number;
-    url: string;
-    thumb_url?: string | null;
-    srcset?: string;
-    is_main: boolean;
-    order_num: number;
-    alt_text: string | null;
-  }>;
   main_image_url?: string | null;
   main_image_srcset?: string;
   rooms?: number | null;
@@ -49,6 +40,16 @@ export type CrmPropertyListItem = {
 export type CrmDictItem = { id: number; name: string };
 
 export type CrmPropertyDetail = CrmPropertyListItem & {
+  /** Pełna galeria: tylko w szczegółach (lista ma samo zdjęcie główne). */
+  gallery: Array<{
+    id: number;
+    url: string;
+    thumb_url?: string | null;
+    srcset?: string;
+    is_main: boolean;
+    order_num: number;
+    alt_text: string | null;
+  }>;
   description: string;
   documents: Array<{
     id: number;

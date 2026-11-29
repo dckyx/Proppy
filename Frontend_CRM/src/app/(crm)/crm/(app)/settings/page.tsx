@@ -3,11 +3,11 @@
  */
 "use client";
 
-import { SOCIAL_LABELS, SOCIAL_NETWORKS } from "@/components/site/SocialIcons";
+import { SOCIAL_LABELS, SOCIAL_NETWORKS } from "@/components/site/layout/SocialIcons";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { Save, Settings2 } from "@/components/crm/icons";
 import { BrandingSection } from "@/components/crm/settings/BrandingSection";
 import { ListingSettingsSection } from "@/components/crm/settings/ListingSettingsSection";

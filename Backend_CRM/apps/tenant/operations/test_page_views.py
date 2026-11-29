@@ -6,7 +6,7 @@ from rest_framework.test import APIRequestFactory
 
 from apps.tenant.crm.models import Client
 from apps.tenant.properties.api_views import PropertyListPublicView, PropertyViewPublicView
-from apps.tenant.properties.crm_serializers import CrmPropertyDetailSerializer
+from apps.tenant.properties.property_serializers import CrmPropertyDetailSerializer
 from apps.tenant.properties.models import Property, PropertyView
 
 factory = APIRequestFactory()

@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import CountUp from "@/components/react-bits/CountUp";
+import CountUp from "@/components/vendor/react-bits/CountUp";
 import {
   Building2,
   Calendar,

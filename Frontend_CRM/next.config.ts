@@ -16,7 +16,7 @@ const csp = [
   "media-src 'self' data: blob: https: http:",
   "font-src 'self' data:",
   `connect-src 'self' https://challenges.cloudflare.com https://*.clarity.ms https://c.bing.com${isDev ? " ws: wss:" : ""}`,
-  "frame-src https://challenges.cloudflare.com https://www.openstreetmap.org",
+  "frame-src 'self' https://challenges.cloudflare.com https://www.openstreetmap.org",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

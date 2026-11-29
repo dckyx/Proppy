@@ -4,7 +4,7 @@
 "use client";
 
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { SiteEditor } from "@/components/crm/site-editor/SiteEditor";
 import { LayoutTemplate } from "@/components/crm/icons";
 import { EmptyState } from "@/components/crm/ui";

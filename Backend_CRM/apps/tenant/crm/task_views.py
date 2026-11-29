@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.tenant.crm.calendar_views import _parse_dt
-from apps.tenant.crm.crm_serializers import TaskSerializer
+from apps.tenant.crm.pipeline_serializers import TaskSerializer
 from apps.tenant.crm.models import Task
 from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 

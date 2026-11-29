@@ -20,7 +20,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     // Komponenty React Bits wklejone 1:1 z oficjalnego rejestru (kod zewnętrzny).
-    "src/components/reactbits/**",
+    "src/components/vendor/**",
   ]),
 ]);
 

@@ -5,7 +5,7 @@
 
 import { useResource } from "@/lib/use-resource";
 import { useMemo, useState } from "react";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import {
   Check,
   ClipboardList,

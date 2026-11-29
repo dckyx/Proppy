@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { DemoBanner } from "@/components/DemoBanner";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { DemoBanner } from "@/components/shared/DemoBanner";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { AuthProvider } from "@/components/crm/auth/AuthProvider";
-import { CrmShell } from "@/components/crm/CrmShell";
+import { CrmShell } from "@/components/crm/shell/CrmShell";
 import { ConfirmProvider, ToastProvider } from "@/components/crm/ui";
 import { getCurrentUser } from "@/lib/auth/session";
 import { CrmThemeProvider } from "@/lib/crm/theme-provider";

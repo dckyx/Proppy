@@ -6,12 +6,12 @@
 "use client";
 
 import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { useAuth } from "@/components/crm/auth/AuthProvider";
-import { HotOfferIcon, hotOfferFrameClass } from "@/components/HotOfferMark";
+import { HotOfferIcon, hotOfferFrameClass } from "@/components/shared/HotOfferMark";
 import {
   Building2,
   LayoutGrid,
@@ -129,6 +129,7 @@ export default function CrmPropertiesPage() {
         );
         setRows([]);
       } finally {
+        loadedOnce.current = true;
         setLoading(false);
       }
     },
@@ -145,9 +146,11 @@ export default function CrmPropertiesPage() {
     ],
   );
 
-  // Opóźnienie przy wpisywaniu — mniej żądań do API.
+  // Opóźnienie tylko przy zmianie filtrów (wpisywanie): pierwsze wczytanie rusza od razu.
+  const loadedOnce = useRef(false);
   useEffect(() => {
-    const t = window.setTimeout(() => void load(), 200);
+    const delay = loadedOnce.current ? 200 : 0;
+    const t = window.setTimeout(() => void load(), delay);
     return () => window.clearTimeout(t);
   }, [load]);
 

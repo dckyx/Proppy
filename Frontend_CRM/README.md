@@ -25,14 +25,27 @@ Najprościej uruchomić całość z katalogu głównego: `docker compose up --bu
 
 ```
 src/
-├── app/                 trasy (grupy: (saas), (public-site), (crm)) i route handlers /api
+├── app/                 trasy (grupy: (saas), (public-site), (crm), (platform)) i route handlers /api
 ├── proxy.ts             wybór widoku po hoście (SaaS / wizytówka / CRM)
 ├── components/
-│   ├── crm/             panel CRM: powłoka, oferty, klienci, dashboard, edytor strony
-│   │   └── ui/          wspólne elementy: pole formularza, karta, przyciski, tabela
-│   ├── site/            wizytówka: moduły, mapa, filtry, karty ofert
-│   ├── saas/            strona platformy
-│   └── react-bits/      małe komponenty animacji (fade, licznik, spotlight)
+│   ├── crm/             panel CRM, podział wg funkcji
+│   │   ├── shell/       układ panelu: menu, nagłówek strony, powiadomienia
+│   │   ├── auth/        logowanie, zmiana hasła, kontekst użytkownika
+│   │   ├── settings/    ustawienia biura, profil, motyw panelu
+│   │   ├── site-editor/ edytor strony publicznej
+│   │   ├── ui/          wspólne elementy: pole formularza, karta, przyciski, tabela, okna
+│   │   └── …            oferty, klienci, kalendarz, umowy, pulpit, zadania, zespół
+│   ├── site/            strona publiczna biura
+│   │   ├── offers/      karta oferty, galeria, filtry, mapa, ulubione
+│   │   ├── layout/      nagłówek, stopka, zespół, szkielet strony
+│   │   ├── modules/     renderer modułów strony (hero, oferty, tekst, kontakt…)
+│   │   └── editor/      edycja na miejscu i podgląd w edytorze
+│   ├── saas/            strona platformy (oferta, cennik, rejestracja)
+│   ├── platform/        panel administratora platformy
+│   ├── legal/           polityki, baner cookies, ładowanie analityki
+│   ├── shared/          drobne wspólne elementy (błędy, baner demo, znacznik gorącej oferty)
+│   ├── ui/              ogólne elementy interfejsu (przełącznik, zdjęcia, Turnstile)
+│   └── vendor/          kod zewnętrzny wklejony 1:1 (React Bits), pomijany przez lint
 ├── lib/
 │   ├── crm/             funkcje wywołujące API (jeden plik na zasób) + http.ts
 │   ├── i18n/            tłumaczenia PL/EN
