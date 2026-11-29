@@ -11,8 +11,7 @@ from apps.tenant.operations.exports.serializers import (
     PropertyExportSerializer,
 )
 from apps.tenant.operations.models import PropertyExport
-from apps.tenant.operations.tasks import run_portal_sync
-from apps.tenant.operations.valuation.views import _enqueue, _get_property, _schema_name
+from apps.tenant.operations.valuation.views import _get_property
 from apps.tenant.users.permissions import CrmAuthMixin
 
 
@@ -66,7 +65,7 @@ class PropertyExportsView(CrmAuthMixin, APIView):
 
 
 class PropertyExportSyncView(CrmAuthMixin, APIView):
-    """POST — uruchom synchro portalu (Celery placeholder)."""
+    """POST — synchronizacja z portalem. Brak integracji z API portali: nic nie zmienia."""
 
     def post(self, request, pk, export_id):
         prop = _get_property(pk)
@@ -80,10 +79,6 @@ class PropertyExportSyncView(CrmAuthMixin, APIView):
                 {"detail": "Eksport wyłączony."},
                 status=400,
             )
-        row.status = "syncing"
-        row.error_message = ""
-        row.save(update_fields=["status", "error_message"])
-        _enqueue(run_portal_sync, _schema_name(), row.id)
         return Response(
             PropertyExportSerializer(row).data,
             status=status.HTTP_202_ACCEPTED,

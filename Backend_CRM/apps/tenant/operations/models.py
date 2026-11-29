@@ -3,7 +3,7 @@ from django.db import models
 
 
 class PropertyExport(models.Model):
-    """Status synchronizacji oferty z portalem (Otodom / OLX — placeholdery)."""
+    """Status synchronizacji oferty z portalem (Otodom / OLX / Gratka); integracji z API portali nie ma, rekordy zostają w statusie „pending”."""
 
     property = models.ForeignKey(
         "properties.Property",

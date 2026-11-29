@@ -5,7 +5,6 @@ Zadania Celery: wycena oferty (RCN Geoportal) + synchro portali.
 from __future__ import annotations
 
 import logging
-import time
 from decimal import Decimal
 
 from celery import shared_task
@@ -314,31 +313,6 @@ def run_valuation_job(schema_name: str, valuation_id: int) -> dict:
                 error_message=f"{type(exc).__name__}: {exc}"[:400],
             )
             return {"ok": False, "id": valuation_id, "status": "failed"}
-
-
-@shared_task(name="operations.run_portal_sync")
-def run_portal_sync(schema_name: str, export_id: int) -> dict:
-    """Symulacja synchronizacji z portalem (Otodom / OLX)."""
-    from apps.tenant.operations.models import PropertyExport
-
-    with schema_context(schema_name):
-        try:
-            row = PropertyExport.objects.get(pk=export_id)
-        except PropertyExport.DoesNotExist:
-            return {"ok": False, "detail": "missing"}
-
-        row.status = "syncing"
-        row.error_message = ""
-        row.save(update_fields=["status", "error_message"])
-        time.sleep(0.8)
-        row.status = "synced"
-        row.last_sync = timezone.now()
-        row.external_id = (
-            row.external_id
-            or f"{row.portal_name.lower()}-{row.property_id}-{row.id}"
-        )
-        row.save(update_fields=["status", "last_sync", "external_id"])
-        return {"ok": True, "id": row.id, "status": row.status}
 
 
 @shared_task(name="operations.run_rewatermark", soft_time_limit=1500, time_limit=1600)
