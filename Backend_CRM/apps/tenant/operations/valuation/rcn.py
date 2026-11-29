@@ -63,6 +63,16 @@ AREA_LIMITS = {              # m²
     "budynki": (30, 1_000),
     "dzialki": (100, 500_000),
 }
+# Skąd brać powierzchnię. Dla domów wyłącznie powierzchnię użytkową budynku: gdy jej brak,
+# zostałaby powierzchnia działki (w hektarach), a cena za „m² domu” byłaby absurdalna.
+AREA_FIELDS = {
+    "lokale": ["lok_pow_uzyt"],
+    "budynki": ["bud_pow_uzyt"],
+    "dzialki": ["dzi_pow_ewid", "nier_pow_gruntu"],
+}
+# Warstwa „budynki” zawiera też lokale sprzedane w budynkach (z powierzchnią całego bloku).
+HOUSE_PROPERTY_KINDS = {"nieruchomoscBudynkowa", "nieruchomoscGruntowaZabudowana"}
+
 # Wartości pola przeznaczenia oznaczające zwykłe nieruchomości mieszkalne.
 # Reszta (garaże, lokale usługowe, magazyny) ma zupełnie inne ceny za m².
 RESIDENTIAL_USE = {"lokale": "mieszkalna", "budynki": "mieszkalny"}
@@ -296,9 +306,7 @@ def fetch_rcn_analytical(prop_type, x1, y1, x2, y2, lookup: AddressLookup | None
         data.append(
             {
                 "cena": find_val(["tran_cena_brutto", "nier_cena_brutto", "dzi_cena_brutto"]),
-                "metraz": find_val(
-                    ["lok_pow_uzyt", "bud_pow_uzyt", "dzi_pow_ewid", "nier_pow_gruntu"]
-                ),
+                "metraz": find_val(AREA_FIELDS.get(prop_type, AREA_FIELDS["lokale"])),
                 "data": find_val(["dok_data"]),
                 "pietro": pietro_label,
                 "adres": _parse_rcn_address(find_val(["lok_adres", "bud_adres", "dzi_adres"])),
@@ -307,6 +315,7 @@ def fetch_rcn_analytical(prop_type, x1, y1, x2, y2, lookup: AddressLookup | None
                 "funkcja": find_val(["lok_funkcja", "bud_rodzaj"]),
                 "nier_rodzaj": find_val(["nier_rodzaj"]),
                 "udzial": find_val(["nier_udzial"]),
+                "dzialka": find_val(["nier_pow_gruntu", "dzi_pow_ewid"]),
                 "rynek": find_val(["tran_rodzaj_rynku"]),
                 "north": float(coords[0]) if coords else None,
                 "east": float(coords[1]) if coords else None,
@@ -318,18 +327,25 @@ def fetch_rcn_analytical(prop_type, x1, y1, x2, y2, lookup: AddressLookup | None
         df["cena"] = pd.to_numeric(df["cena"], errors="coerce")
         df["metraz"] = pd.to_numeric(df["metraz"], errors="coerce")
         df["pokoje"] = pd.to_numeric(df["pokoje"], errors="coerce")
-        df = df.dropna(subset=["cena", "metraz"])
+        # Powierzchnia działki w RCN jest w hektarach; trzymamy ją w m².
+        df["dzialka"] = pd.to_numeric(df["dzialka"], errors="coerce") * 10_000
+        # Domy bywają sprzedane bez powierzchni użytkowej budynku (głównie małe miejscowości):
+        # zostają z samą ceną i działką, a wycena je i tak pomija (brak ceny za m²).
+        keep_unmeasured = prop_type == "budynki"
+        df = df.dropna(subset=["cena"] if keep_unmeasured else ["cena", "metraz"])
         # Warstwa „dzialki”: DZI_POW_EWID / NIER_POW_GRUNTU są w hektarach
         # (np. 0.12 ha), a wycena i limity wiarygodności operują na m².
         if prop_type == "dzialki":
             df["metraz"] = df["metraz"] * 10_000
         if prop_type == "lokale":
             df = df[df["metraz"] > 15]
-        df = df[df["metraz"] > 0]
+        df = df[(df["metraz"] > 0) | (keep_unmeasured & df["metraz"].isna())]
         df["cena_m2"] = (df["cena"] / df["metraz"]).round(2)
         df = df.sort_values("data", ascending=False)
         df["adres_norm"] = df["adres"].apply(normalize_address)
-        df = df.drop_duplicates(subset=["adres_norm", "metraz", "cena"], keep="first")
+        df = df.drop_duplicates(
+            subset=["adres_norm", "metraz", "cena", "dzialka"], keep="first"
+        )
         df = df.drop(columns=["adres_norm"])
 
     return df
@@ -365,6 +381,9 @@ def remove_outliers(df: pd.DataFrame, rcn_layer: str) -> tuple[pd.DataFrame, int
         only_residential = df[df["funkcja"] == residential]
         if not only_residential.empty:  # brak oznaczeń w danych -> nie odrzucamy wszystkiego
             df = only_residential
+
+    if rcn_layer == "budynki" and "nier_rodzaj" in df.columns:
+        df = df[df["nier_rodzaj"].isin(HOUSE_PROPERTY_KINDS)]
 
     if rcn_layer == "dzialki" and "nier_rodzaj" in df.columns:
         vacant = df[df["nier_rodzaj"] == VACANT_LAND_KIND]
@@ -642,3 +661,93 @@ def analyze_address(
 def default_radius_for_type(property_type: str) -> int:
     # Działki: szerszy start — transakcje gruntów są rzadsze niż lokale w mieście.
     return {"flat": 250, "house": 400, "plot": 1000}.get(property_type, 300)
+
+
+MAP_TRANSACTIONS_LIMIT = 500
+
+
+HOUSE_PRICE_RANGE = (30_000, 20_000_000)
+# Dom z działką większą niż 5 ha to gospodarstwo albo grunt z budynkiem, nie zwykły dom.
+HOUSE_MAX_PLOT_M2 = 50_000
+
+
+def _unmeasured_houses(df: pd.DataFrame) -> pd.DataFrame:
+    """Domy bez powierzchni użytkowej: tylko mieszkalne, pełny udział, sensowna cena."""
+    if df.empty:
+        return df
+    df = df[df["funkcja"] == RESIDENTIAL_USE["budynki"]]
+    df = df[df["nier_rodzaj"].isin(HOUSE_PROPERTY_KINDS)]
+    df = df[df["udzial"].map(_is_full_share)]
+    lo, hi = HOUSE_PRICE_RANGE
+    df = df[df["cena"].between(lo, hi)]
+    return df[df["dzialka"].isna() | (df["dzialka"] <= HOUSE_MAX_PLOT_M2)]
+
+
+def list_transactions(
+    lon: float,
+    lat: float,
+    *,
+    property_type: str = "flat",
+    radius_m: int = 500,
+) -> dict:
+    """
+    Surowa lista transakcji RCN w promieniu wokół punktu (narzędzie „Ceny transakcyjne”).
+
+    Te same filtry wiarygodności co przy wycenie (`remove_outliers`), ale bez modelu cen:
+    zwraca pojedyncze transakcje ze współrzędnymi GPS, od najnowszej.
+    """
+    rcn_layer = PROP_TYPE_TO_RCN.get(property_type, "lokale")
+    y_east, x_north = transformer_to_1992.transform(lon, lat)
+    df = fetch_rcn_analytical(
+        rcn_layer, x_north - radius_m, y_east - radius_m, x_north + radius_m, y_east + radius_m
+    )
+    unmeasured = pd.DataFrame()
+    if rcn_layer == "budynki" and not df.empty:
+        unmeasured = _unmeasured_houses(df[df["metraz"].isna()])
+        df = df[df["metraz"].notna()]
+    df, removed = remove_outliers(df, rcn_layer)
+    if not unmeasured.empty:
+        df = pd.concat([df, unmeasured], ignore_index=True)
+    rows: list[dict] = []
+    if not df.empty:
+        df = df.copy()
+        df["dystans_m"] = np.hypot(df["north"] - x_north, df["east"] - y_east)
+        df = df[df["dystans_m"].isna() | (df["dystans_m"] <= radius_m * 1.05)]
+        df = df.sort_values("data", ascending=False).head(MAP_TRANSACTIONS_LIMIT)
+
+        def text(value):
+            return value if isinstance(value, str) and value else None
+
+        def number(value):
+            return float(value) if pd.notna(value) else None
+
+        for row in df.itertuples():
+            point = None
+            if pd.notna(row.north) and pd.notna(row.east):
+                p_lon, p_lat = transformer_to_gps.transform(row.east, row.north)
+                point = {"lat": round(p_lat, 6), "lng": round(p_lon, 6)}
+            floor = text(row.pietro)
+            rows.append(
+                {
+                    "date": text(row.data),
+                    "address": None if _needs_address(text(row.adres)) else text(row.adres),
+                    "price": float(row.cena),
+                    "area": number(row.metraz),
+                    "plot_area": number(row.dzialka),
+                    "price_m2": number(row.cena_m2),
+                    "floor": None if floor in (None, "N/A") else floor,
+                    "rooms": int(row.pokoje) if pd.notna(row.pokoje) else None,
+                    "market": text(row.rynek),
+                    "distance_m": int(round(row.dystans_m)) if pd.notna(row.dystans_m) else None,
+                    "position": point,
+                }
+            )
+    prices = [r["price_m2"] for r in rows if r["price_m2"] is not None]
+    return {
+        "layer": rcn_layer,
+        "radius_m": radius_m,
+        "count": len(rows),
+        "removed_outliers": removed,
+        "median_m2": round(float(np.median(prices)), 2) if prices else None,
+        "results": rows,
+    }

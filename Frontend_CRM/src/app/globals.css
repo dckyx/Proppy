@@ -269,3 +269,47 @@ textarea:focus-visible {
 [data-crm-mode="dark"] :is([class*="border-primary/8"], [class*="border-primary/10"], [class*="border-primary/12"], [class*="border-primary/15"]) {
   border-color: rgb(255 255 255 / 0.09);
 }
+
+/*
+ * Panel CRM, tryb ciemny: kolory z palety Tailwinda wpisane na sztywno w komponentach
+ * (statusy, alerty, białe przyciski) zamieniamy na ciemne odpowiedniki.
+ */
+[data-crm-mode="dark"] {
+  & .bg-white { background-color: #27272a; }
+  & .bg-slate-100,
+  & .bg-stone-100 { background-color: rgb(255 255 255 / 0.08); }
+  & .text-stone-600 { color: #d4d4d8; }
+  & .ring-slate-300,
+  & .ring-stone-300 { --tw-ring-color: rgb(255 255 255 / 0.18); }
+  & .bg-red-50 { background-color: rgb(239 68 68 / 0.14); }
+  & .bg-amber-100 { background-color: rgb(245 158 11 / 0.18); }
+  & .bg-sky-100 { background-color: rgb(14 165 233 / 0.18); }
+  & .bg-red-100 { background-color: rgb(239 68 68 / 0.18); }
+  & .bg-amber-50 { background-color: rgb(245 158 11 / 0.14); }
+  & .bg-sky-50 { background-color: rgb(14 165 233 / 0.14); }
+  & .bg-emerald-50,
+  & .bg-emerald-100 { background-color: rgb(16 185 129 / 0.16); }
+  & .bg-violet-100 { background-color: rgb(139 92 246 / 0.18); }
+  & .border-red-200 { border-color: rgb(239 68 68 / 0.35); }
+  & .border-amber-200,
+  & .border-amber-300 { border-color: rgb(245 158 11 / 0.35); }
+  & .border-sky-200,
+  & .border-sky-300 { border-color: rgb(14 165 233 / 0.35); }
+  & .text-red-700,
+  & .text-red-800,
+  & .text-red-900 { color: #fca5a5; }
+  & .text-amber-700,
+  & .text-amber-800,
+  & .text-amber-900 { color: #fcd34d; }
+  & .text-emerald-700,
+  & .text-emerald-800,
+  & .text-emerald-900 { color: #6ee7b7; }
+  & .text-sky-700,
+  & .text-sky-800,
+  & .text-sky-900 { color: #7dd3fc; }
+  & .text-violet-800,
+  & .text-violet-900 { color: #c4b5fd; }
+  & .text-teal-800 { color: #5eead4; }
+  & .text-rose-800 { color: #fda4af; }
+  & .text-slate-700 { color: #cbd5e1; }
+}

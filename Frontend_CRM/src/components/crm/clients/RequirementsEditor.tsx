@@ -3,18 +3,21 @@
  *
  * Lokalizację można zadać na dwa sposoby (jeden, drugi albo oba naraz):
  *  - lista nazwanych miejsc (miasto + opcjonalnie dzielnica),
- *  - pinezka na mapie z promieniem w km.
+ *  - kilka obszarów na mapie, każdy z własnym promieniem (suwak, w km).
  * Oferta pasuje, jeśli spełnia którykolwiek z nich.
  */
 "use client";
 
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
-import { LocationPinPicker } from "@/components/crm/properties/LocationPinPicker";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { AreasMap, type RequirementArea } from "@/components/crm/clients/AreasMap";
 import { MapPin, Plus, X } from "@/components/crm/icons";
 import { buttonClass, FormField, inputClass } from "@/components/crm/ui";
 import { listProperties } from "@/lib/crm/properties";
 import { PROPERTY_TYPE_LABELS } from "@/lib/crm/property-labels";
 import type { PropertyType } from "@/types";
+
+const MAX_AREAS = 10;
+const DEFAULT_RADIUS_KM = 5;
 
 export type RequirementLocation = { city: string; district: string };
 
@@ -24,9 +27,7 @@ export type RequirementsFormState = {
   price_max: string;
   area_min: string;
   area_max: string;
-  radius_km: string;
-  lat: number | null;
-  lng: number | null;
+  areas: RequirementArea[];
   locations: RequirementLocation[];
 };
 
@@ -45,9 +46,7 @@ export function emptyRequirementsForm(
     price_max: "",
     area_min: "",
     area_max: "",
-    radius_km: "10",
-    lat: null,
-    lng: null,
+    areas: [],
     locations: [],
     ...defaults,
   };
@@ -62,22 +61,13 @@ function numOrNull(raw: string): number | null {
 
 /** Payload pod PUT /clients/:id/requirements/ */
 export function requirementsToPayload(form: RequirementsFormState) {
-  const search_point =
-    form.lat != null && form.lng != null
-      ? {
-          type: "Point" as const,
-          coordinates: [form.lng, form.lat] as [number, number],
-        }
-      : null;
-
   return {
     property_type: form.property_type || null,
     price_min: numOrNull(form.price_min),
     price_max: numOrNull(form.price_max),
     area_min: numOrNull(form.area_min),
     area_max: numOrNull(form.area_max),
-    radius_km: numOrNull(form.radius_km),
-    search_point,
+    areas: form.areas,
     locations: form.locations,
   };
 }
@@ -147,7 +137,49 @@ export function RequirementsEditor({
     }
   }
 
-  const hasPin = value.lat != null && value.lng != null;
+  const latestRef = useRef(value);
+  useEffect(() => {
+    latestRef.current = value;
+  }, [value]);
+  const [selectedArea, setSelectedArea] = useState<number | null>(null);
+
+  /** Klik na mapie: dodaje obszar, a nazwę miejsca ustala z mapy (miasto · dzielnica). */
+  async function addArea(coords: { lat: number; lng: number }) {
+    const index = value.areas.length;
+    if (index >= MAX_AREAS) return;
+    const area: RequirementArea = { ...coords, radius_km: DEFAULT_RADIUS_KM, label: "" };
+    onChange({ ...value, areas: [...value.areas, area] });
+    setSelectedArea(index);
+    try {
+      const res = await fetch(`/api/public/geocode?lat=${coords.lat}&lng=${coords.lng}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const geo = (await res.json()) as { city?: string; district?: string };
+      const label = [geo.city, geo.district].filter(Boolean).join(" · ");
+      // Podpowiadamy też miasto i dzielnicę w polach „Lokalizacje” (bez dodawania ich do listy).
+      setCity((c) => c || geo.city || "");
+      setDistrict((d) => d || geo.district || "");
+      const latest = latestRef.current;
+      onChange({
+        ...latest,
+        areas: latest.areas.map((a) =>
+          a.lat === coords.lat && a.lng === coords.lng && !a.label ? { ...a, label } : a,
+        ),
+      });
+    } catch {
+      /* nazwa miejsca to tylko dodatek: obszar działa bez niej */
+    }
+  }
+
+  function patchArea(index: number, partial: Partial<RequirementArea>) {
+    patch({ areas: value.areas.map((a, i) => (i === index ? { ...a, ...partial } : a)) });
+  }
+
+  function removeArea(index: number) {
+    patch({ areas: value.areas.filter((_, i) => i !== index) });
+    setSelectedArea(null);
+  }
 
   return (
     <div className="space-y-6 rounded-agency border border-primary/10 bg-background p-4 shadow-sm sm:p-5">
@@ -310,52 +342,81 @@ export function RequirementsEditor({
       </section>
 
       <section className="space-y-3 border-t border-primary/10 pt-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">
-              Obszar na mapie{" "}
-              <span className="font-normal text-foreground/45">
-                (opcjonalnie)
-              </span>
-            </h3>
-            <p className="mt-0.5 text-xs text-foreground/55">
-              Postaw pinezkę i ustaw promień. Przydaje się, gdy klient nie szuka
-              w konkretnej dzielnicy.
-            </p>
-          </div>
-          <div className="w-36">
-            <FormField label="Promień (km)">
-              <input
-                type="number"
-                min={1}
-                max={100}
-                className={inputClass}
-                value={value.radius_km}
-                disabled={disabled}
-                onChange={(e) => patch({ radius_km: e.target.value })}
-              />
-            </FormField>
-          </div>
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">
+            Obszary na mapie{" "}
+            <span className="font-normal text-foreground/45">(opcjonalnie)</span>
+          </h3>
+          <p className="mt-0.5 text-xs text-foreground/55">
+            Kliknij mapę, aby dodać obszar. Możesz dodać kilka, każdy z własnym
+            promieniem. Przydaje się, gdy klient nie szuka w konkretnej dzielnicy.
+          </p>
         </div>
 
-        <LocationPinPicker
-          value={
-            hasPin
-              ? { lat: value.lat as number, lng: value.lng as number }
-              : null
-          }
-          onChange={({ lat, lng }) => patch({ lat, lng })}
+        <AreasMap
+          areas={value.areas}
+          selected={selectedArea}
+          onAdd={(coords) => void addArea(coords)}
+          onSelect={setSelectedArea}
+          disabled={disabled || value.areas.length >= MAX_AREAS}
         />
-        {hasPin ? (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => patch({ lat: null, lng: null })}
-            className="text-xs text-foreground/55 underline-offset-2 hover:underline"
-          >
-            Wyczyść pinezkę
-          </button>
-        ) : null}
+
+        {value.areas.length > 0 ? (
+          <ul className="space-y-2">
+            {value.areas.map((area, index) => (
+              <li
+                key={`${area.lat}-${area.lng}`}
+                className={[
+                  "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-agency border px-3 py-2",
+                  index === selectedArea
+                    ? "border-primary/50 bg-primary/[0.04]"
+                    : "border-primary/10",
+                ].join(" ")}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedArea(index)}
+                  className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-left"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-primary text-[11px] font-semibold text-primary">
+                    {index + 1}
+                  </span>
+                  <span className="truncate text-sm font-medium text-foreground">
+                    {area.label || `${area.lat.toFixed(3)}, ${area.lng.toFixed(3)}`}
+                  </span>
+                </button>
+                <label className="flex flex-1 basis-56 items-center gap-3">
+                  <input
+                    type="range"
+                    min={1}
+                    max={100}
+                    value={area.radius_km}
+                    disabled={disabled}
+                    onChange={(e) => patchArea(index, { radius_km: Number(e.target.value) })}
+                    aria-label={`Promień obszaru ${index + 1} w kilometrach`}
+                    className="h-1.5 w-full cursor-pointer accent-primary"
+                  />
+                  <span className="w-14 shrink-0 text-right text-sm font-semibold tabular-nums">
+                    {area.radius_km} km
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => removeArea(index)}
+                  aria-label={`Usuń obszar ${index + 1}`}
+                  className="rounded-full p-1.5 text-foreground/50 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-40"
+                >
+                  <X size={14} strokeWidth={2} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-md border border-dashed border-primary/20 px-3 py-2.5 text-xs text-foreground/50">
+            Brak obszarów na mapie.
+          </p>
+        )}
       </section>
     </div>
   );

@@ -18,6 +18,9 @@ export type Lead = {
   source?: LeadSource;
   /** Klient utworzony z tego leada (po konwersji albo umówieniu spotkania). */
   client?: number | null;
+  /** Opiekun leada = opiekun oferty, na którą lead przyszedł. */
+  agent?: number | null;
+  agent_name?: string | null;
 };
 
 export type AppointmentStatus =

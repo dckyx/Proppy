@@ -56,14 +56,14 @@ export default async function CennikPage() {
         {t.plans.map((plan) => (
           <div
             key={plan.name}
-            className="rounded-md bg-white p-6 ring-1 ring-[#1e3a5f]/10 dark:bg-stone-900/50 dark:ring-white/10"
+            className="rounded-md bg-white p-6 ring-1 ring-[#1e3a5f]/10 dark:bg-[#131f35] dark:ring-[#9ec5e8]/15"
           >
-            <p className="text-sm font-medium text-stone-500">{plan.name}</p>
+            <p className="text-sm font-medium text-stone-500 dark:text-[#8493ad]">{plan.name}</p>
             <p className="mt-2 font-[family-name:var(--font-saas-display)] text-2xl font-semibold text-stone-900 dark:text-stone-50">
               {plan.price}
             </p>
-            <p className="mt-1 text-sm text-stone-500">{plan.note}</p>
-            <ul className="mt-5 space-y-2 text-sm text-stone-600 dark:text-stone-400">
+            <p className="mt-1 text-sm text-stone-500 dark:text-[#8493ad]">{plan.note}</p>
+            <ul className="mt-5 space-y-2 text-sm text-stone-600 dark:text-[#a9b6cc]">
               {plan.points.map((p) => (
                 <li key={p}>{p}</li>
               ))}

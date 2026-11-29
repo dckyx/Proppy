@@ -36,7 +36,7 @@ from apps.tenant.crm.lead_views import (
     LeadScheduleView,
 )
 from apps.tenant.crm.task_views import TaskDetailView, TaskListCreateView
-from apps.tenant.crm.market_views import MarketPricesView
+from apps.tenant.crm.market_views import MarketPricesView, MarketTransactionsView
 from apps.tenant.crm.dashboard_office import DashboardOfficeStatsView
 from apps.tenant.crm.dashboard_ranking import (
     DashboardHotOffersView,
@@ -200,6 +200,11 @@ urlpatterns = [
         name="crm-user-photo",
     ),
     path("market/prices/", MarketPricesView.as_view(), name="crm-market-prices"),
+    path(
+        "market/transactions/",
+        MarketTransactionsView.as_view(),
+        name="crm-market-transactions",
+    ),
     path(
         "dashboard/layout/",
         DashboardLayoutView.as_view(),

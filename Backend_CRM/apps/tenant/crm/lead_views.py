@@ -21,13 +21,23 @@ from apps.tenant.crm.client_serializers import ClientDetailSerializer
 from apps.tenant.crm.models import Client
 from apps.tenant.crm.models import Lead
 from apps.tenant.operations.notifications.events import emit, lead_created
+from apps.tenant.properties.property_views import can_edit_assigned, edit_denied_response
 from apps.tenant.users.permissions import CrmAuthMixin
 
 logger = logging.getLogger(__name__)
 
 
 def lead_queryset():
-    return Lead.objects.select_related("property").order_by("-id")
+    return Lead.objects.select_related("property", "property__agent").order_by("-id")
+
+
+def _lead_denied(request, lead):
+    """403, gdy lead należy do opiekuna innej oferty (admin może wszystko)."""
+    if can_edit_assigned(request.user, lead.property.agent_id):
+        return None
+    return edit_denied_response(
+        "Ten lead należy do opiekuna oferty - możesz go tylko przeglądać."
+    )
 
 
 def _split_name(name: str) -> tuple[str, str]:
@@ -50,6 +60,12 @@ class LeadListCreateView(CrmAuthMixin, APIView):
         property_id = request.query_params.get("property")
         if property_id:
             qs = qs.filter(property_id=property_id)
+
+        agent_id = request.query_params.get("agent")
+        if agent_id == "me":
+            qs = qs.filter(property__agent_id=request.user.pk)
+        elif agent_id:
+            qs = qs.filter(property__agent_id=agent_id)
 
         q = (request.query_params.get("q") or "").strip()
         if q:
@@ -91,10 +107,28 @@ class LeadDetailView(CrmAuthMixin, APIView):
         lead = self._get(pk)
         if not lead:
             return Response({"detail": "Nie znaleziono leada."}, status=404)
+        denied = _lead_denied(request, lead)
+        if denied:
+            return denied
         serializer = LeadSerializer(lead, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(LeadSerializer(lead_queryset().get(pk=lead.pk)).data)
+
+    def delete(self, request, pk):
+        """Usuwa zrealizowany (skonwertowany) lead; klient z niego zostaje."""
+        lead = self._get(pk)
+        if not lead:
+            return Response({"detail": "Nie znaleziono leada."}, status=404)
+        denied = _lead_denied(request, lead)
+        if denied:
+            return denied
+        if lead.status != "converted":
+            return Response(
+                {"detail": "Usunąć można tylko zrealizowane leady."}, status=400
+            )
+        lead.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def _convert_lead(lead, agent) -> Client:
@@ -157,6 +191,9 @@ class LeadScheduleView(CrmAuthMixin, APIView):
         lead = lead_queryset().select_related("client").filter(pk=pk).first()
         if not lead:
             return Response({"detail": "Nie znaleziono leada."}, status=404)
+        denied = _lead_denied(request, lead)
+        if denied:
+            return denied
         if lead.status == "lost":
             return Response(
                 {"detail": "Lead jest oznaczony jako utracony."}, status=400
@@ -206,6 +243,9 @@ class LeadConvertView(CrmAuthMixin, APIView):
         lead = lead_queryset().filter(pk=pk).first()
         if not lead:
             return Response({"detail": "Nie znaleziono leada."}, status=404)
+        denied = _lead_denied(request, lead)
+        if denied:
+            return denied
         if lead.status == "converted":
             return Response(
                 {"detail": "Lead jest już skonwertowany."},

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from django.db.models import F, Q
 from django.db.models.functions import Coalesce
@@ -167,8 +167,46 @@ def _matches_named_location(
     )
 
 
+def search_areas(req: ClientRequirement) -> list[tuple[Point, float]]:
+    """Obszary z wymagań jako (punkt, promień km); starsze wymagania mają jeden w search_point."""
+    areas: list[tuple[Point, float]] = []
+    for item in req.areas or []:
+        try:
+            areas.append(
+                (Point(float(item["lng"]), float(item["lat"]), srid=4326), float(item["radius_km"]))
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+    if not areas and req.search_point and req.radius_km:
+        areas.append((req.search_point, float(req.radius_km)))
+    return areas
+
+
+def _area_ratio(areas: list[tuple[Point, float]], prop: Property) -> float | None:
+    """Najlepsze dopasowanie do obszarów: 1 w środku, 0 na brzegu, None poza wszystkimi."""
+    location = getattr(prop, "location", None)
+    point = getattr(location, "coordinates", None)
+    if point is None:
+        return None
+    best: float | None = None
+    for center, radius_km in areas:
+        distance = _haversine_km(center.y, center.x, point.y, point.x)
+        if distance <= radius_km:
+            ratio = max(0.0, 1.0 - distance / radius_km)
+            best = ratio if best is None else max(best, ratio)
+    return best
+
+
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    from math import asin, cos, radians, sin, sqrt
+
+    d_lat, d_lng = radians(lat2 - lat1), radians(lng2 - lng1)
+    a = sin(d_lat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(d_lng / 2) ** 2
+    return 2 * 6371.0 * asin(sqrt(a))
+
+
 def _score_location(
-    req: ClientRequirement, prop: Property, distance_km: float | None
+    req: ClientRequirement, prop: Property, area_ratio: float | None
 ) -> int:
     """
     Ocena lokalizacji (0–WEIGHT_DISTANCE).
@@ -178,21 +216,20 @@ def _score_location(
     Bez żadnych kryteriów lokalizacji — wynik neutralny.
     """
     named = _named_locations(req)
-    use_radius = bool(req.search_point and req.radius_km)
+    use_radius = bool(search_areas(req))
     if not named and not use_radius:
         return WEIGHT_DISTANCE // 2
 
     best = 0
     if named and _matches_named_location(prop, named):
         best = WEIGHT_DISTANCE
-    if use_radius and distance_km is not None and distance_km <= float(req.radius_km):
-        ratio = max(0.0, 1.0 - (distance_km / float(req.radius_km)))
-        best = max(best, int(round(WEIGHT_DISTANCE * ratio)))
+    if use_radius and area_ratio is not None:
+        best = max(best, int(round(WEIGHT_DISTANCE * area_ratio)))
     return best
 
 
 def _score_property(
-    req: ClientRequirement, prop: Property, distance_km: float | None
+    req: ClientRequirement, prop: Property, area_ratio: float | None
 ) -> int:
     """
     Wynik 0–100.
@@ -218,7 +255,7 @@ def _score_property(
         _dec(getattr(req, "max_area", None)),
     )
 
-    score += _score_location(req, prop, distance_km)
+    score += _score_location(req, prop, area_ratio)
 
     score = max(0, min(100, score))
     if over_budget:
@@ -282,7 +319,8 @@ def run_matching_for_client(client: Client) -> dict:
         qs = qs.filter(area__lte=max_a * Decimal("1.15"))
 
     # Lokalizacja: oferta musi być w którejś z nazwanych lokalizacji LUB w promieniu.
-    use_distance = bool(req.search_point and req.radius_km)
+    areas = search_areas(req)
+    use_distance = bool(areas)
     named = _named_locations(req)
 
     area_filter = Q()
@@ -291,13 +329,9 @@ def run_matching_for_client(client: Client) -> dict:
         if district:
             in_place &= Q(location__district__iexact=district)
         area_filter |= in_place
-    if use_distance:
-        qs = qs.annotate(distance=Distance("location__coordinates", req.search_point))
+    for center, radius_km in areas:
         area_filter |= Q(
-            location__coordinates__distance_lte=(
-                req.search_point,
-                D(km=float(req.radius_km)),
-            )
+            location__coordinates__distance_lte=(center, D(km=radius_km))
         )
     if named or use_distance:
         qs = qs.filter(area_filter)
@@ -308,11 +342,9 @@ def run_matching_for_client(client: Client) -> dict:
     kept_property_ids: list[int] = []
 
     for prop in qs:
-        distance_km = None
-        if use_distance and getattr(prop, "distance", None) is not None:
-            distance_km = float(prop.distance.km)
+        area_ratio = _area_ratio(areas, prop) if use_distance else None
 
-        score = _score_property(req, prop, distance_km)
+        score = _score_property(req, prop, area_ratio)
         # Powyżej budżetu: próg niższy, żeby w ogóle było widać karę w rankingu.
         min_keep = 15 if _over_max_budget(_effective_price(prop), max_p) else 25
         if score < min_keep:

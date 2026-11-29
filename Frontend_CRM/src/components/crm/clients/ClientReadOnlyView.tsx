@@ -148,10 +148,15 @@ export function ClientReadOnlyView({
                     ) : null}
                     {price ? <Fact label="Cena" value={price} /> : null}
                     {area ? <Fact label="Powierzchnia" value={area} /> : null}
-                    {req.radius_km ? (
+                    {req.areas && req.areas.length > 0 ? (
                       <Fact
-                        label="Promień wyszukiwania"
-                        value={`${req.radius_km} km`}
+                        label="Obszary na mapie"
+                        value={req.areas
+                          .map(
+                            (a) =>
+                              `${a.label || `${a.lat.toFixed(2)}, ${a.lng.toFixed(2)}`} (${a.radius_km} km)`,
+                          )
+                          .join("; ")}
                       />
                     ) : null}
                   </dl>

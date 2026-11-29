@@ -2,8 +2,9 @@
 
 /** Formularz lokalizacji oferty: wyszukiwarka adresu, mapa, widoczność na WWW. */
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import type { GeocodeResult } from "@/lib/site/geocode";
+import { AddressSearch } from "@/components/crm/properties/AddressSearch";
 import { LocationPinPicker } from "@/components/crm/properties/LocationPinPicker";
 import { FormField, inputClass } from "@/components/crm/ui";
 
@@ -33,14 +34,8 @@ export function PropertyLocationEditor({
   onChange,
   className = "",
 }: PropertyLocationEditorProps) {
-  const listId = useId();
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<SuggestItem[]>([]);
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
-  const blurTimer = useRef<number | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
 
   const patch = useCallback(
     (partial: Partial<PropertyLocationValue>) => {
@@ -48,50 +43,6 @@ export function PropertyLocationEditor({
     },
     [onChange, value],
   );
-
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3) {
-      setSuggestions([]);
-      setLoading(false);
-      return;
-    }
-
-    const t = window.setTimeout(() => {
-      abortRef.current?.abort();
-      const ac = new AbortController();
-      abortRef.current = ac;
-      setLoading(true);
-      const qs = new URLSearchParams({
-        q,
-        suggest: "1",
-        limit: "6",
-      });
-      void fetch(`/api/public/geocode?${qs}`, {
-        signal: ac.signal,
-        cache: "no-store",
-      })
-        .then(async (res) => {
-          if (!res.ok) {
-            setSuggestions([]);
-            return;
-          }
-          const data = (await res.json()) as { results?: SuggestItem[] };
-          setSuggestions(data.results ?? []);
-          setOpen(true);
-        })
-        .catch((err: unknown) => {
-          if (err instanceof DOMException && err.name === "AbortError") return;
-          setSuggestions([]);
-        })
-        .finally(() => setLoading(false));
-    }, 320);
-
-    return () => {
-      window.clearTimeout(t);
-      abortRef.current?.abort();
-    };
-  }, [query]);
 
   function applySuggestion(item: SuggestItem) {
     patch({
@@ -102,9 +53,6 @@ export function PropertyLocationEditor({
       lat: item.lat,
       lng: item.lng,
     });
-    setQuery(item.displayName);
-    setSuggestions([]);
-    setOpen(false);
     setHint("Adres znaleziony na mapie. Możesz przesunąć pinezkę.");
   }
 
@@ -140,73 +88,16 @@ export function PropertyLocationEditor({
 
   return (
     <div className={["space-y-4", className].join(" ")}>
-      <div className="relative">
-        <label className="block text-xs font-medium text-foreground/65">
-          Szukaj adresu
-          <input
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setHint(null);
-            }}
-            onFocus={() => {
-              if (suggestions.length) setOpen(true);
-            }}
-            onBlur={() => {
-              blurTimer.current = window.setTimeout(() => setOpen(false), 160);
-            }}
-            placeholder="np. ul. Marszałkowska 1, Warszawa"
-            autoComplete="off"
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            className={inputClass}
-          />
-        </label>
-        {loading ? (
-          <p className="mt-1 text-[11px] text-foreground/45">Szukam…</p>
-        ) : null}
-        {open && suggestions.length > 0 ? (
-          <ul
-            id={listId}
-            role="listbox"
-            className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-primary/15 bg-background shadow-lg"
-          >
-            {suggestions.map((item, idx) => (
-              <li
-                key={`${item.lat}-${item.lng}-${idx}`}
-                role="option"
-                aria-selected={false}
-              >
-                <button
-                  type="button"
-                  className="block w-full px-3 py-2 text-left text-sm text-foreground hover:bg-primary/[0.06]"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applySuggestion(item)}
-                >
-                  <span className="font-medium">{item.displayName}</span>
-                  {(item.street || item.city) && (
-                    <span className="mt-0.5 block text-xs text-foreground/50">
-                      {[item.street, item.buildingNumber, item.city]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {hint ? (
-          <p className="mt-1 text-[11px] text-emerald-800/80">{hint}</p>
-        ) : (
-          <p className="mt-1 text-[11px] text-foreground/45">
-            Zacznij pisać (min. 3 znaki), potem wybierz podpowiedź, aby ustawić
-            pinezkę.
-          </p>
-        )}
-      </div>
+      <AddressSearch
+        value={query}
+        onChange={(v) => {
+          setQuery(v);
+          setHint(null);
+        }}
+        onSelect={applySuggestion}
+        hint={hint}
+        help="Zacznij pisać (min. 3 znaki), potem wybierz podpowiedź, aby ustawić pinezkę."
+      />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <FormField label="Miasto">

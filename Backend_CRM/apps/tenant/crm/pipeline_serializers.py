@@ -34,6 +34,9 @@ VIEWING_STATUSES = {"scheduled", "completed", "cancelled", "offer"}
 
 class LeadSerializer(serializers.ModelSerializer):
     property_title = serializers.SerializerMethodField()
+    # Opiekun leada = opiekun oferty, na którą lead przyszedł (zmienia się razem z ofertą).
+    agent = serializers.SerializerMethodField()
+    agent_name = serializers.SerializerMethodField()
     property = serializers.PrimaryKeyRelatedField(
         queryset=Property.objects.all(),
     )
@@ -51,13 +54,24 @@ class LeadSerializer(serializers.ModelSerializer):
             "status",
             "source",
             "client",
+            "agent",
+            "agent_name",
         )
-        read_only_fields = ("id", "property_title", "client")
+        read_only_fields = ("id", "property_title", "client", "agent", "agent_name")
         # Bez statusu lead startuje jako „new” (patrz create()).
         extra_kwargs = {"status": {"required": False}}
 
     def get_property_title(self, obj):
         return obj.property.title if obj.property_id else None
+
+    def get_agent(self, obj):
+        return obj.property.agent_id if obj.property_id else None
+
+    def get_agent_name(self, obj):
+        agent = obj.property.agent if obj.property_id else None
+        if not agent:
+            return None
+        return f"{agent.first_name} {agent.last_name}".strip() or agent.email
 
     def validate_status(self, value):
         value = (value or "").strip()

@@ -98,10 +98,10 @@ export function CookieNotice({
 
   const saas = variant === "saas";
   const panel = saas
-    ? "border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+    ? "border-stone-200 bg-white text-stone-700 dark:border-[#2c3e5c] dark:bg-[#131f35] dark:text-stone-200"
     : "border-primary/15 bg-background text-foreground";
   const primaryBtn = saas
-    ? "bg-[#1e3a5f] text-white hover:bg-[#16304f]"
+    ? "bg-[#1e3a5f] text-white hover:bg-[#16304f] dark:bg-[#9ec5e8] dark:text-[#0b1322] dark:hover:bg-white"
     : "bg-primary text-background hover:opacity-90";
   // „Odrzuć” ma tę samą wagę wizualną co „Zezwól”: zgoda nie może być łatwiejsza niż odmowa.
   const outlineBtn = saas

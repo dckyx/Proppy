@@ -8,7 +8,7 @@ import { copy, useLocale } from "@/lib/i18n";
 import { sendContact } from "@/lib/platform/platform";
 
 const field =
-  "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-[#1e3a5f] focus:ring-4 focus:ring-[#1e3a5f]/10 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:focus:border-[#9ec5e8] dark:focus:ring-[#9ec5e8]/10";
+  "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-[#1e3a5f] focus:ring-4 focus:ring-[#1e3a5f]/10 dark:border-[#2c3e5c] dark:bg-[#131f35] dark:text-stone-50 dark:focus:border-[#9ec5e8] dark:focus:ring-[#9ec5e8]/10";
 
 export function ContactForm() {
   const { locale } = useLocale();
@@ -20,7 +20,7 @@ export function ContactForm() {
       phone: "Telefon (opcjonalnie)",
       message: "Wiadomość",
       messageHint:
-        "Napisz, czym zajmuje się biuro i czego potrzebujesz. Założymy konto i odezwiemy się z dostępem.",
+        "Napisz, czym zajmuje się biuro i czego potrzebujesz. Odezwiemy się :)",
       send: "Wyślij zapytanie",
       sending: "Wysyłanie…",
       doneTitle: "Dziękujemy, wiadomość dotarła",
@@ -91,7 +91,7 @@ export function ContactForm() {
         <h2 className="mt-4 text-xl font-semibold text-stone-900 dark:text-stone-50">
           {t.doneTitle}
         </h2>
-        <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+        <p className="mt-2 text-sm text-stone-600 dark:text-[#a9b6cc]">
           {t.doneBody}
         </p>
         <button
@@ -107,7 +107,7 @@ export function ContactForm() {
   return (
     <form
       onSubmit={submit}
-      className="space-y-5 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 dark:border-stone-800 dark:bg-stone-900/60"
+      className="space-y-5 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 dark:border-[#24344f] dark:bg-[#131f35]/60"
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">

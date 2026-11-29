@@ -20,6 +20,7 @@ export const NAV_ITEMS = [
   { href: "/crm/clients", labelKey: "crm.nav.clients" },
   { href: "/crm/leads", labelKey: "crm.nav.leads" },
   { href: "/crm/matches", labelKey: "crm.nav.matches" },
+  { href: "/crm/market", labelKey: "crm.nav.market" },
   { href: "/crm/calendar", labelKey: "crm.nav.calendar" },
   { href: "/crm/tasks", labelKey: "crm.nav.tasks" },
   {

@@ -11,6 +11,8 @@ export const AUDIT: Record<
 > = {
   login: { label: "Zalogowano do panelu", group: "login", tone: "green" },
   login_failed: { label: "Nieudane logowanie", group: "login", tone: "red" },
+  login_locked: { label: "Zablokowano logowanie (3 próby)", group: "login", tone: "red" },
+  login_blocked: { label: "Odrzucono logowanie w trakcie blokady", group: "login", tone: "red" },
   logout: { label: "Wylogowano", group: "login", tone: "stone" },
   fingerprint_added: {
     label: "Dodano odcisk palca",

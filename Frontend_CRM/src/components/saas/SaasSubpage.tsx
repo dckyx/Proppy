@@ -21,11 +21,11 @@ export async function SaasSubpage({ title, lead, children }: SaasSubpageProps) {
         {title}
       </h1>
       {lead ? (
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-stone-500 dark:text-stone-400">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-stone-500 dark:text-[#a9b6cc]">
           {lead}
         </p>
       ) : null}
-      <div className="mt-10 max-w-3xl space-y-5 text-base leading-relaxed text-stone-600 dark:text-stone-400">
+      <div className="mt-10 max-w-3xl space-y-5 text-base leading-relaxed text-stone-600 dark:text-[#a9b6cc]">
         {children}
       </div>
       <p className="mt-12">

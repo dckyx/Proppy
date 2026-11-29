@@ -1,6 +1,6 @@
 "use client";
 
-/** Zakładki karty oferty: jedna sekcja naraz, aktywna zapisana w adresie (#hash). */
+/** Zakładki karty oferty i klienta: jedna sekcja naraz, aktywna zapisana w adresie (#hash). */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
@@ -38,6 +38,8 @@ type Props = {
   trailing?: ReactNode;
   /** Pod belką jest przyklejony panel — belka traci dolne zaokrąglenie. */
   attached?: boolean;
+  /** Opis belki dla czytników ekranu (domyślnie dla karty oferty). */
+  ariaLabel?: string;
 };
 
 export function PropertyTabs({
@@ -46,17 +48,18 @@ export function PropertyTabs({
   onChange,
   trailing,
   attached,
+  ariaLabel = "Sekcje oferty",
 }: Props) {
   return (
     <div
       className={[
-        "sticky top-0 z-20 -mx-1 mb-0 flex items-center gap-2 border border-primary/10 bg-background/95 px-2 py-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/80",
+        "mb-0 flex items-center gap-2 border border-primary/10 bg-background px-2 py-2 shadow-sm",
         attached ? "rounded-t-agency" : "rounded-agency",
       ].join(" ")}
     >
       <div
         role="tablist"
-        aria-label="Sekcje oferty"
+        aria-label={ariaLabel}
         className="flex min-w-0 flex-1 gap-1 overflow-x-auto"
       >
         {tabs.map((t) => {

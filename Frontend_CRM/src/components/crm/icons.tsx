@@ -36,6 +36,8 @@ import {
   Flame,
   GripVertical,
   Home,
+  Landmark,
+  TreePine,
   Image,
   ImagePlus,
   Inbox,
@@ -106,6 +108,7 @@ export const CRM_NAV_ICONS = {
   "/crm/site": LayoutTemplate,
   "/crm/team": Users,
   "/crm/audit": ClipboardList,
+  "/crm/market": Landmark,
 } as const;
 
 export {
@@ -139,6 +142,8 @@ export {
   Flame,
   GripVertical,
   Home,
+  Landmark,
+  TreePine,
   Image,
   ImagePlus,
   Inbox,

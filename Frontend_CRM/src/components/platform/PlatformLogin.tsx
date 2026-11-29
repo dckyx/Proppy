@@ -1,191 +1,128 @@
 /**
- * Logowanie do panelu platformy: login + hasło, potem odcisk palca.
- * Treść to tylko dwa pola i przycisk; reszta to efekty z React Bits (Aurora, LightRays,
- * Particles, Noise, SplashCursor, ClickSpark, ElectricBorder, SpotlightCard, GlareHover,
- * StarBorder, ShinyText) - zawsze w ciemnej wersji.
+ * Logowanie do panelu platformy: login + hasło, potem potwierdzenie odciskiem palca / kluczem
+ * (WebAuthn). Zwykły, czytelny formularz; kolory zależą od motywu panelu (jasny / ciemny).
  */
 "use client";
 
-import { useState, type InputHTMLAttributes } from "react";
+import { Eye, EyeOff, Fingerprint, Loader2, LockKeyhole, User } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ProppyLogo } from "@/components/brand/ProppyLogo";
 import { call, login } from "@/lib/platform/platform-admin";
-import Aurora from "@/components/vendor/react-bits/Aurora";
-import ClickSpark from "@/components/vendor/react-bits/ClickSpark";
-import ElectricBorder from "@/components/vendor/react-bits/ElectricBorder";
-import GlareHover from "@/components/vendor/react-bits/GlareHover";
-import LightRays from "@/components/vendor/react-bits/LightRays";
-import Noise from "@/components/vendor/react-bits/Noise";
-import Particles from "@/components/vendor/react-bits/Particles";
-import ShinyText from "@/components/vendor/react-bits/ShinyText";
-import SpotlightCard from "@/components/vendor/react-bits/SpotlightCardFx";
-import SplashCursor from "@/components/vendor/react-bits/SplashCursor";
-import StarBorder from "@/components/vendor/react-bits/StarBorder";
 import { errorText } from "./ui";
 
-const AURORA = ["#2563eb", "#7c3aed", "#06b6d4"];
-const PARTICLES = ["#67e8f9", "#a78bfa", "#ffffff"];
-
-function GlassInput(props: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      {...props}
-      className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-sm text-white placeholder-white/35 outline-none backdrop-blur transition focus:border-cyan-300/60 focus:bg-white/10 focus:ring-4 focus:ring-cyan-300/10"
-    />
-  );
-}
+const FIELD =
+  "w-full rounded-xl border border-stone-300 bg-white py-3 pl-11 pr-4 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-[#1e3a5f] focus:ring-4 focus:ring-[#1e3a5f]/10 dark:border-[#2c3e5c] dark:bg-[#0f192c] dark:text-stone-50 dark:placeholder:text-[#8493ad] dark:focus:border-[#9ec5e8] dark:focus:ring-[#9ec5e8]/10";
 
 export function PlatformLogin({ onDone }: { onDone: () => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function submit() {
+  async function submit(e: FormEvent) {
+    e.preventDefault();
     setError(null);
     setPending(true);
     try {
       await login(username.trim(), password);
       onDone();
-    } catch (e) {
-      setError(errorText(e));
+    } catch (err) {
+      setError(errorText(err));
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#04050d] text-white">
-      <ClickSpark
-        sparkColor="#67e8f9"
-        sparkCount={14}
-        sparkRadius={36}
-        duration={650}
-        glow={0.6}
-      >
-        <div className="relative flex h-full w-full items-center justify-center overflow-y-auto px-4 py-10">
-          {/* Tło: warstwy WebGL i ziarno (nie łapią kliknięć) */}
-          <div
-            className="pointer-events-none absolute inset-0"
-            aria-hidden="true"
-          >
-            <Aurora
-              colorStops={AURORA}
-              amplitude={1.1}
-              blend={0.6}
-              speed={0.7}
-              height={0.6}
-              glow={0.6}
-              brightness={0.8}
-              intro={false}
-            />
-          </div>
-          <div
-            className="pointer-events-none absolute inset-0 opacity-70"
-            aria-hidden="true"
-          >
-            <LightRays
-              raysOrigin="top-center"
-              raysColor="#a5f3fc"
-              raysSpeed={0.8}
-              intensity={0.9}
-              followMouse
-              intro={false}
-            />
-          </div>
-          <div
-            className="pointer-events-none absolute inset-0"
-            aria-hidden="true"
-          >
-            <Particles
-              particleCount={140}
-              particleColors={PARTICLES}
-              moveParticlesOnHover
-              connections
-              glow={0.8}
-              twinkle={0.6}
-              intro={false}
-            />
-          </div>
-          <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(4,5,13,0.75)_100%)]"
-            aria-hidden="true"
-          />
-          <Noise opacity={0.1} fps={12} blendMode="overlay" />
-          <SplashCursor intensity={0.7} zIndex={5} />
-
-          <ElectricBorder
-            color="#67e8f9"
-            glowColor="#a78bfa"
-            borderRadius={24}
-            speed={1}
-            className="relative z-10 w-full max-w-sm"
-          >
-            <SpotlightCard
-              theme="dark"
-              spotlightColor="rgba(103, 232, 249, 0.25)"
-              className="w-full rounded-3xl border border-white/10 bg-[#0a0d1c]/70 p-7 shadow-2xl backdrop-blur-xl"
-            >
-              <form
-                className="space-y-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void submit();
-                }}
-              >
-                <GlassInput
-                  aria-label="Login"
-                  placeholder="Login"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="username"
-                  required
-                />
-                <GlassInput
-                  aria-label="Hasło"
-                  type="password"
-                  placeholder="Hasło"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  required
-                />
-
-                <GlareHover
-                  width="100%"
-                  borderRadius="12px"
-                  glareColor="#a5f3fc"
-                  glareOpacity={0.45}
-                >
-                  <StarBorder
-                    type="submit"
-                    disabled={pending || !username || !password}
-                    color="#67e8f9"
-                    trailColor="#a78bfa"
-                    theme="dark"
-                    className="w-full disabled:opacity-60"
-                  >
-                    <ShinyText
-                      text="Zaloguj"
-                      color="#cffafe"
-                      shineColor="#ffffff"
-                      speed={2.4}
-                      className="text-sm font-medium"
-                    />
-                  </StarBorder>
-                </GlareHover>
-
-                {error ? (
-                  <p
-                    role="alert"
-                    className="rounded-xl bg-red-500/10 px-3 py-2 text-center text-sm text-red-300"
-                  >
-                    {error}
-                  </p>
-                ) : null}
-              </form>
-            </SpotlightCard>
-          </ElectricBorder>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#f7f8fa] px-4 py-10 text-stone-900 dark:bg-[#0b1322] dark:text-stone-50">
+      <main className="w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <ProppyLogo className="h-9" />
+          <h1 className="mt-6 font-[family-name:var(--font-saas-display)] text-2xl font-semibold tracking-tight">
+            Panel platformy
+          </h1>
+          <p className="mt-1.5 text-sm text-stone-500 dark:text-[#a9b6cc]">
+            Zaloguj się kontem administratora platformy.
+          </p>
         </div>
-      </ClickSpark>
+
+        <form
+          onSubmit={submit}
+          className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm dark:border-[#24344f] dark:bg-[#131f35]"
+        >
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+              Login
+            </span>
+            <span className="relative block">
+              <User className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400 dark:text-[#8493ad]" />
+              <input
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoFocus
+                required
+                className={FIELD}
+              />
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+              Hasło
+            </span>
+            <span className="relative block">
+              <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400 dark:text-[#8493ad]" />
+              <input
+                type={show ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+                className={`${FIELD} pr-11`}
+              />
+              <button
+                type="button"
+                onClick={() => setShow((v) => !v)}
+                aria-label={show ? "Ukryj hasło" : "Pokaż hasło"}
+                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-white/10 dark:hover:text-stone-200"
+              >
+                {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </span>
+          </label>
+
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          <button
+            type="submit"
+            disabled={pending || !username || !password}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e3a5f] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#16304f] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#9ec5e8] dark:text-[#0b1322] dark:hover:bg-white"
+          >
+            {pending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Potwierdź na urządzeniu…
+              </>
+            ) : (
+              "Zaloguj"
+            )}
+          </button>
+        </form>
+
+        <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs text-stone-500 dark:text-[#8493ad]">
+          <Fingerprint className="h-4 w-4 shrink-0" />
+          Po podaniu hasła potwierdzisz logowanie odciskiem palca lub kluczem.
+        </p>
+      </main>
     </div>
   );
 }

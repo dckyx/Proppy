@@ -18,6 +18,7 @@ export function listLeads(
     status?: string;
     q?: string;
     property?: number | string;
+    agent?: "me" | number | string;
   } = {},
 ) {
   return crmFetch<PaginatedLeads>("leads", { searchParams: params });
@@ -55,6 +56,11 @@ export function updateLead(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+}
+
+/** Usuwa zrealizowany (skonwertowany) lead; klient utworzony z niego zostaje. */
+export function deleteLead(id: number) {
+  return crmFetch<void>(`leads/${id}`, { method: "DELETE" });
 }
 
 export function convertLead(id: number) {

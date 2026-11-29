@@ -27,7 +27,7 @@ export default function SaasLayout({
   return (
     <SaasThemeProvider>
       <div
-        className={`${saasDisplay.variable} ${saasSans.variable} flex min-h-full flex-1 flex-col bg-[#f7f8fa] font-[family-name:var(--font-saas-sans)] text-stone-900 transition-colors dark:bg-stone-950 dark:text-stone-50`}
+        className={`${saasDisplay.variable} ${saasSans.variable} flex min-h-full flex-1 flex-col bg-[#f7f8fa] font-[family-name:var(--font-saas-sans)] text-stone-900 transition-colors dark:bg-[#0b1322] dark:text-stone-50`}
       >
         <SaasHeader />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6">

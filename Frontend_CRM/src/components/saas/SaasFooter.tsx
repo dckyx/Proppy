@@ -19,7 +19,7 @@ export function SaasFooter() {
   ] as const;
 
   return (
-    <footer className="border-t border-stone-200/80 px-4 py-10 dark:border-stone-800">
+    <footer className="border-t border-stone-200/80 px-4 py-10 dark:border-[#24344f]">
       <div className="mx-auto flex max-w-5xl flex-col gap-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-3">
@@ -38,7 +38,7 @@ export function SaasFooter() {
             ))}
           </nav>
         </div>
-        <div className="flex justify-end border-t border-stone-200/80 pt-5 dark:border-stone-800">
+        <div className="flex justify-end border-t border-stone-200/80 pt-5 dark:border-[#24344f]">
           <LanguageSwitcher variant="light" />
         </div>
         <div className="flex flex-col items-center justify-between gap-3 text-xs text-stone-500 sm:flex-row">

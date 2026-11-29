@@ -23,6 +23,8 @@ export type CrmClientRequirement = {
   area_max: number | null;
   search_point: { type: "Point"; coordinates: [number, number] } | null;
   radius_km: number | null;
+  /** Obszary na mapie: punkt + promień; oferta pasuje do któregokolwiek. */
+  areas?: { lat: number; lng: number; radius_km: number; label: string }[];
   /** Nazwane lokalizacje; pusta lista = brak ograniczenia nazwą. */
   locations: { city: string; district: string }[];
 };

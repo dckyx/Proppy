@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from . import credentials as pa
+from . import lockout
 from apps.public.agencies.models import PlatformAdmin, PlatformPasskey
 import json
 import logging
@@ -113,17 +114,30 @@ class LoginStartView(APIView):
     permission_classes: list = []
 
     def post(self, request):
-        limited = too_many_requests(request, "pa-login", limit=300, window=600)  # tylko ochrona przed zalewaniem, bez blokady konta
+        limited = too_many_requests(request, "pa-login", limit=300, window=600)  # ochrona przed zalewaniem
         if limited:
             return limited
         username = str(request.data.get("username") or "").strip()[:60]
         password = str(request.data.get("password") or "")[:200]
+        # Po 3 nieudanych próbach dostęp jest zablokowany na 15 minut (także z poprawnym hasłem).
+        locked = lockout.locked_response(request, username)
+        if locked:
+            _audit(request, "login_blocked", username)
+            return locked
         admin = PlatformAdmin.objects.filter(username__iexact=username).first()
         # Hasło sprawdzamy zawsze (także dla nieistniejącego loginu) - bez zdradzania czasem odpowiedzi.
         valid = check_password(password, admin.password_hash if admin else DUMMY_HASH)
         if not (admin and valid):
             _audit(request, "login_failed", username)
-            return Response({"detail": "Nieprawidłowy login lub hasło."}, status=status.HTTP_401_UNAUTHORIZED)
+            left = lockout.register_failure(request, username)
+            if left == 0:
+                _audit(request, "login_locked", username, "3 nieudane próby, blokada na 15 minut")
+                return lockout.locked_response(request, username)
+            return Response(
+                {"detail": f"Nieprawidłowy login lub hasło. Pozostałe próby: {left}."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        lockout.reset(request, username)
         if not PlatformPasskey.objects.exists():
             # Pierwsze logowanie: urządzenie zapisuje odcisk palca (bez osobnego kreatora).
             reg = _registration_options(exclude_existing=False)
@@ -174,10 +188,14 @@ class LoginVerifyView(APIView):
         limited = too_many_requests(request, "pa-login-verify", limit=10, window=600)
         if limited:
             return limited
+        locked = lockout.locked_response(request)
+        if locked:
+            return locked
         fail = Response({"detail": "Nie udało się zalogować."}, status=status.HTTP_401_UNAUTHORIZED)
         taken = pa.take_challenge(str(request.data.get("ticket") or ""), "login")
         credential = request.data.get("credential")
         if taken is None or not isinstance(credential, dict):
+            lockout.register_failure(request)
             return fail
         challenge, _extra = taken
         try:
@@ -193,10 +211,12 @@ class LoginVerifyView(APIView):
             )
         except Exception:
             logger.warning("Logowanie do panelu platformy odrzucone", exc_info=True)
+            lockout.register_failure(request)
             return fail
         passkey.sign_count = verified.new_sign_count
         passkey.last_used_at = timezone.now()
         passkey.save(update_fields=["sign_count", "last_used_at"])
+        lockout.reset(request)
         _audit(request, "login", passkey.name)
         token, ttl = pa.issue_session()
         return Response({"token": token, "expires_in": ttl})

@@ -30,7 +30,7 @@ export function SaasHeader() {
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className="pointer-events-auto mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-2xl"
       >
-        <div className="flex h-12 items-center justify-between rounded-full border border-black/5 bg-white/65 pl-5 pr-2 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/10 dark:bg-stone-900/60">
+        <div className="flex h-12 items-center justify-between rounded-full border border-black/5 bg-white/65 pl-5 pr-2 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/10 dark:bg-[#131f35]/60">
           <Link
             href="/"
             aria-label={t("saas.nav.homeAria")}
@@ -56,7 +56,7 @@ export function SaasHeader() {
                   className={`relative rounded-full px-4 py-1.5 text-sm transition-colors ${
                     active
                       ? "font-semibold text-[#1e3a5f] dark:text-[#9ec5e8]"
-                      : "text-stone-600 dark:text-stone-400"
+                      : "text-stone-600 dark:text-[#a9b6cc]"
                   }`}
                 >
                   {hover === link.href ? (
@@ -97,7 +97,7 @@ export function SaasHeader() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ duration: 0.2 }}
-              className="mt-2 flex flex-col rounded-3xl border border-black/5 bg-white/85 p-2 shadow-xl backdrop-blur-xl sm:hidden dark:border-white/10 dark:bg-stone-900/85"
+              className="mt-2 flex flex-col rounded-3xl border border-black/5 bg-white/85 p-2 shadow-xl backdrop-blur-xl sm:hidden dark:border-white/10 dark:bg-[#131f35]/85"
             >
               {links.map((link) => (
                 <Link

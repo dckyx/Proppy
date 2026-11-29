@@ -21,11 +21,13 @@ import {
   SearchField,
   SegmentedControl,
   buttonClass,
+  useConfirm,
   useToast,
 } from "@/components/crm/ui";
 import { labelTextClass } from "@/components/crm/ui/form";
 import {
   convertLead,
+  deleteLead,
   listLeads,
   updateLead,
   type CrmLead,
@@ -37,16 +39,18 @@ import type { Appointment } from "@/types/crm";
 export default function CrmLeadsPage() {
   const router = useRouter();
   const { success, error } = useToast();
+  const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<CrmLead[]>([]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [mine, setMine] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [meetingLead, setMeetingLead] = useState<CrmLead | null>(null);
   const [calendarAppt, setCalendarAppt] = useState<Appointment | null>(null);
 
-  const hasActiveFilters = Boolean(q || status);
+  const hasActiveFilters = Boolean(q || status || mine);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { "": rows.length };
@@ -72,7 +76,10 @@ export default function CrmLeadsPage() {
     setLoading(true);
     try {
       // Status filtrujemy w przeglądarce, żeby przy zakładkach pokazać liczniki
-      const data = await listLeads({ q: q || undefined });
+      const data = await listLeads({
+        q: q || undefined,
+        agent: mine ? "me" : undefined,
+      });
       setRows(data.results);
     } catch (e) {
       error(
@@ -83,7 +90,7 @@ export default function CrmLeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [q, error]);
+  }, [q, mine, error]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 180);
@@ -100,6 +107,29 @@ export default function CrmLeadsPage() {
       error(
         "Błąd statusu",
         e instanceof Error ? e.message : "Nie udało się zmienić statusu.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function onDelete(lead: CrmLead) {
+    const ok = await confirm({
+      title: `Usunąć lead „${lead.name}”?`,
+      description: "Klient utworzony z tego leada zostanie. Usunięcie leada jest nieodwracalne.",
+      confirmLabel: "Usuń",
+      danger: true,
+    });
+    if (!ok) return;
+    setBusyId(lead.id);
+    try {
+      await deleteLead(lead.id);
+      setRows((prev) => prev.filter((r) => r.id !== lead.id));
+      success("Usunięto", "Zrealizowany lead został usunięty.");
+    } catch (e) {
+      error(
+        "Błąd usuwania",
+        e instanceof Error ? e.message : "Nie udało się usunąć leada.",
       );
     } finally {
       setBusyId(null);
@@ -150,6 +180,7 @@ export default function CrmLeadsPage() {
         onReset={() => {
           setQ("");
           setStatus("");
+          setMine("");
         }}
       >
         <SearchField
@@ -157,6 +188,20 @@ export default function CrmLeadsPage() {
           onChange={setQ}
           placeholder="Imię, e-mail, telefon, oferta…"
         />
+        <div>
+          <span className={labelTextClass}>Opiekun</span>
+          <div className="mt-1">
+            <SegmentedControl
+              ariaLabel="Filtr opiekuna leada"
+              value={mine}
+              onChange={setMine}
+              options={[
+                { value: "", label: "Wszystkie" },
+                { value: "me", label: "Moje" },
+              ]}
+            />
+          </div>
+        </div>
         <div>
           <span className={labelTextClass}>Status</span>
           <div className="mt-1">
@@ -193,6 +238,7 @@ export default function CrmLeadsPage() {
                   onStatusChange={(id, next) => void onStatusChange(id, next)}
                   onConvert={(id) => void onConvert(id)}
                   onSchedule={setMeetingLead}
+                  onDelete={(l) => void onDelete(l)}
                 />
               </AnimatedItem>
             ))}

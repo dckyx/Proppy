@@ -4,10 +4,15 @@
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
+import {
+  PropertyTabs,
+  usePropertyTab,
+  type PropertyTab,
+} from "@/components/crm/properties/PropertyTabs";
 import { useAuth } from "@/components/crm/auth/AuthProvider";
 import {
   ClientForm,
@@ -84,16 +89,13 @@ function requirementsFromClient(
 ): RequirementsFormState {
   const req = client.requirements;
   if (!req) return emptyRequirementsForm();
-  const coords = req.search_point?.coordinates;
   return emptyRequirementsForm({
     property_type: (req.property_type as PropertyType) || "",
     price_min: req.price_min != null ? String(req.price_min) : "",
     price_max: req.price_max != null ? String(req.price_max) : "",
     area_min: req.area_min != null ? String(req.area_min) : "",
     area_max: req.area_max != null ? String(req.area_max) : "",
-    radius_km: req.radius_km != null ? String(req.radius_km) : "10",
-    lat: coords ? coords[1] : null,
-    lng: coords ? coords[0] : null,
+    areas: req.areas ?? [],
     locations: req.locations ?? [],
   });
 }
@@ -121,7 +123,22 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
   const [properties, setProperties] = useState<CrmPropertyListItem[]>([]);
   const [contractDraft, setContractDraft] =
     useState<ContractDraftRequest | null>(null);
-  const contractsRef = useRef<HTMLDivElement>(null);
+
+  // Zakładki jak przy ofercie; „Oferty” dla sprzedających, „Wymagania” i „Oględziny” dla kupujących.
+  const tabs: PropertyTab[] = [
+    { id: "dane", label: "Dane" },
+    { id: "umowy", label: "Umowy" },
+    ...(form.is_seller || properties.length > 0
+      ? [{ id: "oferty", label: "Oferty" }]
+      : []),
+    ...(form.is_buyer
+      ? [
+          { id: "wymagania", label: "Wymagania" },
+          { id: "ogledziny", label: "Oględziny" },
+        ]
+      : []),
+  ];
+  const [active, setTab] = usePropertyTab(tabs);
 
   useEffect(() => {
     let cancelled = false;
@@ -250,10 +267,7 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
 
   function openContractForProperty(propertyId: number) {
     setContractDraft({ role: "seller", propertyId });
-    contractsRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    setTab("umowy");
   }
 
   if (loading) {
@@ -341,68 +355,84 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
           </div>
         }
       />
-      <div className="space-y-3">
-        <ClientForm
-          value={form}
-          onChange={setForm}
-          agents={agents}
-          errors={formErrors}
-          disabled={busy}
-          roleFooter={
-            <div ref={contractsRef} className="scroll-mt-24">
-              <ContractsPanel
-                clientId={clientId}
-                roles={roles}
-                properties={properties.map((p) => ({
-                  id: p.id,
-                  label: p.title,
-                }))}
-                contracts={contracts}
-                onContractsChange={handleContractsChange}
-                draft={contractDraft}
-                onDraftChange={setContractDraft}
-              />
-            </div>
-          }
-        />
-        <div className="flex justify-end">
-          <button
-            type="button"
+      <PropertyTabs
+        tabs={tabs}
+        active={active}
+        onChange={setTab}
+        ariaLabel="Sekcje klienta"
+      />
+
+      <div role="tabpanel" id="panel-dane" hidden={active !== "dane"}>
+        <div className="space-y-3">
+          <ClientForm
+            value={form}
+            onChange={setForm}
+            agents={agents}
+            errors={formErrors}
             disabled={busy}
-            onClick={() => void handleSaveClient()}
-            className={buttonClass("primary")}
-          >
-            {saving ? (
-              <Loader2
-                size={16}
-                strokeWidth={1.75}
-                className="animate-spin"
-                aria-hidden
-              />
-            ) : (
-              <Save size={16} strokeWidth={1.75} aria-hidden />
-            )}
-            {saving ? "Zapisywanie…" : "Zapisz dane"}
-          </button>
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleSaveClient()}
+              className={buttonClass("primary")}
+            >
+              {saving ? (
+                <Loader2
+                  size={16}
+                  strokeWidth={1.75}
+                  className="animate-spin"
+                  aria-hidden
+                />
+              ) : (
+                <Save size={16} strokeWidth={1.75} aria-hidden />
+              )}
+              {saving ? "Zapisywanie…" : "Zapisz dane"}
+            </button>
+          </div>
         </div>
       </div>
 
-      {isSeller || properties.length > 0 ? (
-        <ClientPropertiesSection
+      <div role="tabpanel" id="panel-umowy" hidden={active !== "umowy"}>
+        <ContractsPanel
           clientId={clientId}
-          properties={properties}
+          roles={roles}
+          properties={properties.map((p) => ({
+            id: p.id,
+            label: p.title,
+          }))}
           contracts={contracts}
-          onPropertyChange={(updated) =>
-            setProperties((prev) =>
-              prev.map((p) => (p.id === updated.id ? updated : p)),
-            )
-          }
-          onAddContract={openContractForProperty}
+          onContractsChange={handleContractsChange}
+          draft={contractDraft}
+          onDraftChange={setContractDraft}
         />
+      </div>
+
+      {isSeller || properties.length > 0 ? (
+        <div role="tabpanel" id="panel-oferty" hidden={active !== "oferty"}>
+          <ClientPropertiesSection
+            clientId={clientId}
+            properties={properties}
+            contracts={contracts}
+            onPropertyChange={(updated) =>
+              setProperties((prev) =>
+                prev.map((p) => (p.id === updated.id ? updated : p)),
+              )
+            }
+            onAddContract={openContractForProperty}
+          />
+        </div>
       ) : null}
 
       {isBuyer ? (
         <>
+          <div
+            role="tabpanel"
+            id="panel-wymagania"
+            hidden={active !== "wymagania"}
+            className="space-y-6"
+          >
           <div className="space-y-3">
             <h2 className="font-heading text-lg font-semibold text-foreground">
               Wymagania (matching)
@@ -475,8 +505,15 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
               </Link>
             </div>
           ) : null}
+          </div>
 
-          <ClientViewingsSection clientId={clientId} />
+          <div
+            role="tabpanel"
+            id="panel-ogledziny"
+            hidden={active !== "ogledziny"}
+          >
+            <ClientViewingsSection clientId={clientId} />
+          </div>
         </>
       ) : null}
     </section>

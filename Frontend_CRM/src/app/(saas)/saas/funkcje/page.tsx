@@ -121,7 +121,7 @@ export default function FunkcjePage() {
       <h1 className="max-w-2xl font-[family-name:var(--font-saas-display)] text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl dark:text-stone-50">
         {t.title}
       </h1>
-      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-stone-500 dark:text-stone-400">
+      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-stone-500 dark:text-[#a9b6cc]">
         {t.lead}
       </p>
 
@@ -138,7 +138,7 @@ export default function FunkcjePage() {
                     "w-full rounded-md px-3 py-2.5 text-left text-sm transition",
                     selected
                       ? "bg-[#1e3a5f] text-white dark:bg-[#9ec5e8] dark:text-stone-950"
-                      : "text-stone-600 hover:bg-[#1e3a5f]/8 dark:text-stone-400 dark:hover:bg-stone-800",
+                      : "text-stone-600 hover:bg-[#1e3a5f]/8 dark:text-[#a9b6cc] dark:hover:bg-[#1a2942]",
                   ].join(" ")}
                 >
                   {topic.title}
@@ -148,11 +148,11 @@ export default function FunkcjePage() {
           })}
         </ul>
 
-        <div className="min-h-[12rem] rounded-md bg-white p-6 ring-1 ring-[#1e3a5f]/10 dark:bg-stone-900/50 dark:ring-white/10 sm:p-8">
+        <div className="min-h-[12rem] rounded-md bg-white p-6 ring-1 ring-[#1e3a5f]/10 dark:bg-[#131f35] dark:ring-[#9ec5e8]/15 sm:p-8">
           <h2 className="font-[family-name:var(--font-saas-display)] text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">
             {active.title}
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-stone-600 dark:text-stone-400">
+          <p className="mt-4 text-base leading-relaxed text-stone-600 dark:text-[#a9b6cc]">
             {active.body}
           </p>
         </div>

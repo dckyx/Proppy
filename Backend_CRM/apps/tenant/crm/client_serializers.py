@@ -86,6 +86,7 @@ class ClientRequirementSerializer(serializers.ModelSerializer):
     )
     radius_km = serializers.IntegerField(required=False, allow_null=True)
     locations = serializers.JSONField(required=False)
+    areas = serializers.JSONField(required=False)
 
     class Meta:
         model = ClientRequirement
@@ -100,12 +101,23 @@ class ClientRequirementSerializer(serializers.ModelSerializer):
             "search_point",
             "radius_km",
             "locations",
+            "areas",
         )
         read_only_fields = ("id", "client")
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["search_point"] = _point_to_geojson(instance.search_point)
+        # Starsze wymagania (jeden punkt) pokazujemy jako jeden obszar.
+        if not data.get("areas") and instance.search_point and instance.radius_km:
+            data["areas"] = [
+                {
+                    "lat": instance.search_point.y,
+                    "lng": instance.search_point.x,
+                    "radius_km": int(instance.radius_km),
+                    "label": "",
+                }
+            ]
         # Puste stringi → null dla FE
         if data.get("property_type") == "":
             data["property_type"] = None
@@ -128,6 +140,47 @@ class ClientRequirementSerializer(serializers.ModelSerializer):
         if value < 1 or value > 100:
             raise serializers.ValidationError("Promień musi być w zakresie 1–100 km.")
         return value
+
+    def validate_areas(self, value):
+        """Lista {lat, lng, radius_km, label?}: do 10 obszarów, promień 1–100 km."""
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Obszary muszą być listą.")
+        if len(value) > 10:
+            raise serializers.ValidationError("Można ustawić najwyżej 10 obszarów.")
+        cleaned = []
+        for item in value:
+            try:
+                lat, lng = float(item["lat"]), float(item["lng"])
+                radius = int(round(float(item["radius_km"])))
+            except (KeyError, TypeError, ValueError):
+                raise serializers.ValidationError(
+                    "Każdy obszar to obiekt {lat, lng, radius_km}."
+                ) from None
+            if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                raise serializers.ValidationError("Nieprawidłowe współrzędne obszaru.")
+            if not 1 <= radius <= 100:
+                raise serializers.ValidationError("Promień musi być w zakresie 1–100 km.")
+            cleaned.append(
+                {
+                    "lat": round(lat, 6),
+                    "lng": round(lng, 6),
+                    "radius_km": radius,
+                    "label": str(item.get("label") or "").strip()[:120],
+                }
+            )
+        return cleaned
+
+    def validate(self, attrs):
+        # search_point/radius_km powtarzają pierwszy obszar (pola starszego formatu).
+        if "areas" in attrs:
+            first = attrs["areas"][0] if attrs["areas"] else None
+            attrs["search_point"] = (
+                Point(first["lng"], first["lat"], srid=4326) if first else None
+            )
+            attrs["radius_km"] = first["radius_km"] if first else None
+        return attrs
 
     def validate_locations(self, value):
         """Lista {city, district?}: przycina spacje, usuwa puste i duplikaty."""

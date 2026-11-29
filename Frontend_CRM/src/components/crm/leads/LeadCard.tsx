@@ -9,6 +9,7 @@ import {
   Loader2,
   Mail,
   Phone,
+  Trash2,
   RotateCcw,
   UserPlus,
   X,
@@ -44,6 +45,7 @@ type LeadCardProps = {
   onStatusChange: (id: number, status: string) => void;
   onConvert: (id: number) => void;
   onSchedule: (lead: CrmLead) => void;
+  onDelete: (lead: CrmLead) => void;
 };
 
 /** Pasek etapów: kliknij etap, żeby oznaczyć, na którym jest lead. */
@@ -103,6 +105,7 @@ export function LeadCard({
   onStatusChange,
   onConvert,
   onSchedule,
+  onDelete,
 }: LeadCardProps) {
   const converted = lead.status === "converted";
   const lost = lead.status === "lost";
@@ -141,6 +144,14 @@ export function LeadCard({
                   {lead.property_title || `Oferta #${lead.property}`}
                 </span>
               </Link>
+              {lead.agent_name ? (
+                <span
+                  className="hidden shrink-0 text-xs text-foreground/45 md:inline"
+                  title="Opiekun oferty, do którego przypisany jest lead"
+                >
+                  · opiekun: {lead.agent_name}
+                </span>
+              ) : null}
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-3 text-xs text-foreground/60">
               {lead.email ? (
@@ -199,6 +210,16 @@ export function LeadCard({
                   Otwórz
                 </Link>
               ) : null}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onDelete(lead)}
+                className={`${iconBtn} hover:!bg-red-50 hover:!text-red-700`}
+                title="Usuń zrealizowany lead"
+                aria-label="Usuń zrealizowany lead"
+              >
+                <Trash2 size={15} strokeWidth={1.75} aria-hidden />
+              </button>
             </>
           ) : lost ? (
             <>

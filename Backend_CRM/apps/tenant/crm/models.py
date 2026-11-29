@@ -50,6 +50,9 @@ class ClientRequirement(models.Model):
     # Nazwane lokalizacje, np. [{"city": "Białystok", "district": "Bojary"}].
     # Oferta pasuje, gdy jest w którejś z nich albo w promieniu od pinezki.
     locations = models.JSONField(default=list, blank=True)
+    # Obszary na mapie: [{"lat", "lng", "radius_km", "label"}]. Oferta pasuje, gdy leży
+    # w promieniu któregokolwiek z nich. search_point/radius_km powtarzają pierwszy obszar.
+    areas = models.JSONField(default=list, blank=True)
 
 
 class Lead(models.Model):
