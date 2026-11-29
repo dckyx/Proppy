@@ -42,8 +42,8 @@ export function SaasHome() {
   const { locale } = useLocale();
   const t = copy(locale, {
     pl: {
-      title: "CRM dla biur nieruchomości",
-      lead: "Tu leży serce Twojego biura nieruchomości. Miej pod kontrolą oferty, klientów i całe biuro w jednej przestrzeni.",
+      title: "Proppy - CRM dla biur nieruchomości",
+      lead: "Tu leży serce Twojego biura. Miej pod kontrolą oferty, klientów i całe biuro w jednej przestrzeni.",
       cta: "Napisz do nas",
       more: "Zobacz funkcje",
       steps: [
@@ -69,11 +69,11 @@ export function SaasHome() {
           body: "Mieszkania, domy i działki, sprzedaż i wynajem - wszystko w jednym miejscu.",
         },
       ],
-      closingTitle: "Porozmawiajmy o Twoim biurze.",
+      closingTitle: "Witamy w Twoim nowym biurze.",
       closingLead: "Napisz do nas. Założymy konto i pomożemy w starcie.",
     },
     en: {
-      title: "CRM for real estate agencies",
+      title: "Proppy - CRM for real estate agencies",
       lead: "This is the heart of your real estate agency. Keep listings, clients, and the entire agency under control in one workspace.",
       cta: "Contact us",
       more: "See features",
@@ -103,7 +103,7 @@ export function SaasHome() {
           body: "Flats, houses and plots, for sale and rent - everything in one place.",
         },
       ],
-      closingTitle: "Let's talk about your agency.",
+      closingTitle: "Welcome to your brand new agency.",
       closingLead:
         "Write to us. We will set up the account and help you get started.",
     },
