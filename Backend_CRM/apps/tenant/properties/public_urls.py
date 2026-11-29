@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.tenant.properties.api_views import (
+from apps.tenant.properties.public_views import (
     AgencyPublicView,
     LeadCreatePublicView,
     PropertyDetailPublicView,

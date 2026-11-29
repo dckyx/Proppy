@@ -11,6 +11,6 @@ urlpatterns = [
         name="platform_enter_tenant",
     ),
     path("platform/tenants/exit/", exit_tenant, name="platform_exit_tenant"),
-    path("api/platform/admin/", include("apps.public.agencies.platform_admin_urls")),
+    path("api/platform/admin/", include("apps.public.agencies.platform_admin.urls")),
     path("api/platform/", include("apps.public.agencies.platform_urls")),
 ]

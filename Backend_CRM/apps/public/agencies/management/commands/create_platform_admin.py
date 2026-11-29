@@ -11,7 +11,7 @@ import getpass
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.public.agencies.models import PlatformAdmin, PlatformPasskey
-from apps.public.agencies.platform_auth import password_error
+from apps.public.agencies.platform_admin.credentials import password_error
 
 
 class Command(BaseCommand):

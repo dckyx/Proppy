@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from django.db import connection
 
-from apps.public.agencies.listing_settings import with_defaults
+from apps.public.agencies.site_config.listing_settings import with_defaults
 from apps.tenant.properties.storage import download_stored
 
 

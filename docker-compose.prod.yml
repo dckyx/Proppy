@@ -4,7 +4,7 @@
 #   cp .env.prod.example .env.prod   # i uzupełnij
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 #
-# Instrukcja krok po kroku: DEPLOY.md
+# Instrukcja krok po kroku: docs/DEPLOY.md
 
 x-backend-env: &backend-env
   SECRET_KEY: ${SECRET_KEY:?ustaw SECRET_KEY (min. 40 znaków)}
@@ -22,6 +22,7 @@ x-backend-env: &backend-env
   POSTGRES_DB: ${POSTGRES_DB:-crm_db}
   POSTGRES_USER: ${POSTGRES_USER:-crm_user}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ustaw POSTGRES_PASSWORD}
+  DB_CONN_MAX_AGE: ${DB_CONN_MAX_AGE:-60}
   CELERY_BROKER_URL: redis://redis:6379/0
   CELERY_RESULT_BACKEND: redis://redis:6379/0
   CELERY_TASK_ALWAYS_EAGER: "0"

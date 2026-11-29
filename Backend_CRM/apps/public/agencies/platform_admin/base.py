@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from . import platform_auth as pa
-from .models import PlatformAuditLog
+from . import credentials as pa
+from apps.public.agencies.models import PlatformAuditLog
 import logging
 
 from rest_framework import status

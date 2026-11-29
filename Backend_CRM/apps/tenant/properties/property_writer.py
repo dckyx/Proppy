@@ -18,7 +18,7 @@ from apps.tenant.properties.models import (
     PropertyLocation,
     PropertyPlot,
 )
-from apps.tenant.properties.property_serializers import _coords_to_point, _plain_text
+from apps.tenant.properties.crm_serializers import _coords_to_point, _plain_text
 
 
 

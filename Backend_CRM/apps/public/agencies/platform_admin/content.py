@@ -2,22 +2,22 @@
 
 from __future__ import annotations
 
-from . import demo as demo_ops
-from . import market_prices as mp
-from .models import Agency, ContactRequest, MarketPrice, PlatformSettings
-from .provision import login_url_for, normalize_slug, validate_slug
+from apps.public.agencies import demo as demo_ops
+from apps.public.agencies import market_prices as mp
+from apps.public.agencies.models import Agency, ContactRequest, MarketPrice, PlatformSettings
+from apps.public.agencies.provision import login_url_for, normalize_slug, validate_slug
 import logging
 
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.response import Response
 
-from apps.public.agencies.platform_admin_agencies import (
+from apps.public.agencies.platform_admin.agencies import (
     _one,
     _tenant_agencies,
     _welcome_mail,
 )
-from apps.public.agencies.platform_admin_base import AdminView, _audit
+from apps.public.agencies.platform_admin.base import AdminView, _audit
 
 logger = logging.getLogger(__name__)
 

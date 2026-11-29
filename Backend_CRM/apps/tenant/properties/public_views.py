@@ -15,13 +15,13 @@ from rest_framework.views import APIView
 
 from Backend_CRM.ratelimit import too_many_requests
 from Backend_CRM.turnstile import turnstile_failed
-from apps.public.agencies.listing_settings import public_flags
-from apps.public.agencies.branding import branding_theme
+from apps.public.agencies.site_config.listing_settings import public_flags
+from apps.public.agencies.site_config.branding import branding_theme
 from apps.tenant.crm.models import Lead
 from apps.tenant.dictionaries.models import PropertyMedia
 from apps.tenant.properties.models import Property, PropertyGallery, PropertyView
 from apps.tenant.properties.site_prefs import tenant_listing_settings
-from apps.tenant.properties.serializers import (
+from apps.tenant.properties.public_serializers import (
     PropertyDetailSerializer,
     PropertyListSerializer,
 )
@@ -108,7 +108,7 @@ class TeamPublicView(APIView):
 
     def get(self, request):
         from django.contrib.auth import get_user_model
-        from apps.tenant.users.serializers import UserSerializer
+        from apps.tenant.users.auth_serializers import UserSerializer
 
         users = (
             get_user_model()

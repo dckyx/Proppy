@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 
 from apps.tenant.properties.models import Property, PropertyGallery
 from apps.tenant.properties.property_views import _property_edit_denied
-from apps.tenant.properties.serializers import PropertyGallerySerializer
+from apps.tenant.properties.public_serializers import PropertyGallerySerializer
 from apps.tenant.properties.storage import (
     UploadValidationError,
     delete_stored,

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from .models import Agency, Domain, PlatformAuditLog, PlatformPasskey, PlatformSettings
-from .provision import (
+from apps.public.agencies.models import Agency, Domain, PlatformAuditLog, PlatformPasskey, PlatformSettings
+from apps.public.agencies.provision import (
     login_url_for,
     normalize_domain,
     normalize_slug,
@@ -25,7 +25,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 from Backend_CRM.ratelimit import too_many_requests
-from apps.public.agencies.platform_admin_base import AdminView, _audit
+from apps.public.agencies.platform_admin.base import AdminView, _audit
 from apps.tenant.users.platform_sync import SUPERUSER_USERNAME
 
 logger = logging.getLogger(__name__)

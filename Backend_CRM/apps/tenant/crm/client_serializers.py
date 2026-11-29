@@ -358,7 +358,7 @@ class MatchSerializer(serializers.ModelSerializer):
         return float(val) if val is not None else None
 
     def get_property_image_url(self, obj):
-        from apps.tenant.properties.serializers import main_gallery_item
+        from apps.tenant.properties.public_serializers import main_gallery_item
         from apps.tenant.properties.storage import image_urls
 
         item = main_gallery_item(obj.property)

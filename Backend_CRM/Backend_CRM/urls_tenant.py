@@ -9,9 +9,9 @@ from apps.tenant.crm.calendar_views import CalendarFeedView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/public/', include('apps.tenant.properties.api_urls')),
+    path('api/public/', include('apps.tenant.properties.public_urls')),
     path('api/crm/', include('apps.tenant.properties.crm_urls')),
-    path('api/auth/', include('apps.tenant.users.api_urls')),
+    path('api/auth/', include('apps.tenant.users.auth_urls')),
     path('api/calendar/<str:token>/', CalendarFeedView.as_view(), name='calendar-feed'),
     path('api/platform/', include('apps.public.agencies.platform_urls')),
     # Te same trasy — Wejdź/Wyjdź działają w adminie tenanta (superużytkownik platformy)

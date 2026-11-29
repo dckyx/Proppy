@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from . import platform_auth as pa
-from .models import PlatformAdmin, PlatformPasskey
+from . import credentials as pa
+from apps.public.agencies.models import PlatformAdmin, PlatformPasskey
 import json
 import logging
 
@@ -29,7 +29,7 @@ from webauthn.helpers.structs import (
 )
 
 from Backend_CRM.ratelimit import too_many_requests
-from apps.public.agencies.platform_admin_base import AdminView, _audit
+from apps.public.agencies.platform_admin.base import AdminView, _audit
 
 logger = logging.getLogger(__name__)
 

@@ -10,7 +10,7 @@ from rest_framework import serializers
 
 from apps.tenant.properties.heat import heat_score, is_hot_property
 from apps.tenant.properties.models import Property
-from apps.tenant.properties.serializers import (
+from apps.tenant.properties.public_serializers import (
     PropertyDocumentSerializer,
     PropertyGallerySerializer,
     PropertyLocationSerializer,

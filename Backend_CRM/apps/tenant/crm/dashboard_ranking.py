@@ -16,7 +16,7 @@ from apps.tenant.crm.dashboard_common import (
 )
 from apps.tenant.crm.models import AgencyContract, Appointment, PropertyViewing, Task
 from apps.tenant.properties.models import Property
-from apps.tenant.properties.serializers import main_gallery_item
+from apps.tenant.properties.public_serializers import main_gallery_item
 from apps.tenant.properties.storage import image_urls
 from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 

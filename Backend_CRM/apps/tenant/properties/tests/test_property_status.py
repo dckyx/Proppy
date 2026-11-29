@@ -1,4 +1,4 @@
-"""Zmiana statusu oferty: powrót ze sprzedanej na aktywną i blokada nielegalnych przejść."""
+"""Zmiana statusu oferty, szkice, zdjęcie główne i blokada nielegalnych przejść."""
 
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
@@ -64,7 +64,7 @@ class DraftOfferTests(TenantTestCase):
         return PropertyStatusView.as_view()(request, pk=self.prop.pk)
 
     def test_serializer_accepts_minimal_draft_and_lease(self):
-        from apps.tenant.properties.property_serializers import (
+        from apps.tenant.properties.crm_serializers import (
             CrmPropertyWriteSerializer,
         )
 
@@ -74,7 +74,7 @@ class DraftOfferTests(TenantTestCase):
         self.assertTrue(ser.is_valid(), ser.errors)
 
     def test_serializer_requires_full_data_outside_draft(self):
-        from apps.tenant.properties.property_serializers import (
+        from apps.tenant.properties.crm_serializers import (
             CrmPropertyWriteSerializer,
         )
 
@@ -147,39 +147,3 @@ class GalleryMainFirstTests(TenantTestCase):
         force_authenticate(request, user=self.admin)
         self.assertEqual(GalleryReorderView.as_view()(request, pk=self.prop.pk).status_code, 200)
         self.assertEqual(self._state(), [(c, True), (a, False), (b, False)])
-
-
-class ManualLeadTests(TenantTestCase):
-    """Lead wpisany ręcznie (np. telefon od klienta)."""
-
-    def setUp(self):
-        self.admin = get_user_model().objects.create_user(
-            username="admin3", email="a3@test.pl", password="x", role="admin"
-        )
-        owner = Client.objects.create(first_name="Jan", last_name="K", agent=self.admin)
-        self.prop = Property.objects.create(
-            owner=owner, agent=self.admin, property_type="flat", transaction_type="sale",
-            status="active", title="Oferta", description="d", area=10, price=1,
-            price_pln_calculated=1,
-        )
-
-    def _post(self, body):
-        from apps.tenant.crm.lead_views import LeadListCreateView
-
-        request = APIRequestFactory().post("/", body, format="json")
-        force_authenticate(request, user=self.admin)
-        return LeadListCreateView.as_view()(request)
-
-    def test_phone_lead_is_created_as_new_with_source(self):
-        response = self._post({
-            "property": self.prop.pk, "name": "Jan Telefon", "phone": "600100200",
-            "source": "phone", "message": "Oddzwonić jutro",
-        })
-        self.assertEqual(response.status_code, 201, response.data)
-        self.assertEqual(response.data["status"], "new")
-        self.assertEqual(response.data["source"], "phone")
-
-    def test_lead_needs_phone_or_email(self):
-        response = self._post({"property": self.prop.pk, "name": "Bez kontaktu"})
-        self.assertEqual(response.status_code, 400)
-

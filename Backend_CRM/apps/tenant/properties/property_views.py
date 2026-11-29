@@ -17,7 +17,7 @@ from apps.tenant.dictionaries.models import (
     PropertyMedia,
     SecurityType,
 )
-from apps.tenant.properties.property_serializers import (
+from apps.tenant.properties.crm_serializers import (
     CrmPropertyDetailSerializer,
     CrmPropertyListSerializer,
     CrmPropertyWriteSerializer,

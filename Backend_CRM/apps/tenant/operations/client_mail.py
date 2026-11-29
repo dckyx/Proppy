@@ -21,7 +21,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.tenant.operations.appointment_notify import appointment_location
-from apps.tenant.operations.calendar_ics import appointment_title, build_ics
+from apps.tenant.operations.calendar_ics import build_ics
 
 logger = logging.getLogger(__name__)
 

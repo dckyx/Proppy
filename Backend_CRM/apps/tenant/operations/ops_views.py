@@ -10,14 +10,14 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.public.agencies.branding import LOGO_KINDS, branding_theme
-from apps.public.agencies.listing_settings import (
+from apps.public.agencies.site_config.branding import LOGO_KINDS, branding_theme
+from apps.public.agencies.site_config.listing_settings import (
     ListingSettingsError,
     clean_listing_settings,
     with_defaults,
 )
 from apps.public.agencies.models import Agency
-from apps.public.agencies.site_layout import SiteLayoutError, clean_site_layout
+from apps.public.agencies.site_config.site_layout import SiteLayoutError, clean_site_layout
 from apps.tenant.operations.crm_serializers import (
     AuditLogSerializer,
     NotificationSerializer,

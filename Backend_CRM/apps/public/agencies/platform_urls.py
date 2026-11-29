@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from apps.public.agencies.api_views import (
+from apps.public.agencies.public_views import (
     ContactRequestView,
     PlatformSlugAvailableView,
 )

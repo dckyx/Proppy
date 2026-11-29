@@ -2,9 +2,9 @@
 
 from django.urls import path
 
-from . import platform_admin_agencies as agencies
-from . import platform_admin_auth as auth
-from . import platform_admin_content as content
+from . import agencies
+from . import auth
+from . import content
 
 urlpatterns = [
     path("login/start/", auth.LoginStartView.as_view()),

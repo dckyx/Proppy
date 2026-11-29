@@ -20,7 +20,7 @@ from . import mail
 from .tokens import PasswordAwareJWTAuthentication as JWTAuthentication
 from .tokens import tokens_for
 from .platform_sync import SUPERUSER_USERNAME, is_platform_superuser
-from .serializers import (
+from .auth_serializers import (
     ChangePasswordSerializer,
     ForgotPasswordSerializer,
     LoginSerializer,
