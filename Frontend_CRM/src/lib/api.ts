@@ -12,6 +12,7 @@ import {
   TENANT_HOST_HEADER,
 } from "@/lib/config";
 import { mapApiErrorBody } from "@/lib/api-errors";
+import { clientIpHeaders } from "@/lib/client-ip";
 
 export class ApiError extends Error {
   constructor(
@@ -111,7 +112,8 @@ export async function apiFetchRaw(
   return fetch(buildUrl(tenantHost, path), {
     cache: "no-store",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      ...(await clientIpHeaders()),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       [TENANT_HOST_HEADER]: hostname,
       "X-Forwarded-Host": hostname,
     },
@@ -143,6 +145,7 @@ export async function apiRequest<T>(
     Accept: "application/json",
     [TENANT_HOST_HEADER]: hostname,
     "X-Forwarded-Host": hostname,
+    ...(await clientIpHeaders()),
     ...extraHeaders,
   };
 

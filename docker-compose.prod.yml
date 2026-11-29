@@ -87,7 +87,7 @@ services:
     build:
       context: ./Backend_CRM
     restart: unless-stopped
-    command: ["celery", "-A", "Backend_CRM", "worker", "-l", "info"]
+    command: ["celery", "-A", "Backend_CRM", "worker", "-B", "-l", "info"]
     environment:
       <<: *backend-env
       RUN_MIGRATIONS: "0"
@@ -106,6 +106,7 @@ services:
         NEXT_PUBLIC_ROOT_DOMAIN: ${DOMAIN}
         NEXT_PUBLIC_TENANT_HEADER: X-Tenant-Host
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_CLARITY_ID: ${NEXT_PUBLIC_CLARITY_ID:-}
     restart: unless-stopped
     environment:
       API_INTERNAL_URL: http://backend:8000

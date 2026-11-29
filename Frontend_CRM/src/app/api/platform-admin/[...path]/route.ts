@@ -6,6 +6,7 @@
  * odpowiada 404, jakby trasy nie było.
  */
 
+import { CLIENT_IP_HEADER, clientIpFrom } from "@/lib/client-ip";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { API_INTERNAL_URL } from "@/lib/config";
@@ -59,8 +60,8 @@ async function handle(request: Request, context: RouteContext) {
   const token = jar.get(SESSION_COOKIE)?.value;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) headers["X-Forwarded-For"] = forwardedFor;
+  const ip = clientIpFrom(request.headers);
+  if (ip) headers[CLIENT_IP_HEADER] = ip;
 
   let body: string | undefined;
   if (method !== "GET" && method !== "DELETE") {

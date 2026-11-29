@@ -1,14 +1,14 @@
-Django==6.0.3
+Django==6.0.8
 django-tenants==3.10.1
-djangorestframework==3.17.1
+djangorestframework==3.18.2
 djangorestframework-simplejwt==5.5.1
 psycopg2-binary==2.9.12
 celery==5.6.3
-redis==5.2.1
+redis>=6.1.0,<7
 requests==2.34.2
 boto3==1.43.108
 gunicorn==23.0.0
-PyJWT==2.14.0
+PyJWT==2.15.0
 
 # Wycena rynkowa (skrypt RCN): parsowanie XML, współrzędne, geokodowanie, statystyki
 beautifulsoup4==4.15.0

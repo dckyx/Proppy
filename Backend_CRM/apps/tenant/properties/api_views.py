@@ -2,6 +2,7 @@
 
 import logging
 
+from apps.public.agencies.domains import canonical_domain, custom_domains
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.contrib.gis.db.models.functions import Distance
@@ -18,7 +19,7 @@ from apps.public.agencies.listing_settings import public_flags
 from apps.public.agencies.branding import branding_theme
 from apps.tenant.crm.models import Lead
 from apps.tenant.dictionaries.models import PropertyMedia
-from apps.tenant.properties.models import Property, PropertyGallery
+from apps.tenant.properties.models import Property, PropertyGallery, PropertyView
 from apps.tenant.properties.site_prefs import tenant_listing_settings
 from apps.tenant.properties.serializers import (
     PropertyDetailSerializer,
@@ -92,6 +93,9 @@ class AgencyPublicView(APIView):
                 "site_layout": getattr(tenant, "site_layout", None) or {},
                 "listing": public_flags(getattr(tenant, "listing_settings", None)),
                 "is_demo": bool(getattr(tenant, "is_demo", False)),
+                # Domena klienta: strona kanoniczna i lista do czyszczenia cache.
+                "canonical_host": canonical_domain(tenant),
+                "custom_domains": custom_domains(tenant),
             }
         )
 
@@ -144,6 +148,13 @@ class PropertyListPublicView(APIView):
             qs = qs.filter(status=status_param)
         else:
             qs = qs.filter(status="active")
+
+        # Ulubione / ostatnio oglądane: ?ids=1,2,3 (do 50 ofert, kolejność jak w żądaniu)
+        ids_param = (request.query_params.get("ids") or "").strip()
+        wanted_ids: list[int] = []
+        if ids_param:
+            wanted_ids = [int(x) for x in ids_param.split(",") if x.strip().isdigit()][:50]
+            qs = qs.filter(pk__in=wanted_ids)
 
         property_type = request.query_params.get("property_type")
         transaction_type = request.query_params.get("transaction_type")
@@ -200,6 +211,9 @@ class PropertyListPublicView(APIView):
         from apps.tenant.properties.heat import annotate_heat
 
         results = PropertyListSerializer(annotate_heat(qs), many=True).data
+        if wanted_ids:
+            order = {pk: i for i, pk in enumerate(wanted_ids)}
+            results = sorted(results, key=lambda r: order.get(r["id"], len(order)))
         return Response(
             {
                 "count": len(results),
@@ -232,6 +246,48 @@ class PropertyDetailPublicView(APIView):
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
         return Response(PropertyDetailSerializer(property_obj).data)
+
+
+class PropertyViewPublicView(APIView):
+    """
+    Zlicza wyświetlenie oferty. Frontend woła to wyłącznie po zgodzie na cookies
+    analityczne; identyfikator odwiedzającego pochodzi z jego własnego ciasteczka.
+    """
+
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request, lookup):
+        import hashlib
+        import random
+        import re
+        from datetime import timedelta
+
+        from django.conf import settings
+        from django.utils import timezone
+
+        limited = too_many_requests(request, "pview", limit=120, window=600)
+        if limited:
+            return limited
+        visitor = str(request.data.get("visitor") or "")
+        if not re.fullmatch(r"[A-Za-z0-9-]{16,64}", visitor):
+            return Response({"detail": "Nieprawidłowy identyfikator."}, status=400)
+        maybe_id = str(lookup).rsplit("-", 1)[-1]
+        if not maybe_id.isdigit():
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        prop = public_property_queryset().filter(pk=int(maybe_id)).first()
+        if prop is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        hashed = hashlib.sha256(f"{settings.SECRET_KEY}:{visitor}".encode()).hexdigest()
+        PropertyView.objects.get_or_create(
+            property=prop, visitor=hashed, day=timezone.localdate()
+        )
+        # Retencja: dane starsze niż 25 miesięcy znikają (sprzątanie przy okazji zapisu).
+        if random.random() < 0.02:
+            PropertyView.objects.filter(
+                day__lt=timezone.localdate() - timedelta(days=760)
+            ).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LeadCreatePublicView(APIView):
@@ -300,6 +356,15 @@ class LeadCreatePublicView(APIView):
                 type="lead",
                 link_url=f"/crm/leads?id={lead.pk}",
                 extra_user=getattr(prop, "agent", None),
+                email_kind="leads",
+                email_subject=f"Nowe zapytanie o ofertę: {prop.title}",
+                email_message=(
+                    f"Nowe zapytanie ze strony biura o ofertę: {prop.title}\n\n"
+                    f"Imię: {lead.name}\n"
+                    f"E-mail: {lead.email or '-'}\n"
+                    f"Telefon: {lead.phone or '-'}\n\n"
+                    f"Wiadomość:\n{lead.message or '-'}"
+                ),
             )
         except Exception:  # noqa: BLE001
             logger.warning("Powiadomienie o leadzie nie zostało wysłane", exc_info=True)

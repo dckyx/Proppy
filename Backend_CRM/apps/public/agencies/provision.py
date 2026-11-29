@@ -170,6 +170,7 @@ def provision_agency(
                 first_name=(admin_first_name or "").strip()[:150],
                 last_name=(admin_last_name or "").strip()[:150],
                 role="admin",
+                is_owner=True,
                 personal_email=(personal_email or "").strip(),
                 must_change_password=must_change_password,
                 is_active=True,

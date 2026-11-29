@@ -58,7 +58,7 @@ def _geojson_to_point(value):
 class AgentOptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("id", "first_name", "last_name", "email", "role")
+        fields = ("id", "first_name", "last_name", "email", "role", "is_owner")
 
 
 class ClientRequirementSerializer(serializers.ModelSerializer):
@@ -432,7 +432,7 @@ class MatchSerializer(serializers.ModelSerializer):
 
 LEAD_STATUSES = {"new", "contacted", "qualified", "converted", "lost"}
 APPOINTMENT_STATUSES = {"scheduled", "completed", "cancelled", "no_show"}
-MEETING_TYPES = {"viewing", "meeting", "call", "other"}
+MEETING_TYPES = {"viewing", "meeting", "call", "other", "acquisition"}
 VIEWING_STATUSES = {"scheduled", "completed", "cancelled", "offer"}
 
 
@@ -453,8 +453,12 @@ class LeadSerializer(serializers.ModelSerializer):
             "phone",
             "message",
             "status",
+            "source",
+            "client",
         )
-        read_only_fields = ("id", "property_title")
+        read_only_fields = ("id", "property_title", "client")
+        # Bez statusu lead startuje jako „new” (patrz create()).
+        extra_kwargs = {"status": {"required": False}}
 
     def get_property_title(self, obj):
         return obj.property.title if obj.property_id else None
@@ -555,12 +559,20 @@ class AppointmentSerializer(serializers.ModelSerializer):
     )
     client = serializers.PrimaryKeyRelatedField(
         queryset=Client.objects.filter(deleted_at__isnull=True),
+        required=False,
+        allow_null=True,
     )
     property = serializers.PrimaryKeyRelatedField(
         queryset=Property.objects.all(),
         required=False,
         allow_null=True,
     )
+    attendees = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(deleted_at__isnull=True, is_active=True),
+        many=True,
+        required=False,
+    )
+    attendee_names = serializers.SerializerMethodField()
     agent_name = serializers.SerializerMethodField()
     client_name = serializers.SerializerMethodField()
     property_title = serializers.SerializerMethodField()
@@ -577,6 +589,15 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "end_time",
             "meeting_type",
             "status",
+            "external_offer_url",
+            "address",
+            "contact_name",
+            "contact_phone",
+            "contact_email",
+            "client_notified_at",
+            "description",
+            "attendees",
+            "attendee_names",
             "agent_name",
             "client_name",
             "property_title",
@@ -584,6 +605,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
         )
         read_only_fields = (
             "id",
+            "client_notified_at",
+            "attendee_names",
             "agent_name",
             "client_name",
             "property_title",
@@ -594,8 +617,17 @@ class AppointmentSerializer(serializers.ModelSerializer):
         name = f"{obj.agent.first_name} {obj.agent.last_name}".strip()
         return name or obj.agent.email
 
+    def get_attendee_names(self, obj):
+        return [
+            (f"{u.first_name} {u.last_name}".strip() or u.email)
+            for u in obj.attendees.all()
+        ]
+
     def get_client_name(self, obj):
-        return f"{obj.client.first_name} {obj.client.last_name}".strip()
+        """Z kim jest spotkanie: klient, osoba spoza bazy albo zaproszeni agenci."""
+        if obj.client_id:
+            return f"{obj.client.first_name} {obj.client.last_name}".strip()
+        return obj.contact_name or ", ".join(self.get_attendee_names(obj))
 
     def get_property_title(self, obj):
         return obj.property.title if obj.property_id else None
@@ -626,6 +658,39 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "meeting_type", getattr(self.instance, "meeting_type", "meeting")
         )
         prop = attrs.get("property", getattr(self.instance, "property", None))
+        client = attrs.get("client", getattr(self.instance, "client", None))
+        contact = (
+            attrs.get("contact_name", getattr(self.instance, "contact_name", "")) or ""
+        ).strip()
+        description = (
+            attrs.get("description", getattr(self.instance, "description", "")) or ""
+        ).strip()
+        if "attendees" in attrs:
+            attendees = list(attrs["attendees"])
+        elif self.instance is not None:
+            attendees = list(self.instance.attendees.all())
+        else:
+            attendees = []
+        # Wymagane dane zależą od rodzaju spotkania
+        if meeting_type == VIEWING_MEETING_TYPE:
+            if client is None:
+                raise serializers.ValidationError(
+                    {"client": "Oględziny wymagają klienta."}
+                )
+        elif meeting_type in {"acquisition", "call"}:
+            if client is None and not contact:
+                raise serializers.ValidationError(
+                    {"contact_name": "Podaj klienta albo dane kontaktowe osoby."}
+                )
+        elif meeting_type == "meeting":
+            if client is None and not contact and not attendees:
+                raise serializers.ValidationError(
+                    {"client": "Dodaj klienta, osobę spoza bazy lub innego agenta."}
+                )
+        elif client is None and not contact and not attendees and not description:
+            raise serializers.ValidationError(
+                {"description": "Dodaj opis albo uczestnika wydarzenia."}
+            )
         if meeting_type == VIEWING_MEETING_TYPE and prop is None:
             raise serializers.ValidationError(
                 {"property": "Oględziny muszą dotyczyć konkretnej oferty."}
@@ -647,15 +712,21 @@ class AppointmentSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.setdefault("status", "scheduled")
         validated_data.setdefault("meeting_type", "meeting")
+        attendees = validated_data.pop("attendees", [])
         appt = Appointment.objects.create(**validated_data)
+        if attendees:
+            appt.attendees.set(attendees)
         viewing_from_appointment(appt)
         return appt
 
     @transaction.atomic
     def update(self, instance, validated_data):
+        attendees = validated_data.pop("attendees", None)
         for key, value in validated_data.items():
             setattr(instance, key, value)
         instance.save()
+        if attendees is not None:
+            instance.attendees.set(attendees)
         viewing_from_appointment(instance)
         return instance
 

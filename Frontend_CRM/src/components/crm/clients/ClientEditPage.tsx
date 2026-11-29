@@ -42,6 +42,7 @@ import {
   LoadingState,
   buttonClass,
   useToast,
+  useConfirm,
 } from "@/components/crm/ui";
 import {
   getClient,
@@ -101,6 +102,7 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
   const router = useRouter();
   const { isAdmin, user: me } = useAuth();
   const { success, error, info } = useToast();
+  const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -113,6 +115,7 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
   const [formErrors, setFormErrors] = useState<ClientFormErrors>({});
   const [lastMatches, setLastMatches] = useState<CrmMatch[]>([]);
   const [clientName, setClientName] = useState("");
+  const [deletionPending, setDeletionPending] = useState(false);
   const [rawClient, setRawClient] = useState<CrmClientDetail | null>(null);
   const [contracts, setContracts] = useState<CrmContract[]>([]);
   const [properties, setProperties] = useState<CrmPropertyListItem[]>([]);
@@ -132,6 +135,7 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
         if (cancelled) return;
         setAgents(agentsRes.results);
         setClientName(`${client.first_name} ${client.last_name}`.trim());
+        setDeletionPending(Boolean(client.deletion_pending));
         setRawClient(client);
         setForm(formFromClient(client));
         setReqForm(requirementsFromClient(client));
@@ -213,9 +217,27 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
   }
 
   async function handleDelete() {
-    if (!window.confirm("Usunąć klienta (soft-delete)?")) return;
+    const ok = await confirm(
+      isAdmin
+        ? { title: "Usunąć klienta?", confirmLabel: "Usuń", danger: true }
+        : {
+            title: "Wysłać wniosek o usunięcie klienta?",
+            description:
+              "Administrator zatwierdzi lub odrzuci wniosek. Klient zostanie usunięty dopiero po zatwierdzeniu.",
+            confirmLabel: "Wyślij wniosek",
+          },
+    );
+    if (!ok) return;
     try {
-      await softDeleteClient(clientId);
+      const res = await softDeleteClient(clientId);
+      if (res?.pending_approval) {
+        setDeletionPending(true);
+        success(
+          "Wniosek wysłany",
+          "Administrator zatwierdzi lub odrzuci usunięcie klienta.",
+        );
+        return;
+      }
       success("Usunięto", "Klient został oznaczony jako usunięty.");
       router.push("/crm/clients");
     } catch (e) {
@@ -302,14 +324,20 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
                 Dopasowania
               </Link>
             ) : null}
-            <button
-              type="button"
-              onClick={() => void handleDelete()}
-              className={buttonClass("danger")}
-            >
-              <Trash2 size={16} strokeWidth={1.75} aria-hidden />
-              Usuń
-            </button>
+            {deletionPending ? (
+              <span className="inline-flex items-center rounded-agency bg-amber-500/15 px-3 py-2 text-xs font-medium text-amber-900">
+                Usunięcie czeka na zatwierdzenie
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleDelete()}
+                className={buttonClass("danger")}
+              >
+                <Trash2 size={16} strokeWidth={1.75} aria-hidden />
+                {isAdmin ? "Usuń" : "Wnioskuj o usunięcie"}
+              </button>
+            )}
           </div>
         }
       />
@@ -376,7 +404,7 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
       {isBuyer ? (
         <>
           <div className="space-y-3">
-            <h2 className="font-heading text-lg font-semibold text-primary">
+            <h2 className="font-heading text-lg font-semibold text-foreground">
               Wymagania (matching)
             </h2>
             <p className="text-sm text-foreground/55">

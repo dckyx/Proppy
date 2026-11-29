@@ -17,6 +17,8 @@ export type TeamUserPublic = Pick<
 /** Pełny rekord dla administratora. */
 export type TeamUser = TeamUserPublic & {
   username?: string;
+  /** Właściciel biura: jego konta nie da się zdegradować ani usunąć. */
+  is_owner?: boolean;
   is_active?: boolean;
   date_joined?: string;
   deleted_at?: string | null;
@@ -83,6 +85,8 @@ export function updateTeamUser(
     is_active: boolean;
     deleted_at: null;
     personal_email: string;
+    email_notify_appointments: boolean;
+    email_notify_leads: boolean;
     /** Wymagane przy zmianie własnego prywatnego e-maila. */
     current_password: string;
   }>,
@@ -92,27 +96,6 @@ export function updateTeamUser(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-}
-
-/** Sposób przekazania ofert usuwanego agenta. */
-export type OffboardBody =
-  | { mode: "all"; agent?: number }
-  | { mode: "individual"; assignments: Record<string, number> };
-
-/** Usuwa konto razem z przepisaniem ofert innym agentom (jedna transakcja). */
-export function offboardTeamUser(id: number, body: OffboardBody) {
-  return crmFetch<{ deleted: number; reassigned: number }>(
-    `users/${id}/offboard`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
-  );
-}
-
-export function deleteTeamUser(id: number) {
-  return crmFetch<void>(`users/${id}`, { method: "DELETE" });
 }
 
 export function uploadTeamUserPhoto(id: number, file: File) {

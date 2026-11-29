@@ -220,7 +220,7 @@ REST_FRAMEWORK = {
 from datetime import timedelta  # noqa: E402
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(hours=8),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': False,
     'AUTH_HEADER_TYPES': ('Bearer',),
@@ -251,6 +251,16 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+# Przypomnienia o spotkaniach (worker uruchamiany z -B, czyli z wbudowanym beatem)
+CELERY_BEAT_SCHEDULE = {
+    "appointment-reminders": {
+        "task": "operations.send_appointment_reminders",
+        "schedule": 300.0,
+    },
+}
+
+# Adres klienta z nagłówka X-Client-IP (ustawia go frontend); wyłącz, jeśli Django jest wystawiony wprost
+TRUST_CLIENT_IP_HEADER = os.environ.get("TRUST_CLIENT_IP_HEADER", "1").lower() in {"1", "true", "yes"}
 
 # Cloudflare Turnstile (CAPTCHA): klucz tajny; puste = weryfikacja wyłączona
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")

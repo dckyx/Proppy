@@ -59,8 +59,14 @@ def notify_staff(
     type: str = "system",
     link_url: str = "",
     extra_user=None,
+    email_kind: str | None = None,
+    email_subject: str = "",
+    email_message: str = "",
 ) -> int:
-    """Powiadom adminów (+ opcjonalnie agenta oferty)."""
+    """Powiadom adminów (+ opcjonalnie agenta oferty).
+
+    Z `email_kind` (np. "leads") wysyła też e-mail tym, którzy go nie wyłączyli.
+    """
     qs = User.objects.filter(
         deleted_at__isnull=True,
         is_active=True,
@@ -77,6 +83,16 @@ def notify_staff(
             type=type,
             link_url=link_url,
         )
+        if email_kind:
+            from apps.tenant.operations.emails import agency_name, send_email
+
+            send_email(
+                user,
+                email_kind,
+                email_subject or title,
+                f"{user.first_name or 'Cześć'},\n\n{email_message or message}\n\n"
+                f"{agency_name()}\n",
+            )
         count += 1
     return count
 

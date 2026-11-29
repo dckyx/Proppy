@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { Collapse } from "@/components/ui/Collapse";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DictionaryMultiselect } from "@/components/crm/properties/DictionaryMultiselect";
@@ -30,14 +32,22 @@ import {
   PropertyLocationEditor,
   type PropertyLocationValue,
 } from "@/components/crm/properties/PropertyLocationEditor";
+import {
+  PropertyTabs,
+  usePropertyTab,
+  type PropertyTab,
+} from "@/components/crm/properties/PropertyTabs";
+import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
 import { StatusWorkflow } from "@/components/crm/properties/StatusWorkflow";
 import { ViewingsManager } from "@/components/crm/properties/ViewingsManager";
+import { MarketCompare } from "@/components/crm/properties/MarketCompare";
 import { ValuationPanel } from "@/components/crm/properties/ValuationPanel";
 import { PortalExportsPanel } from "@/components/crm/properties/PortalExportsPanel";
 import { HotOfferBadge } from "@/components/HotOfferMark";
 import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
 import {
   Building2,
+  ChevronDown,
   ExternalLink,
   List,
   Loader2,
@@ -52,7 +62,6 @@ import {
   inputClass,
   LoadingState,
   ProfileBand,
-  ProfileNav,
   SectionCard,
   useToast,
 } from "@/components/crm/ui";
@@ -76,12 +85,30 @@ import {
 } from "@/lib/crm/property-labels";
 import { useAuth } from "@/components/crm/auth/AuthProvider";
 import { PropertyReadOnlyView } from "@/components/crm/properties/PropertyReadOnlyView";
-import type { PropertyType } from "@/types";
+import type { PropertyType, TransactionType } from "@/types";
 
 type Props = { propertyId: number };
 type Currency = "PLN" | "EUR" | "USD";
 
+/** Zakładki: domyślna „Oferta” (status, galeria, treść), potem reszta. */
+const ALL_TABS: PropertyTab[] = [
+  { id: "oferta", label: "Oferta" },
+  { id: "relacje", label: "Właściciel i umowa" },
+  { id: "dokumenty", label: "Dokumenty" },
+  { id: "ogledziny", label: "Oględziny" },
+  { id: "wycena", label: "Wycena" },
+  { id: "portale", label: "Portale" },
+];
+
 export function PropertyEditPage({ propertyId }: Props) {
+  const [rawTab, setTab] = usePropertyTab(ALL_TABS);
+  // Panel statusu: domyślnie otwarty na „Ofercie”, schowany na innych zakładkach.
+  // Ręczne otwarcie/zamknięcie dotyczy tylko bieżącej zakładki (po zmianie wraca domyślne).
+  const [statusOverride, setStatusOverride] = useState<{
+    tab: string;
+    open: boolean;
+  } | null>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
   const { isAdmin, user: me } = useAuth();
   const { success, error } = useToast();
   const router = useRouter();
@@ -318,7 +345,7 @@ export function PropertyEditPage({ propertyId }: Props) {
   const propertyType = prop.property_type as PropertyType;
   const typeLabel = PROPERTY_TYPE_LABELS[propertyType] ?? prop.property_type;
   const txLabel =
-    TRANSACTION_LABELS[prop.transaction_type as "sale" | "rent"] ??
+    TRANSACTION_LABELS[prop.transaction_type as TransactionType] ??
     prop.transaction_type;
   const statusLabel =
     STATUS_LABELS[prop.status as keyof typeof STATUS_LABELS] ?? prop.status;
@@ -336,14 +363,31 @@ export function PropertyEditPage({ propertyId }: Props) {
       ? Math.round(priceNumber / areaNumber)
       : null;
 
-  const profileNav = [
-    { id: "media", label: "Media" },
-    { id: "oferta", label: "Treść oferty" },
-    { id: "stan", label: "Stan i relacje" },
-    { id: "ogledziny", label: "Oględziny" },
-    ...(isSale ? [{ id: "wycena", label: "Wycena" }] : []),
-    { id: "portale", label: "Portale" },
-  ];
+  // Wycena opiera się na transakcjach sprzedaży (RCN), więc tylko dla ofert sprzedaży.
+  const tabs = ALL_TABS.filter((t) => t.id !== "wycena" || isSale);
+  const active = tabs.some((t) => t.id === rawTab) ? rawTab : tabs[0].id;
+  // Braki blokujące wyjście ze szkicu (te same, co sprawdza backend).
+  const missingForActivation = [
+    !(prop.description ?? "").replace(/<[^>]*>/g, "").trim() && "opis",
+    !(Number(prop.area) > 0) && "powierzchnia",
+    !(Number(prop.price) > 0) && "cena",
+    !prop.location?.city?.trim() && "miasto",
+  ].filter((m): m is string => Boolean(m));
+  const statusOpen =
+    statusOverride?.tab === active ? statusOverride.open : active === "oferta";
+
+  function toggleStatus() {
+    const next = !statusOpen;
+    setStatusOverride({ tab: active, open: next });
+    if (!next) return;
+    // Przewinięta strona: panel jest nad ekranem, więc wracamy do niego.
+    requestAnimationFrame(() => {
+      const el = drawerRef.current;
+      if (el && el.getBoundingClientRect().top < 80) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+  }
 
   return (
     <section className="space-y-8 pb-12">
@@ -415,29 +459,74 @@ export function PropertyEditPage({ propertyId }: Props) {
         </div>
       ) : null}
 
-      <ProfileNav items={profileNav} />
+      <PropertyTabs
+        tabs={tabs}
+        active={active}
+        onChange={setTab}
+        attached={statusOpen}
+        trailing={
+          <button
+            type="button"
+            onClick={toggleStatus}
+            aria-expanded={statusOpen}
+            aria-controls="status-drawer"
+            aria-label="Pokaż lub ukryj panel statusu oferty"
+            title="Status oferty: kliknij, aby zmienić"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-foreground/55 transition hover:bg-primary/8"
+          >
+            <PropertyStatusBadge status={prop.status} />
+            <ChevronDown
+              size={15}
+              strokeWidth={2}
+              aria-hidden
+              className={[
+                "transition-transform duration-300 motion-reduce:transition-none",
+                statusOpen ? "rotate-180" : "",
+              ].join(" ")}
+            />
+          </button>
+        }
+      />
 
-      {/* 1. Zdjęcia i dokumenty — na górze, żeby dodawanie zdjęć było pierwszym krokiem. */}
-      <ProfileBand
-        id="media"
-        title="Media i dokumenty"
-        subtitle="Zdjęcia widoczne na stronie biura oraz dokumenty oferty, publiczne i wewnętrzne."
+      {/* Panel statusu wysuwa się spod belki na jej szerokość; zwija się z animacją. */}
+      <div ref={drawerRef} id="status-drawer" className="scroll-mt-24">
+        <AnimatePresence initial={false}>
+          {statusOpen ? (
+            <Collapse key="status">
+              <StatusWorkflow
+                attached
+                status={prop.status}
+                allowed={prop.allowed_transitions}
+                busy={saving}
+                title={prop.title}
+                finalStatus={isSale ? "sold" : "rented"}
+                missing={missingForActivation}
+                onChange={(s) => void handleStatusChange(s)}
+              />
+            </Collapse>
+          ) : null}
+        </AnimatePresence>
+      </div>
+
+      {/* Widok domyślny: galeria zdjęć i treść oferty (status wisi pod belką zakładek). */}
+      <div
+        role="tabpanel"
+        id="panel-oferta"
+        hidden={active !== "oferta"}
+        className="space-y-8"
       >
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <ProfileBand
+          id="media"
+          title="Galeria zdjęć"
+          subtitle="Zdjęcia widoczne na stronie biura. Pierwsze jest zdjęciem głównym."
+        >
           <GalleryManager
             propertyId={propertyId}
             items={prop.gallery}
             onChange={(gallery) => setProp({ ...prop, gallery })}
           />
-          <DocumentsManager
-            propertyId={propertyId}
-            items={prop.documents}
-            onChange={(documents) => setProp({ ...prop, documents })}
-          />
-        </div>
-      </ProfileBand>
+        </ProfileBand>
 
-      {/* 2. Treść ogłoszenia — to, co idzie na WWW i portale. */}
       <ProfileBand
         id="oferta"
         title="Treść oferty"
@@ -634,22 +723,28 @@ export function PropertyEditPage({ propertyId }: Props) {
           </aside>
         </div>
       </ProfileBand>
+      </div>
 
-      {/* 3. Stan oferty, właściciel, umowa, dane biurowe — to, czego agent
-          potrzebuje na start pracy z kartą. */}
+      {/* Dokumenty oferty (publiczne i wewnętrzne). */}
+      <div role="tabpanel" id="panel-dokumenty" hidden={active !== "dokumenty"}>
+        <div className="max-w-3xl">
+          <DocumentsManager
+            propertyId={propertyId}
+            items={prop.documents}
+            onChange={(documents) => setProp({ ...prop, documents })}
+          />
+        </div>
+      </div>
+
+      {/* Właściciel, umowa pośrednictwa i dane wewnętrzne biura. */}
+      <div role="tabpanel" id="panel-relacje" hidden={active !== "relacje"}>
       <ProfileBand
-        id="stan"
-        title="Stan i relacje"
-        subtitle="Status oferty, właściciel, umowa pośrednictwa i dane wewnętrzne biura."
+        id="relacje"
+        title="Właściciel i umowa"
+        subtitle="Właściciel oferty, umowa pośrednictwa i dane wewnętrzne biura."
       >
         <div className="layout-golden">
           <div className="space-y-6">
-            <StatusWorkflow
-              status={prop.status}
-              allowed={prop.allowed_transitions}
-              busy={saving}
-              onChange={(s) => void handleStatusChange(s)}
-            />
             <OwnerReadonlyCard
               owner={prop.owner}
               disabled={locked}
@@ -732,20 +827,35 @@ export function PropertyEditPage({ propertyId }: Props) {
           </aside>
         </div>
       </ProfileBand>
+      </div>
 
       {/* 4–6. Sekcje już mają własne karty — kotwica bez podwójnego nagłówka. */}
-      <div id="ogledziny" className="scroll-mt-28">
+      <div role="tabpanel" id="panel-ogledziny" hidden={active !== "ogledziny"}>
         <ViewingsManager propertyId={propertyId} />
       </div>
 
       {/* Wycena rynkowa opiera się na transakcjach sprzedaży (RCN), więc tylko dla ofert sprzedaży. */}
       {isSale ? (
-        <div id="wycena" className="scroll-mt-28">
+        <div role="tabpanel" id="panel-wycena" hidden={active !== "wycena"}>
           <ValuationPanel propertyId={propertyId} />
         </div>
       ) : null}
+      {isSale && prop.property_type === "flat" && currency === "PLN" ? (
+        <div className="max-w-2xl" hidden={active !== "wycena"}>
+          <MarketCompare
+            city={location.city}
+            price={Number(price) || 0}
+            area={Number(area) || 0}
+          />
+        </div>
+      ) : null}
 
-      <div id="portale" className="scroll-mt-28 max-w-2xl">
+      <div
+        role="tabpanel"
+        id="panel-portale"
+        hidden={active !== "portale"}
+        className="max-w-2xl"
+      >
         <PortalExportsPanel propertyId={propertyId} />
       </div>
     </section>

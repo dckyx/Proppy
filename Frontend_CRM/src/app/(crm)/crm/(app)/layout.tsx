@@ -4,7 +4,7 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/components/crm/auth/AuthProvider";
 import { CrmShell } from "@/components/crm/CrmShell";
-import { ToastProvider } from "@/components/crm/ui";
+import { ConfirmProvider, ToastProvider } from "@/components/crm/ui";
 import { getCurrentUser } from "@/lib/auth/session";
 import { CrmThemeProvider } from "@/lib/crm/theme-provider";
 import { agencyMeta } from "@/lib/seo";
@@ -55,10 +55,12 @@ export default async function CrmAppLayout({
       <CrmThemeProvider>
         <AuthProvider initialUser={user}>
           <ToastProvider>
-            <ErrorBoundary title="Błąd panelu CRM">
-              <DemoBanner show={bootstrap.agency.is_demo} />
-              <CrmShell agency={bootstrap.agency}>{children}</CrmShell>
-            </ErrorBoundary>
+            <ConfirmProvider>
+              <ErrorBoundary title="Błąd panelu CRM">
+                <DemoBanner show={bootstrap.agency.is_demo} />
+                <CrmShell agency={bootstrap.agency}>{children}</CrmShell>
+              </ErrorBoundary>
+            </ConfirmProvider>
           </ToastProvider>
         </AuthProvider>
       </CrmThemeProvider>

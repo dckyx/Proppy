@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -62,11 +63,8 @@ import {
 import type { CrmPropertyDetail } from "@/lib/crm/properties";
 import {
   formatPrice,
-  STATUS_LABELS,
-  statusTone,
 } from "@/lib/crm/property-labels";
 import { validateContractForm } from "@/schemas/contract";
-import type { PropertyStatus } from "@/types";
 import type { ContractClientRole } from "@/types/crm";
 
 type StepId = "client" | "property" | "summary";
@@ -348,10 +346,7 @@ export function ClientCreateWizard() {
                             {p.location?.city ? ` · ${p.location.city}` : ""}
                           </p>
                         </div>
-                        <Badge dot className={statusTone(p.status)}>
-                          {STATUS_LABELS[p.status as PropertyStatus] ??
-                            p.status}
-                        </Badge>
+                        <PropertyStatusBadge status={p.status} />
                         {hasContract ? (
                           <Badge tone="success">Umowa dodana</Badge>
                         ) : (

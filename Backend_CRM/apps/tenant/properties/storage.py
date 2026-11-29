@@ -6,6 +6,8 @@ Bucket prywatny: API zwraca presigned URL (krótszy TTL dla dokumentów prywatny
 
 from __future__ import annotations
 
+import logging
+
 import os
 import re
 import uuid
@@ -19,6 +21,9 @@ from django.db import connection
 from apps.tenant.properties.images import optimize_gallery_image
 
 # --- limity uploadu ---------------------------------------------------------
+
+logger = logging.getLogger(__name__)
+
 
 GALLERY_ALLOWED_MIME = frozenset(
     {
@@ -180,6 +185,31 @@ def parse_storage_ref(stored: str | None) -> tuple[str, str] | None:
     return None
 
 
+# Sygnatury początku pliku: rozszerzenie i MIME podaje klient, więc sprawdzamy zawartość.
+_SIGNATURES: dict[str, tuple[bytes, ...]] = {
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".gif": (b"GIF87a", b"GIF89a"),
+    ".webp": (b"RIFF",),  # dodatkowo WEBP w bajtach 8-12
+    ".pdf": (b"%PDF-",),
+    ".doc": (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",),
+    ".docx": (b"PK\x03\x04",),
+}
+
+
+def content_matches_extension(ext: str, content: bytes) -> bool:
+    signatures = _SIGNATURES.get(ext)
+    if not signatures:
+        return False
+    head = content[:16]
+    if not any(head.startswith(sig) for sig in signatures):
+        return False
+    if ext == ".webp":
+        return content[8:12] == b"WEBP"
+    return True
+
+
 def _max_bytes(kind: str) -> int:
     if kind == "gallery":
         return int(
@@ -240,6 +270,10 @@ def validate_upload(uploaded_file, *, kind: str = "document") -> tuple[str, str,
         )
     if len(content) == 0:
         raise UploadValidationError("Pusty plik.")
+    if not content_matches_extension(ext, content):
+        raise UploadValidationError(
+            f"Zawartość pliku nie pasuje do rozszerzenia {ext}."
+        )
 
     return content_type[:50], ext, content
 
@@ -272,6 +306,7 @@ def _upload_s3(
     try:
         client.put_object(**put_kwargs)
     except Exception:
+        logger.warning("S3: nie udało się zapisać %s", key, exc_info=True)
         return None
     return _storage_ref(cfg["bucket"], key)
 
@@ -347,6 +382,7 @@ def resolve_media_url(
             ExpiresIn=expires_in,
         )
     except Exception:
+        logger.warning("S3: nie udało się podpisać adresu %s", stored, exc_info=True)
         return stored
 
     # Nieco krócej niż ważność podpisu, żeby nie oddać adresu tuż przed wygaśnięciem.
@@ -401,6 +437,7 @@ def download_stored(stored: str) -> bytes | None:
         try:
             return client.get_object(Bucket=parsed[0], Key=parsed[1])["Body"].read()
         except Exception:
+            logger.warning("S3: nie udało się pobrać %s", stored, exc_info=True)
             return None
     path = _local_path(stored)
     return path.read_bytes() if path and path.is_file() else None
@@ -461,6 +498,7 @@ def delete_stored(stored: str | None) -> bool:
             client.delete_object(Bucket=bucket, Key=key)
             return True
         except Exception:
+            logger.warning("S3: nie udało się usunąć %s", key, exc_info=True)
             return False
 
     # lokalny MEDIA: pełny URL …/media/key lub samo relative

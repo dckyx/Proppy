@@ -8,6 +8,7 @@
 "use client";
 
 import { useState } from "react";
+import { notifyAppointmentClient } from "@/lib/crm/appointments";
 import {
   CalendarCheck,
   Loader2,
@@ -25,6 +26,7 @@ import {
   buttonClass,
   inputClass,
   useToast,
+  useConfirm,
 } from "@/components/crm/ui";
 import { createClient } from "@/lib/crm/clients";
 import {
@@ -85,6 +87,7 @@ export function ViewingDialog({
   onDeleted,
 }: ViewingDialogProps) {
   const { success, error } = useToast();
+  const confirm = useConfirm();
   const editing = Boolean(viewing);
   const [property, setProperty] = useState<number | null>(
     viewing?.property ?? propertyId ?? null,
@@ -106,6 +109,7 @@ export function ViewingDialog({
   );
   const [feedback, setFeedback] = useState(viewing?.client_feedback ?? "");
   const [quickAdd, setQuickAdd] = useState(false);
+  const [notifyClient, setNotifyClient] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{
     client?: string;
@@ -144,6 +148,17 @@ export function ViewingDialog({
         editing ? "Zapisano oględziny" : "Umówiono oględziny",
         "Termin jest w kalendarzu.",
       );
+      if (notifyClient && saved.appointment) {
+        try {
+          await notifyAppointmentClient(saved.appointment);
+          success("Wysłano", "Klient dostał e-mail z terminem oględzin.");
+        } catch (e) {
+          error(
+            "Nie wysłano e-maila do klienta",
+            e instanceof Error ? e.message : "Spróbuj ponownie.",
+          );
+        }
+      }
       onSaved(saved, !editing);
     } catch (e) {
       error(
@@ -156,11 +171,14 @@ export function ViewingDialog({
   }
 
   async function remove() {
-    if (
-      !viewing ||
-      !window.confirm("Usunąć oględziny? Zniknie też termin z kalendarza.")
-    )
-      return;
+    if (!viewing) return;
+    const ok = await confirm({
+      title: "Usunąć oględziny?",
+      description: "Zniknie też termin z kalendarza.",
+      confirmLabel: "Usuń",
+      danger: true,
+    });
+    if (!ok) return;
     setSaving(true);
     try {
       await deleteViewing(viewing.id);
@@ -293,6 +311,22 @@ export function ViewingDialog({
           </select>
         </FormField>
       </div>
+
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={notifyClient}
+          onChange={(e) => setNotifyClient(e.target.checked)}
+          className="mt-0.5"
+        />
+        <span>
+          Wyślij oglądającemu e-mail z terminem
+          <span className="block text-[11px] text-foreground/50">
+            Termin, opis oferty z linkiem i dane opiekuna. Osoba musi mieć
+            wpisany adres e-mail.
+          </span>
+        </span>
+      </label>
 
       {editing ? (
         <>

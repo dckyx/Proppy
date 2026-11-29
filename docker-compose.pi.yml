@@ -1,0 +1,26 @@
+# Nadpisanie pod Raspberry Pi 4 (arm64). Użycie:
+#   docker compose -f docker-compose.prod.yml -f docker-compose.pi.yml --env-file .env.prod up -d --build
+# Instrukcja: DEPLOY-PI.md
+
+services:
+  db:
+    # Oficjalny postgis/postgis nie ma arm64, to jest wieloarchitekturowy odpowiednik.
+    image: imresamu/postgis:16-3.4
+    platform: linux/arm64
+    # Mniej pamięci na bufory, żeby zostało dla reszty stacku
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40", "-c", "work_mem=4MB",
+              # Karta SD: rzadsze zapisy na dysk (przy nagłym braku prądu możliwa utrata ostatnich sekund danych)
+              "-c", "synchronous_commit=off", "-c", "checkpoint_timeout=15min"]
+
+  redis:
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+
+  backend:
+    command: ["gunicorn", "Backend_CRM.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "--timeout", "180"]
+
+  celery:
+    command: ["celery", "-A", "Backend_CRM", "worker", "-B", "-l", "info", "--concurrency=1"]
+
+  frontend:
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=384"

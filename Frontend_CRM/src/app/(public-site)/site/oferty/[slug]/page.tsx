@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FavoriteButton } from "@/components/site/FavoriteButton";
+import { OfferTracker } from "@/components/site/OfferTracker";
 import { LockedMap } from "@/components/site/LockedMap";
 import { LeadForm } from "@/components/site/LeadForm";
 import { PropertyDescriptionHtml } from "@/components/site/PropertyDescriptionHtml";
@@ -108,6 +110,7 @@ export default async function PublicPropertyDetailPage({ params }: Props) {
 
   return (
     <article className="space-y-10">
+      <OfferTracker propertyId={Number(property.id)} />
       <Link
         href="/oferty"
         className="inline-flex text-sm text-foreground/55 transition-colors hover:text-primary"
@@ -128,9 +131,12 @@ export default async function PublicPropertyDetailPage({ params }: Props) {
               .join(" · ")}
           </p>
         </div>
-        <h1 className="font-heading text-3xl font-semibold text-primary sm:text-4xl">
-          {property.title}
-        </h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="font-heading text-3xl font-semibold text-primary sm:text-4xl">
+            {property.title}
+          </h1>
+          <FavoriteButton id={Number(property.id)} className="shrink-0 border border-primary/15" />
+        </div>
         <p className="text-2xl font-semibold text-secondary">
           {formatPrice(property.price, String(property.currency), locale)}
           <span className="ml-3 text-base font-normal text-foreground/50">

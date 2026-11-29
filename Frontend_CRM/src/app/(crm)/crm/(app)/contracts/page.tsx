@@ -3,7 +3,8 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useResource } from "@/lib/use-resource";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
@@ -25,7 +26,6 @@ import {
   FilterSelect,
   MetaItem,
   SearchField,
-  useToast,
   type BadgeTone,
 } from "@/components/crm/ui";
 import {
@@ -60,37 +60,24 @@ function remainingLabel(
 
 function ContractsList() {
   const router = useRouter();
-  const { error } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState<CrmContract[]>([]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
 
   const hasActiveFilters = Boolean(q || status);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await listContracts({
-        q: q || undefined,
-        status: status || undefined,
-      });
-      setRows(data.results);
-    } catch (e) {
-      error(
-        "Błąd umów",
-        e instanceof Error ? e.message : "Nie udało się wczytać umów.",
-      );
-      setRows([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [q, status, error]);
-
-  useEffect(() => {
-    const t = window.setTimeout(() => void load(), 180);
-    return () => window.clearTimeout(t);
-  }, [load]);
+  const { data: rows, loading } = useResource<CrmContract[]>(
+    () =>
+      listContracts({ q: q || undefined, status: status || undefined }).then(
+        (data) => data.results,
+      ),
+    [q, status],
+    {
+      initial: [],
+      errorMessage: "Nie udało się wczytać umów.",
+      debounceMs: 180,
+      resetOnError: true,
+    },
+  );
 
   const addButton = (
     <Link href="/crm/contracts/new" className={buttonClass("primary")}>

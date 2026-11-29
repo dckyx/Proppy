@@ -8,6 +8,10 @@ export const TENANT_HEADERS = {
   kind: "x-tenant-kind",
   slug: "x-tenant-slug",
   host: "x-tenant-host",
+  /** "1" gdy host to domena klienta (spoza domeny platformy). */
+  custom: "x-tenant-custom",
+  /** Oryginalna ścieżka żądania (ze zapytaniem), do przekierowań kanonicznych. */
+  path: "x-site-path",
 } as const;
 
 /** Slugi systemowe (PostGIS itd.) — nie są stronami agencji. */
@@ -33,7 +37,7 @@ export function isReservedSlug(slug: string): boolean {
 
 export type TenantInfo =
   | { kind: "saas"; host: string; slug?: undefined }
-  | { kind: "tenant"; host: string; slug: string }
+  | { kind: "tenant"; host: string; slug: string; custom?: boolean }
   | { kind: "reserved"; host: string; slug: string };
 
 /** Z nagłówka Host: saas | tenant | reserved (używane w middleware). */
@@ -55,7 +59,7 @@ export function parseHost(
     const technical = !hostname.includes(".") || /^[\d.]+$/.test(hostname);
     return technical || !/^[a-z0-9.-]+$/.test(hostname)
       ? { kind: "saas", host }
-      : { kind: "tenant", host, slug: hostname };
+      : { kind: "tenant", host, slug: hostname, custom: true };
   }
 
   const slug = hostname.slice(0, -(root.length + 1));

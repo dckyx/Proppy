@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
 import { HotOfferBadge } from "@/components/HotOfferMark";
 import { BedDouble, Building2, MapPin, Ruler } from "@/components/crm/icons";
 import { Avatar, Badge, MetaItem } from "@/components/crm/ui";
@@ -10,11 +11,9 @@ import type { CrmPropertyListItem } from "@/lib/crm/properties";
 import {
   formatPrice,
   PROPERTY_TYPE_LABELS,
-  STATUS_LABELS,
-  statusTone,
   TRANSACTION_LABELS,
 } from "@/lib/crm/property-labels";
-import type { PropertyStatus, PropertyType, TransactionType } from "@/types";
+import type { PropertyType, TransactionType } from "@/types";
 
 /** Karta oferty w siatce: zdjęcie, cena, najważniejsze parametry. */
 export function PropertyListCard({
@@ -65,12 +64,7 @@ export function PropertyListCard({
                 Usunięta
               </Badge>
             ) : (
-              <span className="inline-flex rounded-full bg-background/95 shadow-sm">
-                <Badge dot className={statusTone(property.status)}>
-                  {STATUS_LABELS[property.status as PropertyStatus] ??
-                    property.status}
-                </Badge>
-              </span>
+              <PropertyStatusBadge status={property.status} variant="solid" />
             )}
           </div>
         </div>

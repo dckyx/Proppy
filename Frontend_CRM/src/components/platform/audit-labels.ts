@@ -50,6 +50,16 @@ export const AUDIT: Record<
     group: "agency",
     tone: "amber",
   },
+  user_role_change: {
+    label: "Zmiana uprawnień użytkownika biura",
+    group: "agency",
+    tone: "amber",
+  },
+  user_delete: {
+    label: "Usunięcie konta użytkownika biura",
+    group: "agency",
+    tone: "red",
+  },
   demo_created: {
     label: "Utworzono biuro demo",
     group: "agency",

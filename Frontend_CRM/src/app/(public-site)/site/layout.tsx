@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, permanentRedirect } from "next/navigation";
+import { CookieNotice } from "@/components/CookieNotice";
 import { DemoBanner } from "@/components/DemoBanner";
 import { ContactStrip } from "@/components/site/ContactStrip";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { agencyMeta } from "@/lib/seo";
+import { TENANT_HEADERS } from "@/lib/host";
 import { getTenantBootstrap } from "@/lib/tenant";
 import { AgencyShell } from "@/lib/theme";
 
@@ -25,6 +28,16 @@ export default async function PublicSiteLayout({
   const bootstrap = await getTenantBootstrap();
   if (!bootstrap) notFound();
 
+  // Własna domena: każdy inny adres strony (subdomena platformy, www/bez www)
+  // przekierowuje na kanoniczny, żeby nie mnożyć duplikatów w wyszukiwarkach.
+  const canonical = bootstrap.agency.canonical_host;
+  const currentHost = bootstrap.host.split(":")[0].toLowerCase();
+  if (canonical && currentHost !== canonical.toLowerCase()) {
+    const path = (await headers()).get(TENANT_HEADERS.path) ?? "/";
+    const local = currentHost === "localhost" || currentHost.endsWith(".localhost");
+    permanentRedirect(`${local ? "http" : "https"}://${canonical}${path}`);
+  }
+
   return (
     <AgencyShell
       agency={bootstrap.agency}
@@ -38,6 +51,7 @@ export default async function PublicSiteLayout({
         {children}
       </div>
       <PublicFooter agency={bootstrap.agency} />
+      <CookieNotice policyHref="/cookies" />
     </AgencyShell>
   );
 }

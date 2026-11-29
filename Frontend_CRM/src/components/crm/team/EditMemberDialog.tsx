@@ -16,7 +16,6 @@ import {
   buttonClass,
   FormField,
   Modal,
-  SegmentedControl,
   useToast,
 } from "@/components/crm/ui";
 import { inputClass } from "@/components/crm/ui/form";
@@ -26,12 +25,9 @@ import {
   uploadTeamUserPhoto,
   type TeamUser,
 } from "@/lib/crm/users";
-import type { UserRole } from "@/types/user";
+import { useCurrentUser } from "@/components/crm/auth/AuthProvider";
+import { isOwner } from "@/lib/auth/types";
 
-const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
-  { value: "user", label: "Agent" },
-  { value: "admin", label: "Administrator" },
-];
 
 type Props = {
   user: TeamUser;
@@ -54,13 +50,16 @@ export function EditMemberDialog({
   onRemove,
 }: Props) {
   const { success, error } = useToast();
+  const { user: me } = useCurrentUser();
+  const owner = isOwner(me);
+  // Uprawnieniami administratorów zarządza wyłącznie właściciel biura.
+  const accessLocked = user.role === "admin" && !owner;
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [firstName, setFirstName] = useState(user.first_name || "");
   const [lastName, setLastName] = useState(user.last_name || "");
   const [phone, setPhone] = useState(user.phone || "");
   const [position, setPosition] = useState(user.position || "");
-  const [role, setRole] = useState<UserRole>(user.role);
   const [active, setActive] = useState(user.is_active !== false);
   const [file, setFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
@@ -87,7 +86,6 @@ export function EditMemberDialog({
       lastName !== (user.last_name || "") ||
       phone !== (user.phone || "") ||
       position !== (user.position || "") ||
-      role !== user.role ||
       active !== (user.is_active !== false) ||
       file !== null ||
       removePhoto,
@@ -96,7 +94,6 @@ export function EditMemberDialog({
       lastName,
       phone,
       position,
-      role,
       active,
       file,
       removePhoto,
@@ -131,8 +128,7 @@ export function EditMemberDialog({
         phone: phone.trim(),
       };
       if (admin) body.position = position.trim();
-      if (admin && !self) {
-        if (role !== user.role) body.role = role;
+      if (admin && !self && !accessLocked) {
         if (active !== (user.is_active !== false)) body.is_active = active;
       }
       await updateTeamUser(user.id, body);
@@ -329,18 +325,19 @@ export function EditMemberDialog({
                 Własnej roli ani statusu nie można zmienić. Zrobi to inny
                 administrator.
               </p>
+            ) : accessLocked ? (
+              <p className="text-xs text-foreground/55">
+                Rolę i status administratora zmienia tylko właściciel biura.
+              </p>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <span className="text-xs font-medium text-foreground/65">
-                    Rola
+                    Rola: {user.role === "admin" ? "Administrator" : "Agent"}
                   </span>
-                  <SegmentedControl
-                    ariaLabel="Rola użytkownika"
-                    value={role}
-                    onChange={setRole}
-                    options={ROLE_OPTIONS}
-                  />
+                  <p className="text-xs text-foreground/50">
+                    Uprawnienia nadaje superadmin w panelu platformy.
+                  </p>
                 </div>
                 <label className="flex cursor-pointer items-center gap-3 text-sm text-foreground/75">
                   <span

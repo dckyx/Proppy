@@ -59,7 +59,7 @@ def _analyze_rcn(prop, loc, radius: int):
 
 
 PROPERTY_KIND = {"flat": "Mieszkanie", "house": "Dom", "plot": "Działka"}
-TRANSACTION_KIND = {"sale": "sprzedaż", "rent": "wynajem"}
+TRANSACTION_KIND = {"sale": "sprzedaż", "rent": "wynajem", "lease": "dzierżawa"}
 RCN_LAYER_LABEL = {"lokale": "lokale", "budynki": "budynki", "dzialki": "działki"}
 
 
@@ -82,7 +82,7 @@ def _comparables_payload(analysis) -> list[dict]:
 
 
 def _build_report(record, prop, loc, *, agency_name, stats, source, sample_size, radius,
-                  comparables, outliers_removed, notes, logos=None) -> dict:
+                  comparables, outliers_removed, notes, logos=None, market=None) -> dict:
     """Wszystko, czego potrzebuje PDF — jeden słownik zamiast listy linijek tekstu."""
     area = float(prop.area) if prop.area else None
     price = prop.price_pln_calculated or prop.price
@@ -124,6 +124,7 @@ def _build_report(record, prop, loc, *, agency_name, stats, source, sample_size,
         "comparables": comparables,
         "outliers_removed": outliers_removed,
         "notes": notes,
+        "market": market or {},
     }
 
 
@@ -153,6 +154,7 @@ def _execute_valuation(
     analysis_note = ""
     comparables: list[dict] = []
     pdf_note = ""
+    market: dict = {}
 
     if loc and (loc.coordinates or loc.city):
         analysis = None
@@ -176,6 +178,12 @@ def _execute_valuation(
             source = f"rcn:{analysis.rcn_layer}"
             radius = analysis.radius_m
             comparables = _comparables_payload(analysis)
+            market = {
+                "history": analysis.price_history or [],
+                "scatter": analysis.scatter or [],
+                "trend_pct_year": analysis.trend_pct_year,
+                "area_effect_pct": analysis.area_effect_pct,
+            }
         elif not analysis_note:
             analysis_note = "Brak transakcji RCN w promieniu, użyto szacunku z ceny oferty."
             pdf_note = ""  # to samo mówi już podsumowanie raportu
@@ -195,6 +203,13 @@ def _execute_valuation(
             "udziały ułamkowe, obiekty niemieszkalne oraz, w przypadku działek, grunty zabudowane "
             "(sprzedaż domu lub lokalu zamiast gołego gruntu)."
         )
+    if source.startswith("rcn:"):
+        notes.append(
+            "Średnia i mediana są ważone: największy wpływ mają najnowsze transakcje "
+            "(waga spada o połowę co rok), a starsze ceny przeliczono na dzisiejszy poziom "
+            "według trendu z okolicy. Ceny skorygowano też o metraż oferty "
+            "(mniejszy lokal ma zwykle wyższą cenę za m²). Minimum i maksimum to wartości surowe."
+        )
     if pdf_note:
         notes.append(pdf_note)
 
@@ -209,6 +224,7 @@ def _execute_valuation(
         outliers_removed=outliers_removed,
         notes=notes,
         logos=logos,
+        market=market,
     )
     save_valuation_pdf(schema_name, prop.id, record.id, report)
 
@@ -373,3 +389,24 @@ def run_rewatermark(schema_name: str) -> dict:
                 logger.exception("Znak wodny: zdjęcie %s", item.pk)
                 failed += 1
     return {"ok": True, "done": done, "failed": failed}
+
+
+@shared_task(name="operations.send_appointment_reminders")
+def send_appointment_reminders() -> dict:
+    """Co kilka minut (celery beat): przypomnienia o spotkaniach we wszystkich biurach."""
+    from apps.public.agencies.models import Agency
+    from apps.tenant.operations.appointment_notify import send_due_reminders
+
+    total = 0
+    schemas = (
+        Agency.objects.filter(deleted_at__isnull=True)
+        .exclude(schema_name="public")
+        .values_list("schema_name", flat=True)
+    )
+    for schema in schemas:
+        try:
+            with schema_context(schema):
+                total += send_due_reminders()
+        except Exception:  # noqa: BLE001 — błąd jednego biura nie blokuje reszty
+            logger.exception("Przypomnienia: błąd w schemacie %s", schema)
+    return {"sent": total}

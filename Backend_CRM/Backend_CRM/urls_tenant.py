@@ -5,12 +5,14 @@ from django.urls import include, path
 import os
 
 from apps.public.agencies.platform_views import enter_tenant, exit_tenant
+from apps.tenant.crm.calendar_views import CalendarFeedView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/public/', include('apps.tenant.properties.api_urls')),
     path('api/crm/', include('apps.tenant.properties.crm_urls')),
     path('api/auth/', include('apps.tenant.users.api_urls')),
+    path('api/calendar/<str:token>/', CalendarFeedView.as_view(), name='calendar-feed'),
     path('api/platform/', include('apps.public.agencies.platform_urls')),
     # Te same trasy — Wejdź/Wyjdź działają w adminie tenanta (superużytkownik platformy)
     path(

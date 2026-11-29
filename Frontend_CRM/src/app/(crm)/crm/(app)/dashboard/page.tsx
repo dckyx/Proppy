@@ -29,7 +29,7 @@ function useNow() {
 
 export default function CrmDashboardPage() {
   const { user, displayName } = useCurrentUser();
-  const firstName = user?.first_name || displayName.split(" ")[0] || "Agent";
+  const firstName = user?.first_name || displayName.split(" ")[1] || "Agencie";
   const now = useNow();
 
   return (
@@ -61,7 +61,7 @@ export default function CrmDashboardPage() {
               </>
             ) : null}
           </p>
-          <h1 className="mt-1 font-heading text-2xl font-semibold text-primary sm:text-3xl">
+          <h1 className="mt-1 font-heading text-2xl font-semibold text-foreground sm:text-3xl">
             {now ? greeting(now) : "Witaj"}, {firstName}
           </h1>
         </div>
@@ -86,7 +86,7 @@ export default function CrmDashboardPage() {
       <section aria-labelledby="dashboard-widgets-heading">
         <h2
           id="dashboard-widgets-heading"
-          className="mb-3 font-heading text-lg font-semibold text-primary"
+          className="mb-3 font-heading text-lg font-semibold text-foreground"
         >
           Widżety
         </h2>

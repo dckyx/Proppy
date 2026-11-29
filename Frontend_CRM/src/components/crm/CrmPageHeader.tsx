@@ -26,7 +26,7 @@ export function CrmPageHeader({
     <FadeContent>
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2.5 font-heading text-2xl font-semibold tracking-tight text-primary">
+          <h1 className="flex items-center gap-2.5 font-heading text-2xl font-semibold tracking-tight text-foreground">
             {Icon ? (
               <span className="flex h-9 w-9 items-center justify-center rounded-agency bg-primary/8 text-primary">
                 <Icon size={18} strokeWidth={1.75} aria-hidden />

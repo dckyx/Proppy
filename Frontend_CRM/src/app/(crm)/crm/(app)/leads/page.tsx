@@ -4,12 +4,15 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
-import { Inbox } from "@/components/crm/icons";
+import { Inbox, Plus } from "@/components/crm/icons";
 import { AnimatePresence } from "motion/react";
 import { LeadCard } from "@/components/crm/leads/LeadCard";
+import { LeadCreateDialog } from "@/components/crm/leads/LeadCreateDialog";
+import { LeadMeetingDialog } from "@/components/crm/leads/LeadMeetingDialog";
+import { AddToCalendarDialog } from "@/components/crm/AddToCalendarDialog";
 import { AnimatedItem } from "@/components/crm/ui/AnimatedItem";
 import {
   CardListSkeleton,
@@ -17,6 +20,7 @@ import {
   FilterBar,
   SearchField,
   SegmentedControl,
+  buttonClass,
   useToast,
 } from "@/components/crm/ui";
 import { labelTextClass } from "@/components/crm/ui/form";
@@ -27,14 +31,8 @@ import {
   type CrmLead,
 } from "@/lib/crm/leads";
 import { LEAD_STATUS_LABELS, LEAD_STATUSES } from "@/lib/crm/pipeline-labels";
+import type { Appointment } from "@/types/crm";
 
-const STATUS_FILTERS = [
-  { value: "", label: "Wszystkie" },
-  ...LEAD_STATUSES.map((s) => ({
-    value: s as string,
-    label: LEAD_STATUS_LABELS[s],
-  })),
-];
 
 export default function CrmLeadsPage() {
   const router = useRouter();
@@ -44,16 +42,37 @@ export default function CrmLeadsPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [meetingLead, setMeetingLead] = useState<CrmLead | null>(null);
+  const [calendarAppt, setCalendarAppt] = useState<Appointment | null>(null);
 
   const hasActiveFilters = Boolean(q || status);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { "": rows.length };
+    for (const r of rows) c[r.status] = (c[r.status] ?? 0) + 1;
+    return c;
+  }, [rows]);
+  const statusFilters = useMemo(
+    () => [
+      { value: "", label: `Wszystkie · ${counts[""]}` },
+      ...LEAD_STATUSES.map((st) => ({
+        value: st as string,
+        label: `${LEAD_STATUS_LABELS[st]} · ${counts[st] ?? 0}`,
+      })),
+    ],
+    [counts],
+  );
+  const visible = useMemo(
+    () => (status ? rows.filter((r) => r.status === status) : rows),
+    [rows, status],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await listLeads({
-        q: q || undefined,
-        status: status || undefined,
-      });
+      // Status filtrujemy w przeglądarce, żeby przy zakładkach pokazać liczniki
+      const data = await listLeads({ q: q || undefined });
       setRows(data.results);
     } catch (e) {
       error(
@@ -64,7 +83,7 @@ export default function CrmLeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [q, status, error]);
+  }, [q, error]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 180);
@@ -111,12 +130,22 @@ export default function CrmLeadsPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Leady"
-        description="Zgłoszenia ze strony biura: status i zamiana na klienta."
+        description="Zgłoszenia ze strony biura i wpisane ręcznie (np. telefon): status i zamiana na klienta."
         icon={Inbox}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowCreate(true)}
+            className={buttonClass("primary")}
+          >
+            <Plus size={16} strokeWidth={1.75} aria-hidden />
+            Nowy lead
+          </button>
+        }
       />
 
       <FilterBar
-        resultCount={loading ? undefined : rows.length}
+        resultCount={loading ? undefined : visible.length}
         hasActiveFilters={hasActiveFilters}
         onReset={() => {
           setQ("");
@@ -135,7 +164,7 @@ export default function CrmLeadsPage() {
               ariaLabel="Filtr statusu leada"
               value={status}
               onChange={setStatus}
-              options={STATUS_FILTERS}
+              options={statusFilters}
             />
           </div>
         </div>
@@ -143,32 +172,60 @@ export default function CrmLeadsPage() {
 
       {loading ? (
         <CardListSkeleton />
-      ) : rows.length === 0 ? (
+      ) : visible.length === 0 ? (
         <EmptyState
           title={hasActiveFilters ? "Brak wyników" : "Brak leadów"}
           description={
             hasActiveFilters
               ? "Żaden lead nie pasuje do wybranych filtrów."
-              : "Gdy ktoś wyśle formularz z oferty, pojawi się tutaj."
+              : "Gdy ktoś wyśle formularz z oferty albo dodasz lead ręcznie, pojawi się tutaj."
           }
           icon={Inbox}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           <AnimatePresence initial={false}>
-            {rows.map((lead, i) => (
+            {visible.map((lead, i) => (
               <AnimatedItem key={lead.id} index={i}>
                 <LeadCard
                   lead={lead}
                   busy={busyId === lead.id}
                   onStatusChange={(id, next) => void onStatusChange(id, next)}
                   onConvert={(id) => void onConvert(id)}
+                  onSchedule={setMeetingLead}
                 />
               </AnimatedItem>
             ))}
           </AnimatePresence>
         </div>
       )}
+
+      {showCreate ? (
+        <LeadCreateDialog
+          onClose={() => setShowCreate(false)}
+          onCreated={(lead) => {
+            setRows((prev) => [lead, ...prev]);
+            setShowCreate(false);
+          }}
+        />
+      ) : null}
+      {meetingLead ? (
+        <LeadMeetingDialog
+          lead={meetingLead}
+          onClose={() => setMeetingLead(null)}
+          onScheduled={(lead, appointment) => {
+            setRows((prev) => prev.map((r) => (r.id === lead.id ? lead : r)));
+            setMeetingLead(null);
+            setCalendarAppt(appointment);
+          }}
+        />
+      ) : null}
+      {calendarAppt ? (
+        <AddToCalendarDialog
+          appointment={calendarAppt}
+          onClose={() => setCalendarAppt(null)}
+        />
+      ) : null}
     </section>
   );
 }

@@ -155,7 +155,7 @@ export function CrmLoginForm({ agency }: CrmLoginFormProps) {
           <p className="text-xs font-medium tracking-wide text-foreground/45">
             CRM
           </p>
-          <h1 className="font-heading text-2xl font-semibold text-primary">
+          <h1 className="font-heading text-2xl font-semibold text-foreground">
             {agency?.name ?? t("crm.login.title")}
           </h1>
           <p className="pt-1 text-sm text-foreground/55">

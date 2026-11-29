@@ -8,6 +8,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { AUTH_COOKIES, PLATFORM_ADMIN_PATH, ROOT_DOMAIN } from "@/lib/config";
+import { setAuthCookies } from "@/lib/auth/cookies";
+import { refreshAccessToken } from "@/lib/auth/silent-refresh";
 import { parseHost, TENANT_HEADERS } from "@/lib/host";
 
 /** Dopina nagłówki tenanta (kind / slug / host) do requestu. */
@@ -26,6 +28,17 @@ function withTenant(request: NextRequest, host: string) {
   } else {
     headers.delete(TENANT_HEADERS.slug);
   }
+
+  // Nagłówki ustawia tylko proxy (klient nie może ich podstawić).
+  if (tenant.kind === "tenant" && tenant.custom) {
+    headers.set(TENANT_HEADERS.custom, "1");
+  } else {
+    headers.delete(TENANT_HEADERS.custom);
+  }
+  headers.set(
+    TENANT_HEADERS.path,
+    `${request.nextUrl.pathname}${request.nextUrl.search}`,
+  );
 
   return headers;
 }
@@ -49,7 +62,41 @@ function redirectRoot(request: NextRequest) {
   return NextResponse.redirect(`${request.nextUrl.protocol}//${root}/`);
 }
 
-export function proxy(request: NextRequest) {
+/** Ścieżki panelu (z aliasami /panel i /app) oraz jego API. */
+function isCrmPath(path: string): boolean {
+  return /^\/(crm|panel|app|api\/crm)(\/|$)/.test(path);
+}
+
+/**
+ * Token dostępu żyje krótko. Gdy ciasteczko dostępu wygasło, a odświeżające jeszcze
+ * jest ważne, odnawiamy dostęp tutaj, zanim żądanie trafi do strony lub API.
+ */
+export async function proxy(request: NextRequest) {
+  const host = request.headers.get("host") ?? ROOT_DOMAIN;
+  const path = request.nextUrl.pathname;
+  const tenant = parseHost(host, ROOT_DOMAIN);
+  const refresh = request.cookies.get(AUTH_COOKIES.refresh)?.value;
+  const needsRefresh =
+    tenant.kind === "tenant" &&
+    !tenant.custom &&
+    isCrmPath(path) &&
+    !path.startsWith("/crm/login") &&
+    !path.startsWith("/api/crm/auth") &&
+    !request.cookies.get(AUTH_COOKIES.access)?.value &&
+    Boolean(refresh);
+  if (needsRefresh && tenant.kind === "tenant") {
+    const access = await refreshAccessToken(tenant.host, refresh as string);
+    if (access) {
+      request.cookies.set(AUTH_COOKIES.access, access);
+      const response = route(request);
+      setAuthCookies(response, { access, refresh: refresh as string });
+      return response;
+    }
+  }
+  return route(request);
+}
+
+function route(request: NextRequest) {
   const host = request.headers.get("host") ?? ROOT_DOMAIN;
   const path = request.nextUrl.pathname;
   const tenant = parseHost(host, ROOT_DOMAIN);
@@ -72,6 +119,12 @@ export function proxy(request: NextRequest) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
     response.headers.set("Cache-Control", "no-store");
     return response;
+  }
+
+  // Domena klienta obsługuje tylko stronę publiczną. CRM i jego API są wyłącznie
+  // pod adresem platformy (biuro.<domena>/crm).
+  if (tenant.kind === "tenant" && tenant.custom && isCrmPath(path)) {
+    return new NextResponse(null, { status: 404 });
   }
 
   // Statyczne / API — tylko dopnij nagłówki tenanta

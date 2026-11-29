@@ -10,6 +10,7 @@ export type CrmAgentOption = {
   last_name: string;
   email: string;
   role: string;
+  is_owner?: boolean;
 };
 
 export type CrmClientRequirement = {
@@ -45,6 +46,8 @@ export type CrmClientListItem = {
 
 export type CrmClientDetail = CrmClientListItem & {
   requirements: CrmClientRequirement | null;
+  /** Agent poprosił o usunięcie, czeka na zatwierdzenie administratora. */
+  deletion_pending?: boolean;
 };
 
 type MatchFeedback =
@@ -118,8 +121,15 @@ export function updateClient(id: number, body: unknown) {
   });
 }
 
+/**
+ * Administrator usuwa od razu (brak treści odpowiedzi); agent składa wniosek,
+ * który musi zatwierdzić administrator (`pending_approval`).
+ */
 export function softDeleteClient(id: number) {
-  return crmFetch<void>(`clients/${id}`, { method: "DELETE" });
+  return crmFetch<{ pending_approval?: boolean; detail?: string } | undefined>(
+    `clients/${id}`,
+    { method: "DELETE" },
+  );
 }
 
 export function saveClientRequirements(clientId: number, body: unknown) {

@@ -4,7 +4,7 @@
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { ApiError, apiRequest } from "@/lib/api";
+import { ApiError, apiFetchRaw, apiRequest } from "@/lib/api";
 import { AUTH_COOKIES } from "@/lib/config";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 import { revalidatePublicListings } from "@/lib/crm/revalidate-public";
@@ -14,7 +14,7 @@ export const fetchCache = "force-no-store";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
-function maybeRevalidatePublic(
+async function maybeRevalidatePublic(
   host: string,
   segments: string[],
   method: string,
@@ -33,7 +33,7 @@ function maybeRevalidatePublic(
         ? segments[1]
         : null;
 
-  revalidatePublicListings(host, { slug, id });
+  await revalidatePublicListings(host, { slug, id });
 }
 
 /** Segment ścieżki nie może wychodzić poza /api/crm/ (np. "..", "%2e%2e", ukośniki). */
@@ -106,6 +106,66 @@ async function proxy(request: Request, context: RouteContext) {
     }
   }
 
+  // Plik kalendarza (.ics) przekazujemy bez parsowania JSON.
+  if (
+    method === "GET" &&
+    segments.length === 3 &&
+    segments[0] === "appointments" &&
+    segments[2] === "ics" &&
+    /^\d+$/.test(segments[1])
+  ) {
+    try {
+      const upstream = await apiFetchRaw(host, djangoPath, token);
+      if (!upstream.ok) {
+        return NextResponse.json(
+          { detail: "Nie udało się pobrać pliku kalendarza." },
+          { status: upstream.status },
+        );
+      }
+      return new NextResponse(await upstream.text(), {
+        headers: {
+          "Content-Type": "text/calendar; charset=utf-8",
+          "Content-Disposition": `attachment; filename="spotkanie-${segments[1]}.ics"`,
+          "Cache-Control": "no-store",
+        },
+      });
+    } catch {
+      return NextResponse.json({ detail: "Proxy error" }, { status: 502 });
+    }
+  }
+
+  // Cały kalendarz jako plik .ics (opcjonalnie ?agent=<id>|all).
+  if (
+    method === "GET" &&
+    segments.length === 2 &&
+    segments[0] === "calendar" &&
+    segments[1] === "export"
+  ) {
+    try {
+      const qs = new URLSearchParams(searchParams).toString();
+      const upstream = await apiFetchRaw(
+        host,
+        `${djangoPath}${qs ? `?${qs}` : ""}`,
+        token,
+      );
+      if (!upstream.ok) {
+        return NextResponse.json(
+          { detail: "Nie udało się pobrać kalendarza." },
+          { status: upstream.status },
+        );
+      }
+      return new NextResponse(await upstream.text(), {
+        headers: {
+          "Content-Type": "text/calendar; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="kalendarz.ics"',
+          "Cache-Control": "no-store",
+        },
+      });
+    } catch {
+      return NextResponse.json({ detail: "Proxy error" }, { status: 502 });
+    }
+  }
+
   try {
     const data = await apiRequest<unknown>(host, djangoPath, {
       method,
@@ -116,7 +176,7 @@ async function proxy(request: Request, context: RouteContext) {
       revalidate: false,
     });
 
-    maybeRevalidatePublic(host, segments, method, data);
+    await maybeRevalidatePublic(host, segments, method, data);
 
     if (data === undefined) {
       return new NextResponse(null, {

@@ -41,7 +41,7 @@ export function transactionLabel(
   type: string,
   locale: Locale = DEFAULT_LOCALE,
 ): string {
-  if (type === "rent" || type === "sale") {
+  if (type === "rent" || type === "sale" || type === "lease") {
     return translate(locale, `property.transaction.${type}`);
   }
   return type;

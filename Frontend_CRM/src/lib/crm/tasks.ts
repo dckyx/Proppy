@@ -18,6 +18,10 @@ export function listTasks(
     client?: number | string;
     property?: number | string;
     agent?: number | string;
+    q?: string;
+    /** Zakres terminu (ISO) — zadania bez terminu są pomijane. */
+    due_from?: string;
+    due_to?: string;
   } = {},
 ) {
   return crmFetch<PaginatedTasks>("tasks", { searchParams: params });

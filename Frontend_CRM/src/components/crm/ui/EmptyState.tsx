@@ -33,7 +33,7 @@ export function EmptyState({
       <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/8 text-primary">
         <Icon size={20} strokeWidth={1.75} aria-hidden />
       </div>
-      <h3 className="mt-4 font-heading text-base font-semibold text-primary">
+      <h3 className="mt-4 font-heading text-base font-semibold text-foreground">
         {title}
       </h3>
       {description ? (

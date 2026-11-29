@@ -117,3 +117,25 @@ class PropertyDocument(models.Model):
     is_public = models.BooleanField(default=False)
     file_size = models.IntegerField()
     mime_type = models.CharField(max_length=50)
+
+
+class PropertyView(models.Model):
+    """
+    Anonimowe wyświetlenie oferty na stronie biura (tylko za zgodą analityczną).
+    Jedno wyświetlenie na odwiedzającego i dzień; identyfikator jest haszowany,
+    więc z bazy nie da się odtworzyć ciasteczka. Dane starsze niż 25 miesięcy są kasowane.
+    """
+
+    property = models.ForeignKey(
+        Property, on_delete=models.CASCADE, related_name="page_views"
+    )
+    visitor = models.CharField(max_length=64)
+    day = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["property", "visitor", "day"], name="uniq_property_view_per_day"
+            )
+        ]
+        indexes = [models.Index(fields=["property", "day"])]

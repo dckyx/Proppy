@@ -117,7 +117,7 @@ function SectionHeader({
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 className="font-heading text-lg font-semibold text-primary">
+        <h2 className="font-heading text-lg font-semibold text-foreground">
           {title}
         </h2>
         {description ? (

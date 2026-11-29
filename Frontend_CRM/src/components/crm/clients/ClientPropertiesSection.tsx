@@ -7,6 +7,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ContractFileLink } from "@/components/crm/contracts/ContractFileLink";
+import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
+import {
+  StatusConfirmDialog,
+  needsStatusConfirm,
+} from "@/components/crm/properties/StatusConfirmDialog";
 import { canHostViewings } from "@/components/crm/properties/PropertyListCard";
 import { NewViewerButton } from "@/components/crm/viewings/NewViewerButton";
 import {
@@ -33,7 +38,6 @@ import {
   formatPrice,
   STATUS_ACTIONS,
   STATUS_LABELS,
-  statusTone,
 } from "@/lib/crm/property-labels";
 import type { ContractStatus, ContractType } from "@/types/crm";
 import type { PropertyStatus } from "@/types";
@@ -103,6 +107,7 @@ function OwnedPropertyCard({
 }: OwnedPropertyCardProps) {
   const { success, error } = useToast();
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
   const place = [p.location?.city, p.location?.district]
     .filter(Boolean)
     .join(", ");
@@ -155,9 +160,7 @@ function OwnedPropertyCard({
             >
               {p.title}
             </Link>
-            <Badge dot className={statusTone(p.status)}>
-              {STATUS_LABELS[p.status as PropertyStatus] ?? p.status}
-            </Badge>
+            <PropertyStatusBadge status={p.status} />
           </div>
           <p className="text-sm font-semibold tabular-nums text-primary">
             {formatPrice(p.price, p.currency)}
@@ -185,7 +188,9 @@ function OwnedPropertyCard({
             key={next}
             type="button"
             disabled={busy}
-            onClick={() => void handleStatus(next)}
+            onClick={() =>
+              needsStatusConfirm(next) ? setPending(next) : void handleStatus(next)
+            }
             className={buttonClass(
               next === "active" ? "primary" : "ghost",
               "sm",
@@ -244,6 +249,17 @@ function OwnedPropertyCard({
           </ul>
         )}
       </div>
+      <StatusConfirmDialog
+        next={pending}
+        title={p.title}
+        busy={busy}
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          const next = pending;
+          setPending(null);
+          if (next) void handleStatus(next);
+        }}
+      />
     </li>
   );
 }

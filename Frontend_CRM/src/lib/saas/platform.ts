@@ -79,3 +79,11 @@ export function tenantCrmLoginUrl(primaryDomain: string | null, slug: string) {
 export function tenantSiteUrl(primaryDomain: string | null, slug: string) {
   return tenantUrl(primaryDomain, slug, "/");
 }
+
+/** Strona główna platformy (Proppy CRM): lokalnie http z portem, w produkcji https. */
+export function platformHomeUrl() {
+  const host = ROOT_DOMAIN;
+  const hostname = host.split(":")[0];
+  const local = hostname === "localhost" || hostname.endsWith(".localhost");
+  return `${local ? "http" : "https"}://${host}/`;
+}

@@ -74,6 +74,19 @@ MIN_SAMPLE_FOR_STATS = 8
 TUKEY_FENCE = 2.0
 COMPARABLES_LIMIT = 10
 
+# Wycena zależy głównie od NAJNOWSZYCH transakcji: waga spada o połowę co tyle lat.
+RECENCY_HALF_LIFE_YEARS = 1.0
+# Mniejszy lokal ma wyższą cenę za m². Elastyczność: cena_m2 ~ metraz^beta (beta < 0);
+# domyślne wartości są łączone z oszacowaniem z próby, gdy ta jest wystarczająco duża.
+DEFAULT_AREA_ELASTICITY = {"lokale": -0.15, "budynki": -0.10, "dzialki": -0.10}
+AREA_ELASTICITY_RANGE = (-0.4, 0.0)
+# Trend cen (log-zmiana rocznie) szacujemy tylko z dostatecznie dużej, rozciągniętej w czasie próby.
+TREND_MIN_SAMPLE = 12
+TREND_MIN_SPAN_YEARS = 1.0
+TREND_RANGE = (-0.10, 0.25)
+# Maks. korekta z tytułu różnicy metrażu (żeby jedna transakcja nie zdominowała wyniku).
+AREA_ADJUST_RANGE = (0.75, 1.35)
+
 # EPSG:4326 (GPS) <-> EPSG:2180 (PL-1992)
 transformer_to_1992 = Transformer.from_crs("EPSG:4326", "EPSG:2180", always_xy=True)
 transformer_to_gps = Transformer.from_crs("EPSG:2180", "EPSG:4326", always_xy=True)
@@ -105,6 +118,11 @@ class RcnAnalysis:
     rcn_layer: str
     radius_m: int
     removed_outliers: int = 0
+    # Wycena po poprawkach (czas, metraż); avg_m2/median_m2 są już z nich liczone.
+    trend_pct_year: float | None = None     # średnia zmiana cen zł/m² w skali roku, w %
+    area_effect_pct: float | None = None    # o ile % zł/m² rośnie przy 2x mniejszym metrażu
+    price_history: list[dict] | None = None  # mediana zł/m² w okresach (wykres słupkowy)
+    scatter: list[tuple[float, float]] | None = None  # (rok jako ułamek, zł/m²)
 
 
 def normalize_address(address):
@@ -163,7 +181,7 @@ class AddressLookup:
                 self.cache[coord_key] = clean
                 return clean
         except Exception:  # noqa: BLE001 — geokoder bywa niedostępny, adres nie jest krytyczny
-            pass
+            logger.info("Geokoder niedostępny, pomijam adres", exc_info=True)
         return NO_ADDRESS
 
 
@@ -190,7 +208,7 @@ def search_property_by_id(prop_id, lookup: AddressLookup):
             clean_adr = lookup.clean_address(float(coords[0]), float(coords[1]))
             return clean_adr if clean_adr != NO_ADDRESS else None
     except Exception:  # noqa: BLE001
-        pass
+        logger.info("Nie udało się ustalić adresu transakcji RCN", exc_info=True)
     return None
 
 
@@ -371,6 +389,86 @@ def remove_outliers(df: pd.DataFrame, rcn_layer: str) -> tuple[pd.DataFrame, int
     return df, before - len(df)
 
 
+def _weighted_quantile(values: np.ndarray, weights: np.ndarray, q: float) -> float:
+    order = np.argsort(values)
+    v, w = values[order], weights[order]
+    cum = np.cumsum(w) - 0.5 * w
+    cum /= w.sum()
+    return float(np.interp(q, cum, v))
+
+
+def _age_years(df: pd.DataFrame) -> pd.Series:
+    dates = pd.to_datetime(df["data"], errors="coerce")
+    age = (pd.Timestamp.now() - dates).dt.days / 365.25
+    return age.clip(lower=0).fillna(age.median() if age.notna().any() else 0)
+
+
+def _market_model(
+    df: pd.DataFrame, rcn_layer: str, target_area: float | None
+) -> tuple[pd.Series, pd.Series, float, float]:
+    """
+    Sprowadza każdą transakcję do „dzisiejszej ceny za m² dla metrażu oferty”.
+
+    Zwraca (cena skorygowana, waga, trend roczny [log], elastyczność metrażu).
+    Waga rośnie dla świeżych transakcji (główny wyznacznik), a metraż jest tylko
+    łagodnym dodatkiem: różnica 10-20 m² nie wyklucza transakcji, bo jej wpływ na
+    cenę za m² jest korygowany modelem (mniejszy lokal = wyższa cena za m²).
+    """
+    age = _age_years(df)
+    price_m2 = df["cena_m2"].astype(float)
+    area = df["metraz"].astype(float)
+    y = np.log(price_m2.to_numpy())
+    ref_area = float(target_area) if target_area else float(area.median())
+    x_area = np.log(area.to_numpy() / ref_area)
+
+    default_beta = DEFAULT_AREA_ELASTICITY.get(rcn_layer, -0.1)
+    beta, trend = default_beta, 0.0
+    span = float(age.max() - age.min()) if len(age) else 0.0
+    if len(df) >= TREND_MIN_SAMPLE and span >= TREND_MIN_SPAN_YEARS:
+        # log(cena_m2) = a + trend * (-wiek) + beta * log(metraz / metraż oferty)
+        X = np.column_stack([np.ones(len(df)), -age.to_numpy(), x_area])
+        try:
+            coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+            trend = float(np.clip(coef[1], *TREND_RANGE))
+            fitted_beta = float(np.clip(coef[2], *AREA_ELASTICITY_RANGE))
+            beta = 0.5 * fitted_beta + 0.5 * default_beta  # ostrożnie: pół na pół z wartością domyślną
+        except np.linalg.LinAlgError:
+            pass
+
+    adjust = np.exp(trend * age.to_numpy())  # starsze ceny „podciągamy” do dzisiaj
+    gap = np.abs(area.to_numpy() / ref_area - 1)
+    if target_area:
+        factor = np.clip(
+            (float(target_area) / area.to_numpy()) ** beta, *AREA_ADJUST_RANGE
+        )
+        adjust = adjust * factor
+    adjusted = pd.Series(price_m2.to_numpy() * adjust, index=df.index)
+
+    recency = 0.5 ** (age.to_numpy() / RECENCY_HALF_LIFE_YEARS)
+    similarity = 0.6 + 0.4 * np.exp(-((gap / 0.5) ** 2))  # metraż: waga 0,6-1,0
+    weight = pd.Series(recency * similarity, index=df.index)
+    return adjusted, weight, trend, beta
+
+
+def _price_history(df: pd.DataFrame) -> list[dict]:
+    """Mediana zł/m² w kolejnych okresach (lata, a przy krótkiej historii półrocza)."""
+    dates = pd.to_datetime(df["data"], errors="coerce")
+    ok = dates.notna()
+    if ok.sum() < 4:
+        return []
+    d, p = dates[ok], df.loc[ok, "cena_m2"].astype(float)
+    span_years = (d.max() - d.min()).days / 365.25
+    if span_years >= 3:
+        keys = d.dt.year.astype(str)
+    else:
+        keys = d.dt.year.astype(str) + " H" + ((d.dt.month - 1) // 6 + 1).astype(str)
+    out = []
+    for key, grp in p.groupby(keys):
+        if len(grp) >= 2:
+            out.append({"period": key, "median": round(float(grp.median())), "count": int(len(grp))})
+    return sorted(out, key=lambda r: r["period"])
+
+
 def _pick_similar(
     df: pd.DataFrame,
     *,
@@ -381,8 +479,8 @@ def _pick_similar(
     limit: int = COMPARABLES_LIMIT,
 ) -> pd.DataFrame:
     """
-    Wybiera transakcje najbardziej podobne do oferty: zbliżony metraż (waga 1)
-    i niewielka odległość od niej (waga 0,5). Bez metrażu — po prostu najnowsze.
+    Wybiera transakcje najbardziej podobne do oferty: przede wszystkim najnowsze,
+    potem najbliższe, a metraż ma niewielką wagę. Bez metrażu — po prostu najnowsze.
     """
     df = df.copy()
     has_coords = df["north"].notna() & df["east"].notna()
@@ -394,11 +492,12 @@ def _pick_similar(
     if target_area and target_area > 0:
         area_gap = (df["metraz"] - target_area).abs() / target_area
         distance = df["dystans_m"].fillna(radius_m) / max(radius_m, 1)
-        # Starsze transakcje mówią mniej o dzisiejszej cenie: +0,03 za każdy rok.
         age_years = (
             (pd.Timestamp.now() - pd.to_datetime(df["data"], errors="coerce")).dt.days / 365
         ).fillna(5)
-        df["podobienstwo"] = area_gap + 0.5 * distance + 0.03 * age_years
+        # Najważniejsza jest świeżość (0,4 za każdy rok), potem odległość; różnica metrażu
+        # waży niewiele (10-20 m² to ~0,05), bo cenę za m² i tak korygujemy modelem.
+        df["podobienstwo"] = 0.4 * age_years + 0.5 * distance + 0.3 * area_gap
         df = df.sort_values(["podobienstwo", "data"], ascending=[True, False])
     else:
         df = df.sort_values("data", ascending=False)
@@ -439,20 +538,37 @@ def _analysis_from_frame(
         return Decimal(str(round(float(value), 2)))
 
     prices = df["cena_m2"]
+    adjusted, weight, trend, beta = _market_model(df, rcn_layer, target_area)
+    w = weight.to_numpy()
+    vals = adjusted.to_numpy()
+    avg = float(np.average(vals, weights=w))
+    median = _weighted_quantile(vals, w, 0.5)
+
     similar = _pick_similar(
         df, target_area=target_area, x_north=x_north, y_east=y_east, radius_m=radius_m
     )
     similar = enrich_addresses(similar)
+
+    dates = pd.to_datetime(df["data"], errors="coerce")
+    scatter = [
+        (round(d.year + (d.dayofyear - 1) / 365.25, 3), float(p))
+        for d, p in zip(dates, prices)
+        if pd.notna(d)
+    ][:400]
     return RcnAnalysis(
         sample_size=int(len(df)),
-        avg_m2=money(prices.mean()),
+        avg_m2=money(avg),
         min_m2=money(prices.min()),
         max_m2=money(prices.max()),
-        median_m2=money(prices.median()),
+        median_m2=money(median),
         transactions=[_to_transaction(row) for row in similar.itertuples()],
         rcn_layer=rcn_layer,
         radius_m=radius_m,
         removed_outliers=removed,
+        trend_pct_year=round((float(np.exp(trend)) - 1) * 100, 1) if trend else None,
+        area_effect_pct=round((2 ** (-beta) - 1) * 100) if beta else None,
+        price_history=_price_history(df),
+        scatter=scatter,
     )
 
 

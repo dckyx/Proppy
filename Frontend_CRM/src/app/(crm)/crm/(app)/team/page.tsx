@@ -9,7 +9,6 @@ import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
 import { UserPlus, Users } from "@/components/crm/icons";
 import { CreateMemberWizard } from "@/components/crm/team/CreateMemberWizard";
 import { EditMemberDialog } from "@/components/crm/team/EditMemberDialog";
-import { RemoveMemberDialog } from "@/components/crm/team/RemoveMemberDialog";
 import { AnimatePresence } from "motion/react";
 import {
   DataTable,
@@ -17,9 +16,8 @@ import {
   LoadingState,
   useToast,
 } from "@/components/crm/ui";
-import { isAdmin } from "@/lib/auth/types";
+import { isAdmin, isOwner } from "@/lib/auth/types";
 import { listTeamUsers, updateTeamUser, type TeamUser } from "@/lib/crm/users";
-import type { UserRole } from "@/types/user";
 
 type DeletedFilter = "active" | "include" | "only";
 
@@ -61,23 +59,26 @@ function TeamSection({
   title,
   rows,
   admin,
+  owner,
   meId,
   onEdit,
-  onRole,
   onToggleActive,
-  onDelete,
   onRestore,
 }: {
   title: string;
   rows: TeamUser[];
   admin: boolean;
+  /** Zalogowany jest właścicielem biura (zarządza adminami). */
+  owner: boolean;
   meId: number | undefined;
   onEdit: (u: TeamUser) => void;
-  onRole: (id: number, role: UserRole) => void;
   onToggleActive: (u: TeamUser) => void;
-  onDelete: (id: number) => void;
   onRestore: (id: number) => void;
 }) {
+  /** Konta, których zalogowany nie może ruszać: właściciel i (nie będąc właścicielem) administratorzy. */
+  const locked = (r: TeamUser) =>
+    Boolean(r.is_owner) || (r.role === "admin" && !owner);
+
   if (rows.length === 0) {
     return (
       <div className="space-y-2">
@@ -142,6 +143,11 @@ function TeamSection({
                         (Ty)
                       </span>
                     ) : null}
+                    {r.is_owner ? (
+                      <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                        Właściciel
+                      </span>
+                    ) : null}
                   </p>
                   <p className="text-xs text-foreground/50">{r.email}</p>
                   {r.phone ? (
@@ -167,16 +173,12 @@ function TeamSection({
               r.deleted_at ? (
                 <span className="text-xs text-foreground/45">-</span>
               ) : (
-                <select
-                  value={r.role}
-                  onChange={(e) =>
-                    void onRole(r.id, e.target.value as UserRole)
-                  }
-                  className="rounded-md border border-primary/15 bg-background px-2 py-1 text-xs"
+                <span
+                  className="text-xs text-foreground/75"
+                  title="Uprawnienia nadaje superadmin platformy."
                 >
-                  <option value="user">Agent</option>
-                  <option value="admin">Admin</option>
-                </select>
+                  {r.role === "admin" ? "Admin" : "Agent"}
+                </span>
               ),
           },
           {
@@ -194,9 +196,10 @@ function TeamSection({
               ) : (
                 <button
                   type="button"
+                  disabled={locked(r)}
                   onClick={() => void onToggleActive(r)}
                   className={[
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition hover:opacity-80",
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition hover:opacity-80 disabled:cursor-not-allowed disabled:hover:opacity-100",
                     r.is_active
                       ? "bg-emerald-500/15 text-emerald-800"
                       : "bg-foreground/8 text-foreground/50",
@@ -227,7 +230,7 @@ function TeamSection({
             header: "",
             cell: (r) => (
               <div className="flex flex-wrap items-center gap-2">
-                {!r.deleted_at && r.id !== meId ? (
+                {!r.deleted_at && r.id !== meId && !r.is_owner ? (
                   <button
                     type="button"
                     onClick={() => onEdit(r)}
@@ -237,21 +240,15 @@ function TeamSection({
                   </button>
                 ) : null}
                 {r.deleted_at ? (
-                  <button
-                    type="button"
-                    onClick={() => void onRestore(r.id)}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    Przywróć
-                  </button>
-                ) : r.id !== meId ? (
-                  <button
-                    type="button"
-                    onClick={() => void onDelete(r.id)}
-                    className="text-xs text-red-700/80 hover:text-red-700"
-                  >
-                    Usuń
-                  </button>
+                  locked(r) ? null : (
+                    <button
+                      type="button"
+                      onClick={() => void onRestore(r.id)}
+                      className="text-xs text-primary hover:underline"
+                    >
+                      Przywróć
+                    </button>
+                  )
                 ) : null}
               </div>
             ),
@@ -265,12 +262,12 @@ function TeamSection({
 function TeamPanel() {
   const { user: me } = useCurrentUser();
   const admin = isAdmin(me);
+  const owner = isOwner(me);
   const { error, success } = useToast();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<TeamUser[]>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editing, setEditing] = useState<TeamUser | null>(null);
-  const [removing, setRemoving] = useState<TeamUser | null>(null);
   const [deletedFilter, setDeletedFilter] = useState<DeletedFilter>("active");
 
   const load = useCallback(async () => {
@@ -306,18 +303,6 @@ function TeamPanel() {
   const admins = useMemo(() => rows.filter((r) => r.role === "admin"), [rows]);
   const agents = useMemo(() => rows.filter((r) => r.role !== "admin"), [rows]);
 
-  async function onRole(id: number, next: UserRole) {
-    try {
-      await updateTeamUser(id, { role: next });
-      void load();
-    } catch (e) {
-      error(
-        "Błąd",
-        e instanceof Error ? e.message : "Nie udało się zmienić roli.",
-      );
-    }
-  }
-
   async function onToggleActive(user: TeamUser) {
     try {
       await updateTeamUser(user.id, { is_active: !user.is_active });
@@ -328,11 +313,6 @@ function TeamPanel() {
         e instanceof Error ? e.message : "Nie udało się zmienić statusu.",
       );
     }
-  }
-
-  function onDelete(id: number) {
-    const target = rows.find((r) => r.id === id);
-    if (target) setRemoving(target);
   }
 
   async function onRestore(id: number) {
@@ -420,10 +400,6 @@ function TeamPanel() {
               setEditing(null);
               void load();
             }}
-            onRemove={() => {
-              setRemoving(editing);
-              setEditing(null);
-            }}
           />
         ) : null}
       </AnimatePresence>
@@ -446,40 +422,24 @@ function TeamPanel() {
             title={`Administratorzy (${admins.length})`}
             rows={admins}
             admin={admin}
+            owner={owner}
             meId={me?.id}
             onEdit={setEditing}
-            onRole={onRole}
             onToggleActive={onToggleActive}
-            onDelete={onDelete}
             onRestore={onRestore}
           />
           <TeamSection
             title={`Agenci (${agents.length})`}
             rows={agents}
             admin={admin}
+            owner={owner}
             meId={me?.id}
             onEdit={setEditing}
-            onRole={onRole}
             onToggleActive={onToggleActive}
-            onDelete={onDelete}
             onRestore={onRestore}
           />
         </div>
       )}
-      <AnimatePresence>
-        {removing ? (
-          <RemoveMemberDialog
-            key={removing.id}
-            user={removing}
-            onClose={() => setRemoving(null)}
-            onDone={() => {
-              if (editing?.id === removing.id) setEditing(null);
-              setRemoving(null);
-              void load();
-            }}
-          />
-        ) : null}
-      </AnimatePresence>
     </section>
   );
 }

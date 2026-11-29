@@ -7,7 +7,7 @@ import type { CurrencyCode, DictionaryItem, GeoJsonPoint } from "./common";
 import type { UserPublic } from "./user";
 
 export type PropertyType = "flat" | "house" | "plot";
-export type TransactionType = "sale" | "rent";
+export type TransactionType = "sale" | "rent" | "lease";
 export type PropertyStatus =
   "draft" | "active" | "reserved" | "sold" | "rented" | "archived";
 

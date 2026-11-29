@@ -4,8 +4,7 @@
  */
 "use client";
 
-import { MousePointerClick } from "lucide-react";
-import { useState } from "react";
+import { MapClickLock } from "@/components/ui/MapClickLock";
 
 export function LockedMap({
   src,
@@ -16,27 +15,12 @@ export function LockedMap({
   title: string;
   hint: string;
 }) {
-  const [active, setActive] = useState(false);
-
   return (
-    <div
-      className="relative overflow-hidden rounded-agency border border-primary/10"
-      onMouseLeave={() => setActive(false)}
+    <MapClickLock
+      hint={hint}
+      className="rounded-agency border border-primary/10"
     >
       <iframe title={title} src={src} className="h-64 w-full" loading="lazy" />
-      {!active ? (
-        <button
-          type="button"
-          onClick={() => setActive(true)}
-          aria-label={hint}
-          className="absolute inset-0 flex items-end justify-center bg-black/0 pb-4 transition-colors hover:bg-black/10 focus-visible:bg-black/10"
-        >
-          <span className="inline-flex items-center gap-2 rounded-full bg-background/95 px-4 py-2 text-sm font-medium text-foreground shadow-lg ring-1 ring-primary/10">
-            <MousePointerClick className="h-4 w-4 text-primary" />
-            {hint}
-          </span>
-        </button>
-      ) : null}
-    </div>
+    </MapClickLock>
   );
 }

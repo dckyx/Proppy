@@ -3,6 +3,8 @@ export type LeadStatus =
   "new" | "contacted" | "qualified" | "converted" | "lost";
 
 /** Lead ze strony publicznej / skrzynki CRM (pola = model Django). */
+export type LeadSource = "website" | "phone" | "office" | "other";
+
 export type Lead = {
   id: number;
   property: number;
@@ -12,18 +14,28 @@ export type Lead = {
   phone: string;
   message: string;
   status: LeadStatus | string;
+  /** Skąd lead: strona biura albo ręczne wpisanie. */
+  source?: LeadSource;
+  /** Klient utworzony z tego leada (po konwersji albo umówieniu spotkania). */
+  client?: number | null;
 };
 
 export type AppointmentStatus =
   "scheduled" | "completed" | "cancelled" | "no_show";
 
-export type MeetingType = "viewing" | "meeting" | "call" | "other";
+export type MeetingType =
+  | "viewing"
+  | "meeting"
+  | "call"
+  | "other"
+  | "acquisition";
 
 /** Spotkanie CRM (pola = model Django). */
 export type Appointment = {
   id: number;
   agent: number;
-  client: number;
+  /** Puste tylko przy spotkaniu pozyskowym z kimś spoza bazy klientów. */
+  client: number | null;
   property: number | null;
   start_time: string;
   end_time: string;
@@ -32,6 +44,21 @@ export type Appointment = {
   agent_name?: string | null;
   client_name?: string | null;
   property_title?: string | null;
+  /** Spotkanie pozyskowe: oferta spoza CRM, adres i kontakt do właściciela. */
+  external_offer_url?: string;
+  address?: string;
+  contact_name?: string;
+  contact_phone?: string;
+  contact_email?: string;
+  /** Opis / notatki do spotkania (wewnętrzne). */
+  description?: string;
+  /** Inni agenci zaproszeni na spotkanie. */
+  attendees?: number[];
+  attendee_names?: string[];
+  /** Kiedy klient dostał e-mail o terminie (null = nie dostał). */
+  client_notified_at?: string | null;
+  /** Tylko w odpowiedzi na utworzenie z notify_client: czy e-mail wyszedł. */
+  client_email_sent?: boolean | null;
   /** Wpis w dzienniku oględzin powiązany z tym terminem. */
   viewing?: number | null;
 };

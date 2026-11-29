@@ -205,6 +205,7 @@ export function PropertyFiltersForm({
           <option value="">{t("property.allTransactions")}</option>
           <option value="sale">{t("property.transaction.sale")}</option>
           <option value="rent">{t("property.transaction.rent")}</option>
+          <option value="lease">{t("property.transaction.lease")}</option>
         </select>
       </label>
 

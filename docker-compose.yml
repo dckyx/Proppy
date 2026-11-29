@@ -111,7 +111,7 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_S3_PRIVATE: ${AWS_S3_PRIVATE:-true}
       AWS_S3_SSE: ${AWS_S3_SSE:-AES256}
-    command: ["celery", "-A", "Backend_CRM", "worker", "-l", "info"]
+    command: ["celery", "-A", "Backend_CRM", "worker", "-B", "-l", "info"]
     volumes:
       - ./Backend_CRM:/app
       - media_data:/app/media
@@ -142,6 +142,7 @@ services:
       AUTH_REFRESH_COOKIE: ${AUTH_REFRESH_COOKIE:-crm_refresh_token}
       PLATFORM_ADMIN_PATH: ${PLATFORM_ADMIN_PATH:-/admin}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+      NEXT_PUBLIC_CLARITY_ID: ${NEXT_PUBLIC_CLARITY_ID:-}
       WATCHPACK_POLLING: "true"
       CHOKIDAR_USEPOLLING: "true"
     volumes:

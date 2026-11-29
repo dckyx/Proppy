@@ -4,6 +4,7 @@
 "use client";
 
 import { SOCIAL_LABELS, SOCIAL_NETWORKS } from "@/components/site/SocialIcons";
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
 import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
@@ -16,7 +17,6 @@ import {
   updateAgencySettings,
   type AgencySettings,
 } from "@/lib/crm/agency";
-import { DEFAULT_THEME } from "@/lib/agency-settings";
 
 function AgencySettingsForm() {
   const { error, success } = useToast();
@@ -82,14 +82,13 @@ function AgencySettingsForm() {
     return <LoadingState label="Ładowanie ustawień…" />;
   }
 
-  const theme = { ...DEFAULT_THEME, ...form.theme_settings };
   const seo = form.seo_metadata || {};
 
   return (
     <section className="space-y-6">
       <CrmPageHeader
         title="Ustawienia biura"
-        description="Kontakt, logo, kolory strony, oferty na stronie i SEO."
+        description="Kontakt, logo, oferty na stronie i SEO. Kolory strony: zakładka „Strona WWW”."
         icon={Settings2}
       />
 
@@ -155,51 +154,19 @@ function AgencySettingsForm() {
 
         <fieldset className="space-y-3 rounded-agency border border-primary/10 p-4">
           <legend className="px-1 text-sm font-semibold text-primary">
-            Motyw (WWW)
+            Logo i favicon
           </legend>
+          <p className="text-xs text-foreground/55">
+            Kolory, czcionki i zaokrąglenia strony zmienisz w zakładce{" "}
+            <Link
+              href="/crm/site"
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
+              Strona WWW
+            </Link>{" "}
+            (panel „Motyw”, z możliwością przywrócenia kolorów bazowych).
+          </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {(
-              [
-                ["primary_color", "Primary"],
-                ["secondary_color", "Secondary"],
-                ["accent_color", "Accent"],
-                ["background_color", "Tło"],
-                ["text_color", "Tekst"],
-              ] as const
-            ).map(([key, label]) => (
-              <label key={key} className="block space-y-1 text-xs">
-                <span className="text-foreground/55">{label}</span>
-                <div className="flex gap-2">
-                  <input
-                    type="color"
-                    value={theme[key] || "#000000"}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        theme_settings: {
-                          ...form.theme_settings,
-                          [key]: e.target.value,
-                        },
-                      })
-                    }
-                    className="h-9 w-10 cursor-pointer rounded border border-primary/15 bg-transparent"
-                  />
-                  <input
-                    value={theme[key] || ""}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        theme_settings: {
-                          ...form.theme_settings,
-                          [key]: e.target.value,
-                        },
-                      })
-                    }
-                    className="min-w-0 flex-1 rounded-agency border border-primary/15 bg-background px-3 py-2 text-sm font-mono"
-                  />
-                </div>
-              </label>
-            ))}
             <BrandingSection
               theme={form.theme_settings}
               onChange={(logos) =>

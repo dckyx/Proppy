@@ -41,6 +41,7 @@ import {
   OfficePricesWidget,
   OfficePropertiesWidget,
 } from "./OfficeStatsWidgets";
+import { MarketTrendWidget } from "./MarketWidgets";
 
 const AutoGrid = WidthProvider(GridLayout);
 
@@ -82,6 +83,8 @@ function renderWidget(
       return <OfficeAgentsWidget {...common} />;
     case "office_prices":
       return <OfficePricesWidget {...common} />;
+    case "market_prices":
+      return <MarketTrendWidget {...common} />;
     default:
       return null;
   }
@@ -367,7 +370,7 @@ export function DashboardBoard() {
 
       {pickerOpen ? (
         <div className="rounded-agency border border-primary/10 bg-background p-4">
-          <h3 className="text-sm font-semibold text-primary">Dodaj widżet</h3>
+          <h3 className="text-sm font-semibold text-foreground">Dodaj widżet</h3>
           {availableToAdd.length === 0 ? (
             <p className="mt-2 text-xs text-foreground/45">
               Wszystkie widżety są już na pulpicie.

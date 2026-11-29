@@ -31,8 +31,15 @@ const MEETING = {
     meeting: "Spotkanie",
     call: "Telefon",
     other: "Inne",
+    acquisition: "Pozyskowe",
   },
-  en: { viewing: "Viewing", meeting: "Meeting", call: "Call", other: "Other" },
+  en: {
+    viewing: "Viewing",
+    meeting: "Meeting",
+    call: "Call",
+    other: "Other",
+    acquisition: "Acquisition",
+  },
 } as const satisfies Record<Locale, Record<MeetingType, string>>;
 
 const APPOINTMENT = {

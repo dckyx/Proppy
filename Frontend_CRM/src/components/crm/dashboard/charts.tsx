@@ -250,3 +250,97 @@ export function Columns({
     </svg>
   );
 }
+
+/** Wykres liniowy trendu: jedna lub kilka serii na wspólnych etykietach osi X. */
+export function Lines({
+  labels,
+  series,
+  height = 170,
+  width = 360,
+  format = (n: number) => String(Math.round(n)),
+}: {
+  labels: string[];
+  series: { name: string; color: string; values: (number | null)[] }[];
+  height?: number;
+  width?: number;
+  format?: (n: number) => string;
+}) {
+  const all = series.flatMap((s) => s.values).filter((v): v is number => v != null);
+  if (!all.length || labels.length < 2) return null;
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  const span = hi - lo || hi * 0.1 || 1;
+  const min = Math.max(0, lo - span * 0.15);
+  const max = hi + span * 0.15;
+  const pad = { l: 38, r: 8, t: 8, b: 20 };
+  const innerW = width - pad.l - pad.r;
+  const innerH = height - pad.t - pad.b;
+  const x = (i: number) => pad.l + (i / (labels.length - 1)) * innerW;
+  const y = (v: number) => pad.t + innerH - ((v - min) / (max - min)) * innerH;
+  const ticks = [min, (min + max) / 2, max];
+  const every = Math.ceil(labels.length / 4);
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="h-full w-full"
+      role="img"
+      preserveAspectRatio="xMidYMid meet"
+    >
+      {ticks.map((t) => (
+        <g key={t}>
+          <line
+            x1={pad.l}
+            x2={width - pad.r}
+            y1={y(t)}
+            y2={y(t)}
+            stroke="currentColor"
+            strokeOpacity={0.1}
+          />
+          <text
+            x={pad.l - 4}
+            y={y(t) + 3}
+            textAnchor="end"
+            className="fill-foreground/45 text-[8px]"
+          >
+            {format(t)}
+          </text>
+        </g>
+      ))}
+      {labels.map((l, i) =>
+        (labels.length - 1 - i) % every === 0 ? (
+          <text
+            key={l}
+            x={x(i)}
+            y={height - 6}
+            textAnchor="middle"
+            className="fill-foreground/45 text-[8px]"
+          >
+            {l}
+          </text>
+        ) : null,
+      )}
+      {series.map((s) => {
+        const pts = s.values
+          .map((v, i) => (v == null ? null : ([x(i), y(v), v, i] as const)))
+          .filter((p): p is NonNullable<typeof p> => p != null);
+        return (
+          <g key={s.name}>
+            <polyline
+              points={pts.map((p) => `${p[0]},${p[1]}`).join(" ")}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            {pts.map((p) => (
+              <circle key={p[3]} cx={p[0]} cy={p[1]} r={2.5} fill={s.color}>
+                <title>{`${s.name}, ${labels[p[3]]}: ${format(p[2])}`}</title>
+              </circle>
+            ))}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

@@ -1,15 +1,22 @@
 """Prosty limit żądań oparty o cache (Redis w Dockerze) - dla publicznych formularzy."""
 
+from django.conf import settings
 from django.core.cache import cache
 from rest_framework import status
 from rest_framework.response import Response
 
 
 def client_ip(request) -> str:
-    """Adres klienta; za proxy/BFF pierwszy wpis X-Forwarded-For."""
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """
+    Adres klienta. Frontend (BFF) przekazuje go w X-Client-IP, wyliczony z nagłówka
+    zaufanego proxy. X-Forwarded-For celowo ignorujemy: jego początek ustawia klient.
+    Zaufanie do X-Client-IP wymaga, by Django nie był dostępny z internetu
+    bezpośrednio (w produkcji tak jest); wyłącza je TRUST_CLIENT_IP_HEADER=0.
+    """
+    if getattr(settings, "TRUST_CLIENT_IP_HEADER", True):
+        value = request.META.get("HTTP_X_CLIENT_IP", "").strip()
+        if value and len(value) <= 45:
+            return value
     return request.META.get("REMOTE_ADDR", "")
 
 

@@ -33,6 +33,20 @@ class TenantHostHeaderMiddleware:
             }:
                 pass
             else:
+                # Domena klienta: Django dostaje host pod domeną platformy tego biura
+                # (przechodzi ALLOWED_HOSTS i wskazuje właściwy schemat), a oryginał
+                # zostaje w META["ORIGINAL_HOST"].
+                from apps.public.agencies.domains import (
+                    is_platform_host,
+                    platform_host_for,
+                )
+
+                if not is_platform_host(hostname) and "." in hostname:
+                    mapped = platform_host_for(hostname)
+                    if mapped:
+                        request.META["ORIGINAL_HOST"] = host
+                        host = mapped
+                        hostname = mapped
                 request.META["HTTP_HOST"] = host
                 request.META["SERVER_NAME"] = hostname
         return self.get_response(request)

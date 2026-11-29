@@ -99,7 +99,7 @@ export function CrmThemeProvider({ children }: { children: ReactNode }) {
     <CrmThemeContext.Provider value={value}>
       <div
         className={[
-          "flex min-h-full flex-1 flex-col bg-background text-foreground transition-colors",
+          "flex min-h-full flex-1 flex-col bg-[var(--crm-canvas)] text-foreground transition-colors",
           prefs.mode === "dark" ? "dark" : "",
         ].join(" ")}
         style={buildStyle(prefs)}

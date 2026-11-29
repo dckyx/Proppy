@@ -55,6 +55,12 @@ export function ProfileDialog({ onClose }: { onClose: () => void }) {
   const [position, setPosition] = useState(user?.position ?? "");
   const [personal, setPersonal] = useState(user?.personal_email ?? "");
   const [confirmPw, setConfirmPw] = useState("");
+  const [notifyAppts, setNotifyAppts] = useState(
+    user?.email_notify_appointments ?? true,
+  );
+  const [notifyLeads, setNotifyLeads] = useState(
+    user?.email_notify_leads ?? true,
+  );
   const [file, setFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
 
@@ -87,6 +93,8 @@ export function ProfileDialog({ onClose }: { onClose: () => void }) {
     phone !== (user.phone ?? "") ||
     (isAdmin && position !== (user.position ?? "")) ||
     personalChanged ||
+    notifyAppts !== (user.email_notify_appointments ?? true) ||
+    notifyLeads !== (user.email_notify_leads ?? true) ||
     file !== null ||
     removePhoto;
 
@@ -119,6 +127,8 @@ export function ProfileDialog({ onClose }: { onClose: () => void }) {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         phone: phone.trim(),
+        email_notify_appointments: notifyAppts,
+        email_notify_leads: notifyLeads,
       };
       if (isAdmin) body.position = position.trim();
       if (personalChanged) {
@@ -360,6 +370,41 @@ export function ProfileDialog({ onClose }: { onClose: () => void }) {
             </FormField>
           ) : null}
         </form>
+
+        <section className="space-y-3 rounded-md border border-primary/10 bg-primary/[0.03] p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">
+            Powiadomienia e-mail
+          </p>
+          <p className="text-sm text-foreground/70">
+            Wiadomości trafiają na prywatny e-mail z profilu. Powiadomienia w
+            aplikacji (dzwonek) działają zawsze.
+          </p>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={notifyAppts}
+              onChange={(e) => setNotifyAppts(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              Spotkania: nowe, zmiana terminu i przypomnienie godzinę przed
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={notifyLeads}
+              onChange={(e) => setNotifyLeads(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>Nowe zapytania o oferty ze strony biura</span>
+          </label>
+          {dirty ? (
+            <p className="text-[11px] text-foreground/45">
+              Zapisz zmiany przyciskiem w formularzu powyżej.
+            </p>
+          ) : null}
+        </section>
 
         <section className="space-y-3 rounded-md border border-primary/10 bg-primary/[0.03] p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">

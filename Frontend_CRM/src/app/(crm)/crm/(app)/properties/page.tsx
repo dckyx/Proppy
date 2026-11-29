@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,11 +38,9 @@ import { listProperties, type CrmPropertyListItem } from "@/lib/crm/properties";
 import {
   formatPrice,
   PROPERTY_TYPE_LABELS,
-  STATUS_LABELS,
   TRANSACTION_LABELS,
-  statusTone,
 } from "@/lib/crm/property-labels";
-import type { PropertyStatus, PropertyType, TransactionType } from "@/types";
+import type { PropertyType, TransactionType } from "@/types";
 
 type ViewMode = "cards" | "table";
 
@@ -59,6 +58,7 @@ const TYPE_OPTIONS = [
 const TRANSACTION_OPTIONS = [
   { value: "sale", label: "Sprzedaż" },
   { value: "rent", label: "Wynajem" },
+  { value: "lease", label: "Dzierżawa" },
 ];
 
 const STATUS_OPTIONS = [
@@ -363,9 +363,7 @@ export default function CrmPropertiesPage() {
               key: "status",
               header: "Status",
               cell: (row) => (
-                <Badge dot className={statusTone(row.status)}>
-                  {STATUS_LABELS[row.status as PropertyStatus] ?? row.status}
-                </Badge>
+                <PropertyStatusBadge status={row.status} />
               ),
             },
             {

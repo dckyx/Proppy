@@ -4,6 +4,7 @@
 import {
   Building2,
   Inbox,
+  LineChart,
   LayoutDashboard,
   LogOut,
   Monitor,
@@ -32,12 +33,19 @@ import { AdminContext } from "./context";
 import { AgenciesPage } from "./AgenciesPage";
 import { AuditPage } from "./AuditPage";
 import { InquiriesPage } from "./InquiriesPage";
+import { MarketPricesPage } from "./MarketPricesPage";
 import { OverviewPage } from "./OverviewPage";
 import { PlatformLogin, logout } from "./PlatformLogin";
 import { SettingsPage } from "./SettingsPage";
 import { Button, FeedbackProvider, Segmented, errorText, useToast } from "./ui";
 
-type Page = "overview" | "agencies" | "inquiries" | "audit" | "settings";
+type Page =
+  | "overview"
+  | "agencies"
+  | "inquiries"
+  | "market"
+  | "audit"
+  | "settings";
 
 const NAV: { id: Page; label: string; icon: ReactNode }[] = [
   {
@@ -54,6 +62,11 @@ const NAV: { id: Page; label: string; icon: ReactNode }[] = [
     id: "inquiries",
     label: "Zapytania",
     icon: <Inbox className="h-4 w-4" />,
+  },
+  {
+    id: "market",
+    label: "Ceny rynkowe",
+    icon: <LineChart className="h-4 w-4" />,
   },
   {
     id: "audit",
@@ -247,6 +260,7 @@ function Shell() {
             {page === "overview" ? <OverviewPage onNavigate={setPage} /> : null}
             {page === "agencies" ? <AgenciesPage /> : null}
             {page === "inquiries" ? <InquiriesPage /> : null}
+            {page === "market" ? <MarketPricesPage /> : null}
             {page === "audit" ? <AuditPage /> : null}
             {page === "settings" ? <SettingsPage /> : null}
           </main>

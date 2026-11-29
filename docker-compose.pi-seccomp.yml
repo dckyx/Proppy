@@ -1,0 +1,18 @@
+# Tylko dla Pi z 32-bitowym userlandem (dpkg: armhf) i 64-bitowym kernelem (uname: aarch64).
+# Domyślny profil seccomp Dockera zabija tam kontenery arm64 (kod 159, SIGSYS).
+# Wyłączenie seccomp osłabia izolację kontenerów, więc na systemie 64-bit (arm64) NIE używaj.
+# Wymaga też: export DOCKER_DEFAULT_PLATFORM=linux/arm64
+
+services:
+  db:
+    security_opt: ["seccomp=unconfined"]
+  redis:
+    security_opt: ["seccomp=unconfined"]
+  backend:
+    security_opt: ["seccomp=unconfined"]
+  celery:
+    security_opt: ["seccomp=unconfined"]
+  frontend:
+    security_opt: ["seccomp=unconfined"]
+  cloudflared:
+    security_opt: ["seccomp=unconfined"]

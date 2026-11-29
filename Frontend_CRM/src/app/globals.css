@@ -264,3 +264,8 @@ textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* Panel CRM, tryb ciemny: neutralne ramki zamiast zielonkawych (akcent zostaje na przyciskach i linkach). */
+[data-crm-mode="dark"] :is([class*="border-primary/8"], [class*="border-primary/10"], [class*="border-primary/12"], [class*="border-primary/15"]) {
+  border-color: rgb(255 255 255 / 0.09);
+}

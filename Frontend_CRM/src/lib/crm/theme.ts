@@ -89,15 +89,17 @@ export function accentColorForMode(
 export function crmSurfaceVars(mode: CrmColorMode): Record<string, string> {
   if (mode === "dark") {
     return {
-      "--agency-background": "#18181b",
+      "--agency-background": "#1d1d21",
       "--agency-foreground": "#f4f4f5",
       "--agency-muted": "#27272a",
+      "--crm-canvas": "#131316",
     };
   }
   return {
-    "--agency-background": "#fafafa",
+    "--agency-background": "#ffffff",
     "--agency-foreground": "#18181b",
     "--agency-muted": "#f4f4f5",
+    "--crm-canvas": "color-mix(in srgb, var(--agency-primary) 4%, #f4f4f5)",
   };
 }
 

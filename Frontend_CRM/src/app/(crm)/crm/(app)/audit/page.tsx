@@ -3,7 +3,8 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useResource } from "@/lib/use-resource";
+import { useState } from "react";
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
 import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
 import { ChevronDown, ClipboardList, FileText } from "@/components/crm/icons";
@@ -14,7 +15,6 @@ import {
   EmptyState,
   FilterBar,
   FilterSelect,
-  useToast,
   type BadgeTone,
 } from "@/components/crm/ui";
 import { listAuditLogs, type CrmAuditLog } from "@/lib/crm/audit";
@@ -57,32 +57,17 @@ function show(value: unknown): string {
 }
 
 function AuditList() {
-  const { error } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState<CrmAuditLog[]>([]);
   const [entityType, setEntityType] = useState("");
   const [expanded, setExpanded] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await listAuditLogs({
-        entity_type: entityType || undefined,
-      });
-      setRows(data.results);
-    } catch (e) {
-      error(
-        "Błąd",
-        e instanceof Error ? e.message : "Nie udało się pobrać audytu.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [entityType, error]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { data: rows, loading } = useResource<CrmAuditLog[]>(
+    () =>
+      listAuditLogs({ entity_type: entityType || undefined }).then(
+        (data) => data.results,
+      ),
+    [entityType],
+    { initial: [], errorMessage: "Nie udało się pobrać audytu." },
+  );
 
   return (
     <section className="space-y-6">

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/crm/auth/AuthProvider";
 import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
+import { ClientDeletionRequests } from "@/components/crm/clients/ClientDeletionRequests";
 import {
   Home,
   Mail,
@@ -141,6 +142,8 @@ export default function CrmClientsPage() {
         icon={Users}
         actions={addButton}
       />
+
+      {isAdmin ? <ClientDeletionRequests onApproved={() => void load()} /> : null}
 
       <FilterBar
         resultCount={loading ? undefined : rows.length}

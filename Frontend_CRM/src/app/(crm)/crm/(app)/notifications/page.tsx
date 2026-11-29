@@ -3,7 +3,8 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useResource } from "@/lib/use-resource";
+import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
@@ -82,30 +83,21 @@ const FALLBACK_STYLE = TYPE_STYLE.system;
 
 export default function CrmNotificationsPage() {
   const { error, success } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState<CrmNotification[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await listNotifications(
-        filter === "unread" ? { is_read: false } : {},
-      );
-      setRows(data.results);
-    } catch (e) {
-      error(
-        "Błąd",
-        e instanceof Error ? e.message : "Nie udało się pobrać powiadomień.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, error]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const {
+    data: rows,
+    loading,
+    reload: load,
+    setData: setRows,
+  } = useResource<CrmNotification[]>(
+    () =>
+      listNotifications(filter === "unread" ? { is_read: false } : {}).then(
+        (data) => data.results,
+      ),
+    [filter],
+    { initial: [], errorMessage: "Nie udało się pobrać powiadomień." },
+  );
 
   async function onRead(id: number) {
     try {

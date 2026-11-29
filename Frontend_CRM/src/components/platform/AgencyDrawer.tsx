@@ -2,8 +2,8 @@
 "use client";
 
 import { ExternalLink, KeyRound, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
-import { call, type Agency, type AgencyAdmin } from "@/lib/platform-admin";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { call, type Agency, type AgencyUser } from "@/lib/platform-admin";
 import { tenantCrmLoginUrl, tenantSiteUrl } from "@/lib/saas/platform";
 import { useAdmin } from "./context";
 import { DemoTab } from "./DemoTab";
@@ -76,7 +76,7 @@ export function AgencyDrawer({
                 : []),
               { value: "data", label: "Dane" },
               { value: "domains", label: `Domeny (${agency.domains.length})` },
-              { value: "admins", label: "Administratorzy" },
+              { value: "admins", label: "Użytkownicy" },
               { value: "actions", label: "Akcje" },
             ]}
           />
@@ -319,16 +319,20 @@ function AdminsTab({ agency }: { agency: Agency }) {
   const toast = useToast();
   const confirm = useConfirm();
   const now = useNow();
-  const [admins, setAdmins] = useState<AgencyAdmin[] | null>(null);
+  const [users, setUsers] = useState<AgencyUser[] | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
+  // Usuwany użytkownik z ofertami: wybieramy, kto je przejmie
+  const [removing, setRemoving] = useState<AgencyUser | null>(null);
+  const [heir, setHeir] = useState("");
 
-  useEffect(() => {
-    call<AgencyAdmin[]>("GET", `agencies/${agency.id}/admins`)
-      .then(setAdmins)
+  const load = useCallback(() => {
+    call<AgencyUser[]>("GET", `agencies/${agency.id}/users`)
+      .then(setUsers)
       .catch(fail);
   }, [agency.id, fail]);
+  useEffect(load, [load]);
 
-  async function reset(u: AgencyAdmin) {
+  async function reset(u: AgencyUser) {
     const ok = await confirm({
       title: "Nowe hasło tymczasowe?",
       message: `Użytkownik ${u.username} dostanie nowe hasło tymczasowe i będzie musiał ustawić własne. Obecne hasło przestanie działać.`,
@@ -350,17 +354,70 @@ function AdminsTab({ agency }: { agency: Agency }) {
     }
   }
 
+  async function setRole(u: AgencyUser, role: "admin" | "user") {
+    const ok = await confirm({
+      title: role === "admin" ? "Nadać uprawnienia administratora?" : "Odebrać uprawnienia administratora?",
+      message:
+        role === "admin"
+          ? `${u.name || u.username} dostanie pełny dostęp administratora w CRM tego biura.`
+          : `${u.name || u.username} straci dostęp administratora i zostanie zwykłym agentem.`,
+      confirmLabel: role === "admin" ? "Nadaj" : "Odbierz",
+      danger: role !== "admin",
+    });
+    if (!ok) return;
+    try {
+      await call("PATCH", `agencies/${agency.id}/users/${u.id}`, { role });
+      toast.ok(role === "admin" ? "Nadano administratora." : "Odebrano administratora.");
+      load();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  async function remove(u: AgencyUser, heirId?: string) {
+    try {
+      await call(
+        "DELETE",
+        `agencies/${agency.id}/users/${u.id}`,
+        heirId ? { mode: "all", agent: Number(heirId) } : {},
+      );
+      toast.ok("Konto usunięte.");
+      setRemoving(null);
+      setHeir("");
+      load();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  async function askRemove(u: AgencyUser) {
+    if (u.offers > 0) {
+      setRemoving(u);
+      setHeir("");
+      return;
+    }
+    const ok = await confirm({
+      title: "Usunąć konto?",
+      message: `Konto ${u.name || u.username} zostanie usunięte od razu, bez potwierdzenia e-mailem.`,
+      confirmLabel: "Usuń konto",
+      danger: true,
+    });
+    if (ok) await remove(u);
+  }
+
   return (
     <div className="space-y-4">
-      {admins === null ? (
+      <p className="text-xs text-stone-500">
+        Uprawnienia administratora nadaje i odbiera tylko superadmin, tutaj.
+        Admin biura w CRM nie może zmieniać ról ani usuwać kont.
+      </p>
+      {users === null ? (
         <Skeleton className="h-20 w-full" />
-      ) : admins.length === 0 ? (
-        <p className="text-sm text-stone-500">
-          Brak administratorów w tym biurze.
-        </p>
+      ) : users.length === 0 ? (
+        <p className="text-sm text-stone-500">Brak użytkowników w tym biurze.</p>
       ) : (
         <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 dark:divide-white/5 dark:border-white/10">
-          {admins.map((u) => (
+          {users.map((u) => (
             <li
               key={u.id}
               className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm"
@@ -368,23 +425,70 @@ function AdminsTab({ agency }: { agency: Agency }) {
               <div className="min-w-0">
                 <p className="font-medium">
                   {u.name || u.username}{" "}
-                  <span className="font-normal text-stone-500">
-                    @{u.username}
-                  </span>
+                  <span className="font-normal text-stone-500">@{u.username}</span>{" "}
+                  <Badge tone={u.role === "admin" ? "green" : "stone"}>
+                    {u.is_owner ? "Właściciel" : u.role === "admin" ? "Admin" : "Agent"}
+                  </Badge>
                 </p>
                 <p className="truncate text-xs text-stone-500">
                   {u.email || "brak e-maila"} · ostatnie logowanie:{" "}
                   {u.last_login ? timeAgo(u.last_login, now) : "nigdy"}
+                  {u.offers ? ` · ofert: ${u.offers}` : ""}
                   {!u.has_private_email ? " · brak prywatnego e-maila" : ""}
                 </p>
               </div>
-              <Button size="sm" onClick={() => reset(u)}>
-                <KeyRound className="h-3.5 w-3.5" /> Nowe hasło
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {!u.is_owner ? (
+                  <Button size="sm" onClick={() => setRole(u, u.role === "admin" ? "user" : "admin")}>
+                    {u.role === "admin" ? "Odbierz admina" : "Nadaj admina"}
+                  </Button>
+                ) : null}
+                {u.role === "admin" ? (
+                  <Button size="sm" onClick={() => reset(u)}>
+                    <KeyRound className="h-3.5 w-3.5" /> Nowe hasło
+                  </Button>
+                ) : null}
+                {!u.is_owner ? (
+                  <Button size="sm" onClick={() => askRemove(u)}>
+                    <Trash2 className="h-3.5 w-3.5" /> Usuń
+                  </Button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
       )}
+      {removing ? (
+        <div className="space-y-3 rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm">
+          <p>
+            {removing.name || removing.username} ma {removing.offers} ofert. Wybierz,
+            kto je przejmie. Konto zostanie usunięte od razu.
+          </p>
+          <select
+            value={heir}
+            onChange={(e) => setHeir(e.target.value)}
+            className={inputCls}
+            aria-label="Kto przejmuje oferty"
+          >
+            <option value="">Wybierz agenta…</option>
+            {(users ?? [])
+              .filter((x) => x.id !== removing.id && x.active)
+              .map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name || x.username}
+                </option>
+              ))}
+          </select>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => remove(removing, heir)} disabled={!heir}>
+              Usuń konto i przekaż oferty
+            </Button>
+            <Button size="sm" onClick={() => setRemoving(null)}>
+              Anuluj
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {revealed ? (
         <div className="space-y-2 rounded-xl bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
           <p>

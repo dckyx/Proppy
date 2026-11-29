@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from django.contrib.gis.geos import Point
 from django.utils.text import slugify
 from rest_framework import serializers
@@ -34,7 +36,7 @@ STATUS_TRANSITIONS = {
     "draft": {"active", "archived"},
     "active": {"reserved", "archived", "draft"},
     "reserved": {"active", "sold", "rented", "archived"},
-    "sold": {"archived"},
+    "sold": {"active", "archived"},
     "rented": {"archived", "active"},
     "archived": {"draft"},
 }
@@ -148,9 +150,25 @@ class CrmPropertyDetailSerializer(CrmPropertyListSerializer):
     plot = serializers.SerializerMethodField()
     show_owner_contact = serializers.BooleanField()
     key_number = serializers.CharField()
+    views = serializers.SerializerMethodField()
+
+    def get_views(self, obj):
+        """Wyświetlenia strony oferty (tylko odwiedzający, którzy zgodzili się na analitykę)."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        qs = obj.page_views.all()
+        since = timezone.localdate() - timedelta(days=7)
+        return {
+            "total": qs.count(),
+            "unique": qs.values("visitor").distinct().count(),
+            "last7": qs.filter(day__gte=since).count(),
+        }
 
     class Meta(CrmPropertyListSerializer.Meta):
         fields = CrmPropertyListSerializer.Meta.fields + (
+            "views",
             "description",
             "documents",
             "owner",
@@ -261,16 +279,18 @@ class CrmPropertyDetailSerializer(CrmPropertyListSerializer):
 
 class CrmPropertyWriteSerializer(serializers.Serializer):
     property_type = serializers.ChoiceField(choices=["flat", "house", "plot"])
-    transaction_type = serializers.ChoiceField(choices=["sale", "rent"])
+    transaction_type = serializers.ChoiceField(choices=["sale", "rent", "lease"])
     status = serializers.ChoiceField(
         choices=["draft", "active", "reserved", "sold", "rented", "archived"],
         default="draft",
         required=False,
     )
     title = serializers.CharField(max_length=255)
-    description = serializers.CharField()
-    area = serializers.FloatField(min_value=0.01)
-    price = serializers.FloatField(min_value=0.01)
+    # Szkic może powstać bez opisu, powierzchni i ceny; pełne dane są wymagane
+    # od aktywacji (patrz validate() i `missing_for_activation`).
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    area = serializers.FloatField(min_value=0, required=False, default=0)
+    price = serializers.FloatField(min_value=0, required=False, default=0)
     currency = serializers.ChoiceField(
         choices=["PLN", "EUR", "USD", "GBP", "CHF"],
         default="PLN",
@@ -296,6 +316,45 @@ class CrmPropertyWriteSerializer(serializers.Serializer):
     flat = serializers.DictField(required=False, allow_null=True)
     house = serializers.DictField(required=False, allow_null=True)
     plot = serializers.DictField(required=False, allow_null=True)
+
+    def validate_description(self, value):
+        from apps.tenant.properties.html_sanitizer import sanitize_description
+
+        return sanitize_description(value)
+
+    def validate(self, attrs):
+        # Poza szkicem oferta musi mieć komplet podstawowych danych.
+        if (attrs.get("status") or "draft") != "draft":
+            missing = {}
+            if not _plain_text(attrs.get("description")):
+                missing["description"] = "Podaj opis oferty."
+            if not attrs.get("area"):
+                missing["area"] = "Podaj powierzchnię."
+            if not attrs.get("price"):
+                missing["price"] = "Podaj cenę."
+            if missing:
+                raise serializers.ValidationError(missing)
+        return attrs
+
+
+def _plain_text(html) -> str:
+    """Tekst opisu bez znaczników (edytor zapisuje HTML, np. pusty akapit)."""
+    return re.sub(r"<[^>]*>", " ", html or "").replace("&nbsp;", " ").strip()
+
+
+def missing_for_activation(prop) -> list[str]:
+    """Braki, które blokują wyjście ze szkicu (nazwy pól po polsku)."""
+    missing = []
+    if not _plain_text(prop.description):
+        missing.append("opis")
+    if not prop.area:
+        missing.append("powierzchnia")
+    if not prop.price:
+        missing.append("cena")
+    location = getattr(prop, "location", None)
+    if location is None or not (location.city or "").strip():
+        missing.append("miasto")
+    return missing
 
 
 def apply_m2m(prop: Property, data: dict) -> None:

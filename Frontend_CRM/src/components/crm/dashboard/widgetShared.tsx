@@ -19,10 +19,10 @@ export function WidgetShell({
   onRemove?: () => void;
 }) {
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-agency border border-primary/10 bg-background">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-agency border border-primary/10 bg-background shadow-sm">
       <div className="flex shrink-0 items-start justify-between gap-2 border-b border-primary/10 px-3 py-2.5 sm:px-4">
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold text-primary">
+          <h3 className="truncate text-sm font-semibold text-foreground">
             {title}
           </h3>
           {subtitle ? (

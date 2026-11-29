@@ -18,7 +18,8 @@ export type DashboardWidgetId =
   | "office_activity"
   | "office_contracts"
   | "office_agents"
-  | "office_prices";
+  | "office_prices"
+  | "market_prices";
 
 export type DashboardWidgetSize =
   "1x1" | "1x2" | "2x2" | "2x3" | "2x4" | "4x2" | "4x3" | "4x4";
@@ -175,6 +176,13 @@ export const DASHBOARD_CATALOG: DashboardWidgetMeta[] = [
     size: "2x3",
     group: "Statystyki biura",
     admin: true,
+  },
+  {
+    id: "market_prices",
+    title: "Trend cen za m² (rynek)",
+    description: "Średnie ceny w mieście z raportów NBP, wykres kwartalny",
+    size: "2x3",
+    group: "Klienci i oferty",
   },
 ];
 

@@ -2,28 +2,41 @@
 
 from django.urls import path
 
-from apps.tenant.crm.crm_views import (
-    AgentOptionsView,
+from apps.tenant.crm.calendar_views import (
     AppointmentDetailView,
+    AppointmentIcsView,
     AppointmentListCreateView,
+    AppointmentNotifyClientView,
+    CalendarExportView,
+    CalendarFeedInfoView,
+    ViewingDetailView,
+    ViewingListCreateView,
+)
+from apps.tenant.crm.client_views import (
+    AgentOptionsView,
     ClientDetailView,
     ClientListCreateView,
     ClientRequirementView,
     ClientRunMatchingView,
+    DeletionRequestDecisionView,
+    DeletionRequestListView,
+    MatchDetailView,
+    MatchListView,
+)
+from apps.tenant.crm.contract_views import (
     ContractDetailView,
     ContractFileView,
     ContractListCreateView,
     ContractStatusView,
+)
+from apps.tenant.crm.lead_views import (
     LeadConvertView,
     LeadDetailView,
     LeadListCreateView,
-    MatchDetailView,
-    MatchListView,
-    TaskDetailView,
-    TaskListCreateView,
-    ViewingDetailView,
-    ViewingListCreateView,
+    LeadScheduleView,
 )
+from apps.tenant.crm.task_views import TaskDetailView, TaskListCreateView
+from apps.tenant.crm.market_views import MarketPricesView
 from apps.tenant.crm.dashboard_insights import (
     AgentWorkSlotListView,
     DashboardHotOffersView,
@@ -46,7 +59,6 @@ from apps.tenant.users.crm_views import (
     DashboardLayoutView,
     TeamInviteView,
     TeamUserDetailView,
-    TeamUserOffboardView,
     TeamUserListView,
     TeamUserPhotoView,
 )
@@ -75,12 +87,27 @@ urlpatterns = [
         LeadConvertView.as_view(),
         name="crm-lead-convert",
     ),
+    path(
+        "leads/<int:pk>/schedule/",
+        LeadScheduleView.as_view(),
+        name="crm-lead-schedule",
+    ),
     path("tasks/", TaskListCreateView.as_view(), name="crm-tasks"),
     path("tasks/<int:pk>/", TaskDetailView.as_view(), name="crm-task-detail"),
     path(
         "appointments/",
         AppointmentListCreateView.as_view(),
         name="crm-appointments",
+    ),
+    path(
+        "appointments/<int:pk>/notify-client/",
+        AppointmentNotifyClientView.as_view(),
+        name="crm-appointment-notify-client",
+    ),
+    path(
+        "appointments/<int:pk>/ics/",
+        AppointmentIcsView.as_view(),
+        name="crm-appointment-ics",
     ),
     path(
         "appointments/<int:pk>/",
@@ -155,16 +182,20 @@ urlpatterns = [
     path("users/", TeamUserListView.as_view(), name="crm-users"),
     path("users/invite/", TeamInviteView.as_view(), name="crm-users-invite"),
     path("users/<int:pk>/", TeamUserDetailView.as_view(), name="crm-user-detail"),
+    path("calendar/feed/", CalendarFeedInfoView.as_view(), name="crm-calendar-feed"),
+    path("calendar/export/", CalendarExportView.as_view(), name="crm-calendar-export"),
+    path("deletion-requests/", DeletionRequestListView.as_view(), name="crm-deletion-requests"),
     path(
-        "users/<int:pk>/offboard/",
-        TeamUserOffboardView.as_view(),
-        name="crm-user-offboard",
+        "deletion-requests/<int:pk>/<str:decision>/",
+        DeletionRequestDecisionView.as_view(),
+        name="crm-deletion-decision",
     ),
     path(
         "users/<int:pk>/photo/",
         TeamUserPhotoView.as_view(),
         name="crm-user-photo",
     ),
+    path("market/prices/", MarketPricesView.as_view(), name="crm-market-prices"),
     path(
         "dashboard/layout/",
         DashboardLayoutView.as_view(),

@@ -12,7 +12,7 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.tenant.properties.crm_views import CrmAuthMixin, _is_admin
+from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin, user_is_owner
 from apps.tenant.users.platform_sync import is_platform_superuser
 from apps.tenant.properties.storage import (
     UploadValidationError,
@@ -63,7 +63,7 @@ def _restore_identity(user):
 
 
 def _require_admin(request):
-    if not _is_admin(request.user):
+    if not user_is_admin(request.user):
         return Response(
             {"detail": "Tylko administrator biura."},
             status=status.HTTP_403_FORBIDDEN,
@@ -91,6 +91,7 @@ def _serialize_user(user, *, admin: bool) -> dict:
     if admin:
         data.update(
             {
+                "is_owner": bool(user.is_owner),
                 "username": user.username,
                 "is_active": user.is_active,
                 "date_joined": user.date_joined,
@@ -112,6 +113,55 @@ def _superuser_locked(user) -> Response | None:
     return None
 
 
+ONLY_OWNER_ADMINS = {
+    "detail": "Tylko właściciel biura może nadawać i odbierać uprawnienia administratora."
+}
+
+
+ROLE_PLATFORM_ONLY = {
+    "detail": "Uprawnień (roli administratora) nie zmienia się w CRM. "
+    "Robi to superadmin platformy w panelu platformy."
+}
+DELETE_PLATFORM_ONLY = {
+    "detail": "Kont użytkowników nie usuwa się w CRM. Robi to superadmin platformy w panelu platformy."
+}
+
+
+def _admin_change_denied(request, user, data) -> Response | None:
+    """
+    Reguły właściciela biura:
+      * konta właściciela nie zmienia nikt inny, a on sam nie może przestać być adminem,
+      * uprawnienia innych administratorów (rola, aktywność, przywracanie) zmienia tylko właściciel,
+      * administratora ustanawia tylko właściciel.
+    """
+    actor_owner = user_is_owner(request.user)
+    own = user.pk == request.user.pk
+    if "role" in data and (data["role"] or "").strip() != user.role:
+        return Response(ROLE_PLATFORM_ONLY, status=status.HTTP_403_FORBIDDEN)
+    if user.is_owner and not own:
+        return Response(
+            {"detail": "Konto właściciela biura może zmieniać tylko on sam."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    if user.is_owner and own:
+        if "role" in data and (data["role"] or "").strip() != "admin":
+            return Response(
+                {"detail": "Właściciel biura musi pozostać administratorem."}, status=400
+            )
+        if "is_active" in data and not bool(data["is_active"]):
+            return Response(
+                {"detail": "Konta właściciela biura nie można dezaktywować."}, status=400
+            )
+    if actor_owner:
+        return None
+    touches_access = any(k in data for k in ("role", "is_active", "deleted_at"))
+    if user.role == "admin" and not own and touches_access:
+        return Response(ONLY_OWNER_ADMINS, status=status.HTTP_403_FORBIDDEN)
+    if "role" in data and (data["role"] or "").strip() == "admin" and user.role != "admin":
+        return Response(ONLY_OWNER_ADMINS, status=status.HTTP_403_FORBIDDEN)
+    return None
+
+
 class TeamInviteSerializer(serializers.Serializer):
     email = serializers.EmailField()
     # Prywatny adres: tam trafiają dane logowania i przypomnienia hasła
@@ -128,7 +178,7 @@ class TeamUserListView(CrmAuthMixin, APIView):
     """
 
     def get(self, request):
-        admin = _is_admin(request.user)
+        admin = user_is_admin(request.user)
         include_deleted = request.query_params.get("include_deleted") in {
             "1",
             "true",
@@ -180,6 +230,8 @@ class TeamInviteView(CrmAuthMixin, APIView):
         ser = TeamInviteSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
+        if data.get("role") == "admin":
+            return Response(ROLE_PLATFORM_ONLY, status=status.HTTP_403_FORBIDDEN)
         email = data["email"].strip().lower()
         if User.objects.filter(email__iexact=email).exists():
             suggested = _suggest_free_email(email)
@@ -228,7 +280,7 @@ class TeamInviteView(CrmAuthMixin, APIView):
 
 class TeamUserDetailView(CrmAuthMixin, APIView):
     def patch(self, request, pk):
-        admin = _is_admin(request.user)
+        admin = user_is_admin(request.user)
         user = User.objects.filter(pk=pk).first()
         if not user:
             return Response({"detail": "Nie znaleziono użytkownika."}, status=404)
@@ -249,11 +301,20 @@ class TeamUserDetailView(CrmAuthMixin, APIView):
                 return Response({"detail": "Nie znaleziono użytkownika."}, status=404)
 
         data = request.data if isinstance(request.data, dict) else {}
+        if admin:
+            denied = _admin_change_denied(request, user, data)
+            if denied:
+                return denied
 
         for field in ("first_name", "last_name", "phone"):
             if field in data:
                 setattr(user, field, (data[field] or "").strip())
         # Stanowisko ustawia wyłącznie administrator (także sobie).
+        # Własne powiadomienia e-mail: właściciel konta lub administrator
+        if admin or user.pk == request.user.pk:
+            for flag in ("email_notify_appointments", "email_notify_leads"):
+                if flag in data:
+                    setattr(user, flag, bool(data[flag]))
         if admin and "position" in data:
             user.position = str(data["position"] or "").strip()[:120]
 
@@ -328,36 +389,8 @@ class TeamUserDetailView(CrmAuthMixin, APIView):
         return Response(_serialize_user(user, admin=admin))
 
     def delete(self, request, pk):
-        """Miękkie usunięcie (deleted_at) + deaktywacja — tylko admin."""
-        denied = _require_admin(request)
-        if denied:
-            return denied
-        user = User.objects.filter(pk=pk, deleted_at__isnull=True).first()
-        if not user:
-            return Response({"detail": "Nie znaleziono użytkownika."}, status=404)
-        locked = _superuser_locked(user)
-        if locked:
-            return locked
-        blocked = _deletion_blocked(request, user)
-        if blocked:
-            return blocked
-        offers = _agent_offers(user).count()
-        if offers:
-            return Response(
-                {
-                    "detail": (
-                        f"Ten użytkownik ma {offers} ofert. Przypisz je innym "
-                        "agentom przed usunięciem konta."
-                    ),
-                    "offers_count": offers,
-                },
-                status=status.HTTP_409_CONFLICT,
-            )
-        user.deleted_at = timezone.now()
-        user.is_active = False
-        _release_identity(user)
-        user.save(update_fields=["deleted_at", "is_active", "email", "username"])
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        """Konta usuwa superadmin platformy (panel platformy), nie admin biura."""
+        return Response(DELETE_PLATFORM_ONLY, status=status.HTTP_403_FORBIDDEN)
 
 
 def _agent_offers(user):
@@ -371,10 +404,12 @@ def _person_name(user) -> str:
     return f"{user.first_name} {user.last_name}".strip() or user.email
 
 
-def _deletion_blocked(request, user):
-    """Odpowiedź z błędem, jeśli konta nie wolno usunąć (własne, ostatni admin)."""
-    if user.pk == request.user.pk:
-        return Response({"detail": "Nie możesz usunąć własnego konta."}, status=400)
+def deletion_blocked(user):
+    """Odpowiedź z błędem, jeśli konta nie wolno usunąć (właściciel, ostatni admin)."""
+    if user.is_owner:
+        return Response(
+            {"detail": "Konta właściciela biura nie można usunąć."}, status=403
+        )
     if user.role == "admin":
         other_admins = (
             User.objects.filter(role="admin", is_active=True, deleted_at__isnull=True)
@@ -389,128 +424,114 @@ def _deletion_blocked(request, user):
     return None
 
 
-class TeamUserOffboardView(CrmAuthMixin, APIView):
+def resolve_offer_assignments(user, data) -> tuple[dict[int, int] | None, Response | None]:
     """
-    Usunięcie konta wraz z przepisaniem ofert (jedna transakcja, tylko admin).
-
-    Ciało żądania:
+    Komu przypisać oferty usuwanego użytkownika. Ciało żądania:
       {"mode": "all", "agent": <id>}  - wszystkie oferty do jednego agenta,
       {"mode": "individual", "assignments": {"<id oferty>": <id agenta>, ...}}
-                                      - każda oferta do wskazanego agenta.
-    Każda oferta użytkownika musi dostać nowego agenta, inaczej błąd 400.
+    Każda oferta musi dostać nowego agenta, inaczej błąd 400.
     """
-
-    def post(self, request, pk):
-        denied = _require_admin(request)
-        if denied:
-            return denied
-        user = User.objects.filter(pk=pk, deleted_at__isnull=True).first()
-        if not user:
-            return Response({"detail": "Nie znaleziono użytkownika."}, status=404)
-        locked = _superuser_locked(user)
-        if locked:
-            return locked
-        blocked = _deletion_blocked(request, user)
-        if blocked:
-            return blocked
-
-        data = request.data if isinstance(request.data, dict) else {}
-        mode = data.get("mode")
-        offers = list(_agent_offers(user))
-
-        # Dozwoleni następcy: aktywni, nieusunięci, inni niż usuwany.
-        candidates = {
-            u.pk: u
-            for u in User.objects.filter(
-                is_active=True, deleted_at__isnull=True
-            ).exclude(pk=user.pk)
-        }
-
-        def agent_or_none(value):
-            try:
-                return candidates.get(int(value))
-            except (TypeError, ValueError):
-                return None
-
-        target_for: dict[int, object] = {}
-        if offers:
-            if mode == "all":
-                agent = agent_or_none(data.get("agent"))
-                if agent is None:
-                    return Response(
-                        {"detail": "Wybierz agenta, który przejmie oferty."},
-                        status=400,
-                    )
-                target_for = {o.pk: agent for o in offers}
-            elif mode == "individual":
-                raw = data.get("assignments")
-                raw = raw if isinstance(raw, dict) else {}
-                missing = []
-                for offer in offers:
-                    agent = agent_or_none(raw.get(str(offer.pk)))
-                    if agent is None:
-                        missing.append(offer.pk)
-                    else:
-                        target_for[offer.pk] = agent
-                if missing:
-                    return Response(
-                        {
-                            "detail": "Przypisz każdą ofertę do agenta.",
-                            "unassigned": missing,
-                        },
-                        status=400,
-                    )
-            else:
-                return Response(
-                    {"detail": "Nieprawidłowy sposób przypisania ofert."},
-                    status=400,
-                )
-
-        from apps.tenant.operations.notify import notify_user, write_audit
-
-        counts: dict[int, int] = {}
-        with transaction.atomic():
-            for offer in offers:
-                new_agent = target_for[offer.pk]
-                write_audit(
-                    user=request.user,
-                    event_type="reassign",
-                    entity_type="Property",
-                    entity_id=offer.pk,
-                    old_value={"agent_id": user.pk},
-                    new_value={"agent_id": new_agent.pk},
-                )
-                offer.agent = new_agent
-                offer.save(update_fields=["agent"])
-                counts[new_agent.pk] = counts.get(new_agent.pk, 0) + 1
-
-            user.deleted_at = timezone.now()
-            user.is_active = False
-            _release_identity(user)
-            user.save(update_fields=["deleted_at", "is_active", "email", "username"])
-
-        for agent_id, count in counts.items():
-            notify_user(
-                candidates[agent_id],
-                title="Przejęte oferty",
-                message=(
-                    f"Przejmujesz {count} ofert po {_person_name(user)}."
-                ),
-                type="system",
-                link_url="/crm/properties",
-            )
-
-        return Response(
-            {"deleted": user.pk, "reassigned": len(offers)},
-            status=status.HTTP_200_OK,
+    data = data if isinstance(data, dict) else {}
+    offers = list(_agent_offers(user))
+    if not offers:
+        return {}, None
+    candidates = {
+        u.pk
+        for u in User.objects.filter(is_active=True, deleted_at__isnull=True).exclude(
+            pk=user.pk
         )
+    }
+
+    def valid(value):
+        try:
+            return int(value) if int(value) in candidates else None
+        except (TypeError, ValueError):
+            return None
+
+    mode = data.get("mode")
+    if mode == "all":
+        agent = valid(data.get("agent"))
+        if agent is None:
+            return None, Response(
+                {"detail": "Wybierz agenta, który przejmie oferty."}, status=400
+            )
+        return {o.pk: agent for o in offers}, None
+    if mode == "individual":
+        raw = data.get("assignments")
+        raw = raw if isinstance(raw, dict) else {}
+        result, missing = {}, []
+        for offer in offers:
+            agent = valid(raw.get(str(offer.pk)))
+            if agent is None:
+                missing.append(offer.pk)
+            else:
+                result[offer.pk] = agent
+        if missing:
+            return None, Response(
+                {"detail": "Przypisz każdą ofertę do agenta.", "unassigned": missing},
+                status=400,
+            )
+        return result, None
+    return None, Response({"detail": "Nieprawidłowy sposób przypisania ofert."}, status=400)
+
+
+def _execute_user_deletion(actor, user, assignments: dict[int, int]) -> int:
+    """Przepisuje oferty i usuwa konto (jedna transakcja). Zwraca liczbę przepisanych ofert."""
+    from apps.tenant.operations.notify import notify_user, write_audit
+
+    offers = list(_agent_offers(user))
+    candidates = {
+        u.pk: u
+        for u in User.objects.filter(is_active=True, deleted_at__isnull=True).exclude(
+            pk=user.pk
+        )
+    }
+    counts: dict[int, int] = {}
+    with transaction.atomic():
+        for offer in offers:
+            new_agent = candidates.get(assignments.get(offer.pk))
+            if new_agent is None:
+                raise ValueError("offers_changed")
+            write_audit(
+                user=actor,
+                event_type="reassign",
+                entity_type="Property",
+                entity_id=offer.pk,
+                old_value={"agent_id": user.pk},
+                new_value={"agent_id": new_agent.pk},
+            )
+            offer.agent = new_agent
+            offer.save(update_fields=["agent"])
+            counts[new_agent.pk] = counts.get(new_agent.pk, 0) + 1
+
+        write_audit(
+            user=actor,
+            event_type="delete",
+            entity_type="User",
+            entity_id=user.pk,
+            old_value={"email": user.email, "role": user.role},
+        )
+        user.deleted_at = timezone.now()
+        user.is_active = False
+        _release_identity(user)
+        user.save(update_fields=["deleted_at", "is_active", "email", "username"])
+
+    for agent_id, count in counts.items():
+        notify_user(
+            candidates[agent_id],
+            title="Przejęte oferty",
+            message=f"Przejmujesz {count} ofert po {_person_name(user)}.",
+            type="system",
+            link_url="/crm/properties",
+        )
+    return len(offers)
 
 
 class TeamUserPhotoView(CrmAuthMixin, APIView):
     """POST multipart: upload avatara na S3 (admin: dowolny user; agent: tylko siebie)."""
 
     def post(self, request, pk):
-        admin = _is_admin(request.user)
+        admin = user_is_admin(request.user)
         user = User.objects.filter(pk=pk, deleted_at__isnull=True).first()
         if not user:
             return Response({"detail": "Nie znaleziono użytkownika."}, status=404)
@@ -546,7 +567,7 @@ class TeamUserPhotoView(CrmAuthMixin, APIView):
         return Response(_serialize_user(user, admin=admin))
 
     def delete(self, request, pk):
-        admin = _is_admin(request.user)
+        admin = user_is_admin(request.user)
         user = User.objects.filter(pk=pk, deleted_at__isnull=True).first()
         if not user:
             return Response({"detail": "Nie znaleziono użytkownika."}, status=404)
@@ -587,6 +608,7 @@ DASHBOARD_WIDGET_IDS = frozenset(
         "quick_actions",
         "properties_status",
         "week_appointments",
+        "market_prices",
         *OFFICE_STAT_WIDGETS,
     }
 )
@@ -610,6 +632,7 @@ DEFAULT_WIDGET_SIZES = {
     "office_contracts": "2x3",
     "office_agents": "2x3",
     "office_prices": "2x3",
+    "market_prices": "2x3",
 }
 
 DEFAULT_DASHBOARD_LAYOUT = [
@@ -666,13 +689,13 @@ class DashboardLayoutView(CrmAuthMixin, APIView):
 
     def get(self, request):
         layout = _normalize_dashboard_layout(
-            getattr(request.user, "dashboard_layout", None), admin=_is_admin(request.user)
+            getattr(request.user, "dashboard_layout", None), admin=user_is_admin(request.user)
         )
         return Response(
             {
                 "widgets": layout,
                 "available": sorted(
-                    w for w in DASHBOARD_WIDGET_IDS if _is_admin(request.user) or w not in OFFICE_STAT_WIDGETS
+                    w for w in DASHBOARD_WIDGET_IDS if user_is_admin(request.user) or w not in OFFICE_STAT_WIDGETS
                 ),
                 "sizes": sorted(DASHBOARD_WIDGET_SIZES),
             }
@@ -686,14 +709,14 @@ class DashboardLayoutView(CrmAuthMixin, APIView):
                 {"detail": "Oczekiwano listy widgets."},
                 status=400,
             )
-        cleaned = _normalize_dashboard_layout(raw, admin=_is_admin(request.user))
+        cleaned = _normalize_dashboard_layout(raw, admin=user_is_admin(request.user))
         request.user.dashboard_layout = cleaned
         request.user.save(update_fields=["dashboard_layout"])
         return Response(
             {
                 "widgets": cleaned,
                 "available": sorted(
-                    w for w in DASHBOARD_WIDGET_IDS if _is_admin(request.user) or w not in OFFICE_STAT_WIDGETS
+                    w for w in DASHBOARD_WIDGET_IDS if user_is_admin(request.user) or w not in OFFICE_STAT_WIDGETS
                 ),
                 "sizes": sorted(DASHBOARD_WIDGET_SIZES),
             }

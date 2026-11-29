@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { ProppyLogo } from "@/components/brand/ProppyLogo";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
-import { useLocale } from "@/lib/i18n";
+import { copy, useLocale } from "@/lib/i18n";
 
 export function SaasFooter() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const legal = copy(locale, {
+    pl: { label: "Informacje prawne", cookies: "Polityka cookies", privacy: "Polityka prywatności" },
+    en: { label: "Legal", cookies: "Cookie policy", privacy: "Privacy policy" },
+  });
 
   const footerLinks = [
     { href: "/", label: t("saas.nav.product") },
@@ -36,6 +40,17 @@ export function SaasFooter() {
         </div>
         <div className="flex justify-end border-t border-stone-200/80 pt-5 dark:border-stone-800">
           <LanguageSwitcher variant="light" />
+        </div>
+        <div className="flex flex-col items-center justify-between gap-3 text-xs text-stone-500 sm:flex-row">
+          <p>© 2026 Proppy CRM</p>
+          <nav aria-label={legal.label} className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link href="/polityka-cookies" className="transition hover:text-[#1e3a5f] dark:hover:text-[#9ec5e8]">
+              {legal.cookies}
+            </Link>
+            <Link href="/polityka-prywatnosci" className="transition hover:text-[#1e3a5f] dark:hover:text-[#9ec5e8]">
+              {legal.privacy}
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>

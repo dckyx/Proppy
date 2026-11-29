@@ -1,6 +1,7 @@
 export { Avatar } from "./Avatar";
 export { Badge, type BadgeTone } from "./Badge";
 export { buttonClass } from "./buttons";
+export { ConfirmProvider, useConfirm, type ConfirmOptions } from "./Confirm";
 export { DataTable, type DataTableColumn } from "./DataTable";
 export { EmptyState } from "./EmptyState";
 export {

@@ -10,6 +10,6 @@ import { requestHostFromHeaders } from "@/lib/auth/session";
 export async function POST() {
   const h = await headers();
   const host = requestHostFromHeaders(h);
-  revalidatePublicListings(host);
+  await revalidatePublicListings(host);
   return NextResponse.json({ ok: true });
 }

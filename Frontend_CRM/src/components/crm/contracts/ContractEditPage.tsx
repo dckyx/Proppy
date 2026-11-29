@@ -25,6 +25,7 @@ import {
   SectionCard,
   buttonClass,
   useToast,
+  useConfirm,
 } from "@/components/crm/ui";
 import { listAgents, type CrmAgentOption } from "@/lib/crm/clients";
 import {
@@ -65,6 +66,7 @@ export function ContractEditPage({ contractId }: ContractEditProps) {
   const router = useRouter();
   const { isAdmin } = useAuth();
   const { success, error } = useToast();
+  const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [contract, setContract] = useState<CrmContract | null>(null);
@@ -125,7 +127,8 @@ export function ContractEditPage({ contractId }: ContractEditProps) {
   }
 
   async function handleDelete() {
-    if (!contract || !window.confirm("Usunąć tę umowę?")) return;
+    if (!contract) return;
+    if (!(await confirm({ title: "Usunąć tę umowę?", confirmLabel: "Usuń", danger: true }))) return;
     try {
       await deleteContract(contractId);
       success("Usunięto", "Umowa usunięta.");

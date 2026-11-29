@@ -7,6 +7,8 @@ dzięki czemu ten moduł zajmuje się wyłącznie wyglądem dokumentu.
 
 from __future__ import annotations
 
+import logging
+
 from io import BytesIO
 from pathlib import Path
 
@@ -17,11 +19,17 @@ from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.graphics.charts.barcharts import VerticalBarChart
+from reportlab.graphics.charts.lineplots import ScatterPlot
+from reportlab.graphics.charts.textlabels import Label
+from reportlab.graphics.shapes import Drawing, Line, String
+from reportlab.graphics.widgets.markers import makeMarker
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     CondPageBreak,
+    KeepTogether,
     Image as PdfImage,
     Paragraph,
     SimpleDocTemplate,
@@ -29,6 +37,9 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+
+logger = logging.getLogger(__name__)
+
 
 PRIMARY = colors.HexColor("#0c1f1a")
 ACCENT = colors.HexColor("#c4a574")
@@ -111,6 +122,7 @@ def _logo_flowable(data: bytes | None, max_w: float, max_h: float):
         png.seek(0)
         return PdfImage(png, width=img.width * scale, height=img.height * scale)
     except Exception:  # noqa: BLE001 - uszkodzone logo nie może zepsuć raportu
+        logger.warning("Raport PDF: nie udało się wczytać logo", exc_info=True)
         return None
 
 
@@ -244,6 +256,145 @@ def _comparables_table(report: dict, st: dict, width: float) -> Table | None:
     return table
 
 
+def _history_chart(report: dict, width: float) -> Drawing | None:
+    """Słupki: mediana zł/m² w kolejnych latach (półroczach) z liczbą transakcji."""
+    history = (report.get("market") or {}).get("history") or []
+    if len(history) < 2:
+        return None
+    regular, bold = _fonts()
+    height = 62 * mm
+    d = Drawing(width, height)
+    chart = VerticalBarChart()
+    chart.x, chart.y = 38, 28
+    chart.width, chart.height = width - 52, height - 50
+    values = [r["median"] for r in history]
+    chart.data = [values]
+    top = max(values)
+    low = min(values)
+    chart.valueAxis.valueMin = max(0, int(low * 0.6 / 1000) * 1000)
+    chart.valueAxis.valueMax = (int(top * 1.12 / 1000) + 1) * 1000
+    chart.valueAxis.valueStep = max(1000, (chart.valueAxis.valueMax - chart.valueAxis.valueMin) / 5)
+    chart.valueAxis.labels.fontName = regular
+    chart.valueAxis.labels.fontSize = 7
+    chart.valueAxis.labels.textAnchor = "end"
+    chart.valueAxis.labelTextFormat = lambda v: _number(v)
+    chart.valueAxis.strokeColor = LINE
+    chart.valueAxis.gridStrokeColor = LINE
+    chart.valueAxis.visibleGrid = True
+    chart.categoryAxis.categoryNames = [r["period"] for r in history]
+    chart.categoryAxis.labels.fontName = regular
+    chart.categoryAxis.labels.fontSize = 7
+    chart.categoryAxis.strokeColor = MUTED
+    chart.bars[0].fillColor = PRIMARY
+    chart.bars[0].strokeColor = None
+    chart.barWidth = 8
+    chart.groupSpacing = 6
+    chart.barLabelFormat = lambda v: _number(v)
+    chart.barLabels.fontName = regular
+    chart.barLabels.fontSize = 6.5
+    chart.barLabels.nudge = 6
+    chart.barLabels.fillColor = INK
+    d.add(chart)
+
+    # Liczba transakcji pod etykietą okresu.
+    step = chart.width / len(history)
+    for i, r in enumerate(history):
+        d.add(String(chart.x + step * (i + 0.5), 4, f"n={r['count']}", fontName=regular,
+                     fontSize=6, fillColor=MUTED, textAnchor="middle"))
+    offer_m2 = report["property"].get("price_m2")
+    lo, hi = chart.valueAxis.valueMin, chart.valueAxis.valueMax
+    if offer_m2 and lo < offer_m2 < hi:
+        y = chart.y + (offer_m2 - lo) / (hi - lo) * chart.height
+        d.add(Line(chart.x, y, chart.x + chart.width, y, strokeColor=ACCENT, strokeWidth=1.4,
+                   strokeDashArray=[4, 3]))
+        d.add(String(chart.x + 4, y + 3, "cena oferty", fontName=bold, fontSize=6.5,
+                     fillColor=colors.HexColor("#8a6d3b"), textAnchor="start"))
+    return d
+
+
+def _scatter_chart(report: dict, width: float) -> Drawing | None:
+    """Wykres punktowy: każda transakcja (data, zł/m²) i linia trendu."""
+    points = (report.get("market") or {}).get("scatter") or []
+    if len(points) < 6:
+        return None
+    regular, bold = _fonts()
+    height = 62 * mm
+    d = Drawing(width, height)
+    plot = ScatterPlot()
+    plot.x, plot.y = 38, 20
+    plot.width, plot.height = width - 52, height - 32
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    plot.data = [[(x, y) for x, y in points]]
+    plot.lineLabelFormat = None  # bez podpisów przy punktach
+    plot.xLabel = plot.yLabel = ""
+    plot.strokeColor = None
+    plot.lines[0].strokeColor = None
+    plot.lines[0].symbol = makeMarker("FilledCircle", size=3.2, fillColor=PRIMARY,
+                                      strokeColor=colors.white)
+    x_min, x_max = min(xs), max(xs)
+    plot.xValueAxis.valueMin = int(x_min)
+    plot.xValueAxis.valueMax = int(x_max) + 1
+    plot.xValueAxis.valueStep = 1
+    plot.xValueAxis.labelTextFormat = lambda v: f"{int(v)}"
+    plot.yValueAxis.valueMin = max(0, int(min(ys) * 0.85 / 1000) * 1000)
+    plot.yValueAxis.valueMax = (int(max(ys) * 1.08 / 1000) + 1) * 1000
+    plot.yValueAxis.valueStep = max(1000, (plot.yValueAxis.valueMax - plot.yValueAxis.valueMin) / 5)
+    plot.yValueAxis.labelTextFormat = lambda v: _number(v)
+    for axis in (plot.xValueAxis, plot.yValueAxis):
+        axis.labels.fontName = regular
+        axis.labels.fontSize = 7
+        axis.strokeColor = MUTED
+    plot.yValueAxis.visibleGrid = True
+    plot.yValueAxis.gridStrokeColor = LINE
+    d.add(plot)
+
+    # Linia trendu: regresja liniowa po wszystkich transakcjach.
+    n = len(points)
+    mx, my = sum(xs) / n, sum(ys) / n
+    var = sum((x - mx) ** 2 for x in xs)
+    if var > 0:
+        slope = sum((x - mx) * (y - my) for x, y in points) / var
+        def sx(x): return plot.x + (x - plot.xValueAxis.valueMin) / (plot.xValueAxis.valueMax - plot.xValueAxis.valueMin) * plot.width
+        def sy(y): return plot.y + (y - plot.yValueAxis.valueMin) / (plot.yValueAxis.valueMax - plot.yValueAxis.valueMin) * plot.height
+        y1, y2 = my + slope * (x_min - mx), my + slope * (x_max - mx)
+        lo, hi = plot.yValueAxis.valueMin, plot.yValueAxis.valueMax
+        if lo <= y1 <= hi and lo <= y2 <= hi:
+            d.add(Line(sx(x_min), sy(y1), sx(x_max), sy(y2), strokeColor=ACCENT, strokeWidth=1.8))
+    return d
+
+
+def _charts_section(report: dict, st: dict, width: float) -> list:
+    """Sekcja „Trendy cen”: wykres lat + wykres punktowy; pusta, gdy za mało danych."""
+    market = report.get("market") or {}
+    history = _history_chart(report, width)
+    scatter = _scatter_chart(report, width)
+    if not history and not scatter:
+        return []
+    out: list = [CondPageBreak(75 * mm), Paragraph("Trendy cen w okolicy", st["h2"])]
+    trend = market.get("trend_pct_year")
+    if trend is not None:
+        direction = "wzrosły" if trend > 0 else "spadły"
+        out.append(Paragraph(
+            f"W analizowanym okresie ceny za m² {direction} średnio o "
+            f"<b>{abs(trend):.1f}%</b> rocznie. Starsze transakcje przeliczono do "
+            "dzisiejszego poziomu cen.", st["base"]))
+        out.append(Spacer(1, 4))
+    if history:
+        out.append(KeepTogether([
+            Paragraph("Mediana ceny za m² w kolejnych okresach (zł/m²)", st["label"]), history]))
+    if scatter:
+        out += [Spacer(1, 4), KeepTogether([Paragraph(
+            "Pojedyncze transakcje w czasie (zł/m², oś pozioma: rok) i linia trendu", st["label"]),
+            scatter])]
+    effect = market.get("area_effect_pct")
+    if effect:
+        out.append(Paragraph(
+            f"Mniejszy metraż to wyższa cena za m²: przy dwa razy mniejszym lokalu cena za m² "
+            f"jest zwykle wyższa o ok. {effect}%. Uwzględniono to w wycenie.", st["small"]))
+    return out
+
+
 # W PDF pokazujemy 8 najbardziej podobnych transakcji (panel w CRM — 10), żeby raport
 # zwykle mieścił się na jednej stronie.
 PDF_COMPARABLES_LIMIT = 8
@@ -328,6 +479,8 @@ def build_valuation_pdf(report: dict) -> bytes:
     if notes:
         story.append(Paragraph("Uwagi", st["h2"]))
         story += [Paragraph(f"• {note}", st["small"]) for note in notes]
+
+    story += _charts_section(report, st, width)
 
     comparables = _comparables_table(report, st, width)
     if comparables:

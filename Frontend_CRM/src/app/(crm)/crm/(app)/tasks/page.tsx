@@ -3,7 +3,8 @@
  */
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useResource } from "@/lib/use-resource";
+import { useMemo, useState } from "react";
 import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
 import {
   Check,
@@ -25,9 +26,11 @@ import {
   FilterBar,
   FormField,
   inputClass,
+  SearchField,
   SectionCard,
   SegmentedControl,
   useToast,
+  useConfirm,
 } from "@/components/crm/ui";
 import {
   createTask,
@@ -54,11 +57,13 @@ const COMPLETION_OPTIONS = [
 
 export default function CrmTasksPage() {
   const { success, error } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState<CrmTask[]>([]);
+  const confirm = useConfirm();
   const [view, setView] = useState<ViewMode>("list");
   const [filterCompleted, setFilterCompleted] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [q, setQ] = useState("");
+  const [filterClient, setFilterClient] = useState<number | null>(null);
+  const [filterProperty, setFilterProperty] = useState<number | null>(null);
 
   const [showCreate, setShowCreate] = useState(false);
   const [title, setTitle] = useState("");
@@ -67,27 +72,26 @@ export default function CrmTasksPage() {
   const [propertyId, setPropertyId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await listTasks({
+  const {
+    data: rows,
+    loading,
+    setData: setRows,
+  } = useResource<CrmTask[]>(
+    () =>
+      listTasks({
         completed: filterCompleted === "" ? undefined : filterCompleted,
-      });
-      setRows(data.results);
-    } catch (e) {
-      error(
-        "Błąd zadań",
-        e instanceof Error ? e.message : "Nie udało się wczytać zadań.",
-      );
-      setRows([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [filterCompleted, error]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+        q: q.trim() || undefined,
+        client: filterClient ?? undefined,
+        property: filterProperty ?? undefined,
+      }).then((r) => r.results),
+    [filterCompleted, q, filterClient, filterProperty],
+    {
+      initial: [],
+      resetOnError: true,
+      errorMessage: "Nie udało się wczytać zadań.",
+      debounceMs: 180,
+    },
+  );
 
   const groups = useMemo(() => groupTasks(rows), [rows]);
   const openTasks = useMemo(() => rows.filter((t) => !t.is_completed), [rows]);
@@ -111,7 +115,7 @@ export default function CrmTasksPage() {
   }
 
   async function onDelete(id: number) {
-    if (!window.confirm("Usunąć to zadanie?")) return;
+    if (!(await confirm({ title: "Usunąć to zadanie?", confirmLabel: "Usuń", danger: true }))) return;
     setBusyId(id);
     try {
       await deleteTask(id);
@@ -259,9 +263,38 @@ export default function CrmTasksPage() {
 
       <FilterBar
         resultCount={loading ? undefined : rows.length}
-        hasActiveFilters={filterCompleted !== ""}
-        onReset={() => setFilterCompleted("")}
+        hasActiveFilters={
+          filterCompleted !== "" ||
+          Boolean(q) ||
+          filterClient != null ||
+          filterProperty != null
+        }
+        onReset={() => {
+          setFilterCompleted("");
+          setQ("");
+          setFilterClient(null);
+          setFilterProperty(null);
+        }}
       >
+        <SearchField
+          value={q}
+          onChange={setQ}
+          placeholder="Tytuł, klient, oferta…"
+        />
+        <div className="w-full sm:w-56">
+          <ClientPicker
+            label="Klient"
+            value={filterClient}
+            onChange={(id) => setFilterClient(id)}
+          />
+        </div>
+        <div className="w-full sm:w-64">
+          <PropertyPicker
+            label="Oferta"
+            value={filterProperty}
+            onChange={(id) => setFilterProperty(id)}
+          />
+        </div>
         <SegmentedControl
           ariaLabel="Filtr ukończenia"
           value={filterCompleted}

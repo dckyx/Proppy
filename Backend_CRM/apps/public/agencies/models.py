@@ -100,3 +100,34 @@ class ContactRequest(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class MarketPrice(models.Model):
+    """Średnia cena za m² w mieście w danym kwartale (np. z raportów NBP).
+
+    Dane wspólne dla wszystkich biur, wprowadza je administrator platformy.
+    """
+
+    SEGMENTS = [("primary", "Rynek pierwotny"), ("secondary", "Rynek wtórny")]
+    PRICE_TYPES = [("offer", "Ceny ofertowe"), ("transaction", "Ceny transakcyjne")]
+
+    city = models.CharField(max_length=100)
+    segment = models.CharField(max_length=12, choices=SEGMENTS)
+    price_type = models.CharField(max_length=12, choices=PRICE_TYPES)
+    year = models.PositiveSmallIntegerField()
+    quarter = models.PositiveSmallIntegerField()  # 1-4
+    avg_price_m2 = models.DecimalField(max_digits=10, decimal_places=2)
+    source = models.CharField(max_length=100, default="NBP")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["city", "year", "quarter"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["city", "segment", "price_type", "year", "quarter"],
+                name="uniq_market_price_point",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.city} {self.year}/Q{self.quarter} {self.segment} {self.price_type}: {self.avg_price_m2}"

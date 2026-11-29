@@ -32,7 +32,8 @@ export function agencyMeta(opts: {
     opts.description ||
     seo.description ||
     `${agency.name}: oferty nieruchomości.`;
-  const url = pageUrl(host, path);
+  // Z własną domeną canonical i og:url zawsze wskazują ją, nie adres platformy.
+  const url = pageUrl(agency.canonical_host || host, path);
   const image = seo.og_image_url || undefined;
 
   return {

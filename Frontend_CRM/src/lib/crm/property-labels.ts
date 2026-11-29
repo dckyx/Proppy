@@ -10,8 +10,8 @@ const TYPE = {
 } as const satisfies Record<Locale, Record<PropertyType, string>>;
 
 const TRANSACTION = {
-  pl: { sale: "Sprzedaż", rent: "Wynajem" },
-  en: { sale: "Sale", rent: "Rent" },
+  pl: { sale: "Sprzedaż", rent: "Wynajem", lease: "Dzierżawa" },
+  en: { sale: "Sale", rent: "Rent", lease: "Lease" },
 } as const satisfies Record<Locale, Record<TransactionType, string>>;
 
 const STATUS = {

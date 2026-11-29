@@ -3,52 +3,67 @@
  */
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useResource } from "@/lib/use-resource";
 import { CrmPageHeader } from "@/components/crm/CrmPageHeader";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   Eye,
-  Loader2,
   Plus,
-  Trash2,
   UserPlus,
+  Check,
+  ClipboardList,
+  Download,
+  Users,
 } from "@/components/crm/icons";
-import { ClientPicker } from "@/components/crm/clients/ClientSearchInput";
-import { PropertyPicker } from "@/components/crm/properties/PropertyPicker";
 import {
   Badge,
   EmptyState,
-  FormField,
   LoadingState,
-  Modal,
   buttonClass,
-  inputClass,
   useToast,
+  SegmentedControl,
+  useConfirm,
 } from "@/components/crm/ui";
+import {
+  startOfDay,
+  endOfDay,
+  startOfWeek,
+  addDays,
+  sameDay,
+  minToPx,
+  minutesOf,
+  layoutLanes,
+  EVENT_STYLE,
+  HOURS,
+  HOUR_PX,
+  SNAP_MIN,
+  GRID_START_MIN,
+  GRID_END_MIN,
+} from "@/components/crm/calendar/calendar-utils";
+import { AppointmentPopover, TaskPopover } from "@/components/crm/calendar/EventPopovers";
+import { AddToCalendarDialog } from "@/components/crm/AddToCalendarDialog";
+import { useCurrentUser } from "@/components/crm/auth/AuthProvider";
+import { CalendarExportDialog } from "@/components/crm/calendar/CalendarExportDialog";
+import { listAgents, type CrmAgentOption } from "@/lib/crm/clients";
+import { AppointmentDialog } from "@/components/crm/calendar/AppointmentDialog";
 import { VIEWING_STATUS_TONES } from "@/components/crm/viewings/viewing-tones";
 import { ViewingDialog } from "@/components/crm/viewings/ViewingDialog";
 import {
-  createAppointment,
   deleteAppointment,
   listAppointments,
   updateAppointment,
   type CrmAppointment,
 } from "@/lib/crm/appointments";
 import {
-  APPOINTMENT_STATUS_LABELS,
   formatDateTime,
-  fromLocalInputValue,
-  MEETING_TYPE_LABELS,
-  toLocalInputValue,
   VIEWING_STATUS_LABELS,
 } from "@/lib/crm/pipeline-labels";
 import { getViewing, listViewings, type CrmViewing } from "@/lib/crm/viewings";
+import { deleteTask, listTasks, updateTask, type CrmTask } from "@/lib/crm/tasks";
 import type {
-  AppointmentStatus,
-  MeetingType,
   ViewingStatus,
 } from "@/types/crm";
 import { AnimatePresence } from "motion/react";
@@ -58,62 +73,54 @@ type ViewingDialogState = { viewing: CrmViewing | null; start?: Date } | null;
 type Mode = "day" | "week";
 type Tab = "calendar" | "viewings";
 
-function startOfDay(d: Date) {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
-
-function endOfDay(d: Date) {
-  const x = new Date(d);
-  x.setHours(23, 59, 59, 999);
-  return x;
-}
-
-function startOfWeek(d: Date) {
-  const x = startOfDay(d);
-  const day = x.getDay();
-  const diff = day === 0 ? -6 : 1 - day; // poniedziałek
-  x.setDate(x.getDate() + diff);
-  return x;
-}
-
-function addDays(d: Date, n: number) {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
-function sameDay(a: Date, b: Date) {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
-
-const HOURS = Array.from({ length: 15 }, (_, i) => i + 8); // 8–22 — wieczorne oględziny też widać
+type DragState = {
+  kind: "appt" | "task";
+  id: number;
+  mode: "move" | "resize";
+  startX: number;
+  startY: number;
+  moved: boolean;
+  dayDelta: number;
+  minDelta: number;
+};
 
 export default function CrmCalendarPage() {
-  const { success, error } = useToast();
+  const { error, success } = useToast();
+  const confirm = useConfirm();
+  const { user, isAdmin } = useCurrentUser();
+  // Czyj kalendarz oglądamy: "me" (zalogowany), id agenta albo "all" (admin: cały zespół)
+  const [agent, setAgent] = useState<string>("me");
+  const [agents, setAgents] = useState<CrmAgentOption[]>([]);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [details, setDetails] = useState<{
+    appt: CrmAppointment;
+    rect: DOMRect;
+  } | null>(null);
+  const [taskDetails, setTaskDetails] = useState<{
+    task: CrmTask;
+    rect: DOMRect;
+  } | null>(null);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const agentParam = agent === "me" ? user?.id : agent;
   const [tab, setTab] = useState<Tab>("calendar");
   const [mode, setMode] = useState<Mode>("week");
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
-  const [appointments, setAppointments] = useState<CrmAppointment[]>([]);
-  const [viewings, setViewings] = useState<CrmViewing[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState<CrmAppointment | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
+  // Aktualny czas (odświeżany co minutę): linia „teraz” i przygaszanie minionych spotkań
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  // Okno spotkania: nowe (appointment = null) albo edycja istniejącego
+  const [dialog, setDialog] = useState<{
+    appointment: CrmAppointment | null;
+    start: Date;
+  } | null>(null);
+  // Zapisane spotkanie: pytamy, czy dodać je do kalendarza w telefonie/komputerze
+  const [addToCalendar, setAddToCalendar] = useState<CrmAppointment | null>(null);
   const [viewingDialog, setViewingDialog] = useState<ViewingDialogState>(null);
-
-  // Form state
-  const [formClient, setFormClient] = useState<number | null>(null);
-  const [formProperty, setFormProperty] = useState<number | null>(null);
-  const [formStart, setFormStart] = useState("");
-  const [formEnd, setFormEnd] = useState("");
-  const [formType, setFormType] = useState<MeetingType>("meeting");
-  const [formStatus, setFormStatus] = useState<AppointmentStatus>("scheduled");
 
   const range = useMemo(() => {
     if (mode === "day") {
@@ -124,42 +131,70 @@ export default function CrmCalendarPage() {
     return { from, to: endOfDay(addDays(from, 6)), days };
   }, [cursor, mode]);
 
-  const loadAppointments = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await listAppointments({
+  useEffect(() => {
+    listAgents()
+      .then((r) => setAgents(r.results))
+      .catch(() => setAgents([]));
+  }, []);
+
+  const onCalendarTab = tab === "calendar";
+  const {
+    data: appointments,
+    loading,
+    reload: loadAppointments,
+    setData: setAppointments,
+  } = useResource<CrmAppointment[]>(
+    () =>
+      listAppointments({
         from: range.from.toISOString(),
         to: range.to.toISOString(),
-      });
-      setAppointments(data.results);
-    } catch (e) {
-      error(
-        "Błąd kalendarza",
-        e instanceof Error ? e.message : "Nie udało się wczytać spotkań.",
-      );
-      setAppointments([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [range.from, range.to, error]);
+        agent: agentParam,
+      }).then((r) => r.results),
+    [range.from, range.to, agentParam],
+    {
+      initial: [],
+      resetOnError: true,
+      errorMessage: "Nie udało się wczytać spotkań.",
+      enabled: onCalendarTab,
+    },
+  );
 
-  const loadViewings = useCallback(async () => {
+  // Zadania z terminem w widocznym zakresie. Błąd nie blokuje kalendarza.
+  const { data: tasks, setData: setTasks } = useResource<CrmTask[]>(
+    () =>
+      listTasks({
+        due_from: range.from.toISOString(),
+        due_to: range.to.toISOString(),
+        agent: agent === "all" ? undefined : agentParam,
+      }).then((r) => r.results),
+    [range.from, range.to, agent, agentParam],
+    { initial: [], resetOnError: true, silent: true, enabled: onCalendarTab },
+  );
+
+  async function toggleTask(task: CrmTask) {
     try {
-      const data = await listViewings({});
-      setViewings(data.results);
+      const updated = await updateTask(task.id, {
+        is_completed: !task.is_completed,
+      });
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
     } catch (e) {
       error(
-        "Błąd oględzin",
-        e instanceof Error ? e.message : "Nie udało się wczytać oględzin.",
+        "Błąd zadania",
+        e instanceof Error ? e.message : "Nie udało się zaktualizować.",
       );
-      setViewings([]);
     }
-  }, [error]);
+  }
 
-  useEffect(() => {
-    if (tab === "calendar") void loadAppointments();
-    else void loadViewings();
-  }, [tab, loadAppointments, loadViewings]);
+  const { data: viewings, reload: loadViewings } = useResource<CrmViewing[]>(
+    () => listViewings({}).then((r) => r.results),
+    [],
+    {
+      initial: [],
+      resetOnError: true,
+      errorMessage: "Nie udało się wczytać oględzin.",
+      enabled: !onCalendarTab,
+    },
+  );
 
   function refreshAfterViewing() {
     setViewingDialog(null);
@@ -169,18 +204,15 @@ export default function CrmCalendarPage() {
 
   function openCreate(day?: Date, hour?: number) {
     const base = day ? new Date(day) : new Date(cursor);
-    if (hour != null) base.setHours(hour, 0, 0, 0);
-    else if (!day) base.setMinutes(0, 0, 0);
-    const end = new Date(base);
-    end.setHours(base.getHours() + 1);
-    setSelected(null);
-    setFormClient(null);
-    setFormProperty(null);
-    setFormStart(toLocalInputValue(base.toISOString()));
-    setFormEnd(toLocalInputValue(end.toISOString()));
-    setFormType("meeting");
-    setFormStatus("scheduled");
-    setShowForm(true);
+    if (hour != null) {
+      base.setHours(hour, 0, 0, 0);
+    } else {
+      // Bez klikniętej godziny: najbliższa pełna godzina dziś albo 9:00 innego dnia
+      const now = new Date();
+      if (sameDay(base, now)) base.setHours(now.getHours() + 1, 0, 0, 0);
+      else base.setHours(9, 0, 0, 0);
+    }
+    setDialog({ appointment: null, start: base });
   }
 
   function openEdit(appt: CrmAppointment) {
@@ -195,78 +227,175 @@ export default function CrmCalendarPage() {
         );
       return;
     }
-    setSelected(appt);
-    setFormClient(appt.client);
-    setFormProperty(appt.property);
-    setFormStart(toLocalInputValue(appt.start_time));
-    setFormEnd(toLocalInputValue(appt.end_time));
-    setFormType((appt.meeting_type as MeetingType) || "meeting");
-    setFormStatus((appt.status as AppointmentStatus) || "scheduled");
-    setShowForm(true);
+    setDialog({ appointment: appt, start: new Date(appt.start_time) });
   }
 
-  async function saveForm() {
-    if (!formClient || !formStart || !formEnd) {
-      error("Brak danych", "Klient oraz godziny są wymagane.");
-      return;
-    }
-    if (formType === "viewing" && !formProperty) {
-      error("Brak oferty", "Oględziny muszą dotyczyć konkretnej oferty.");
-      return;
-    }
-    setSaving(true);
-    try {
-      const body = {
-        client: formClient,
-        property: formProperty,
-        start_time: fromLocalInputValue(formStart),
-        end_time: fromLocalInputValue(formEnd),
-        meeting_type: formType,
-        status: formStatus,
-      };
-      if (selected) {
-        const updated = await updateAppointment(selected.id, body);
-        setAppointments((prev) =>
-          prev.map((a) => (a.id === selected.id ? updated : a)),
-        );
-        success("Zapisano", "Spotkanie zaktualizowane.");
-      } else {
-        const created = await createAppointment(body);
-        setAppointments((prev) => [...prev, created]);
-        success(
-          "Dodano",
-          created.viewing
-            ? "Oględziny w kalendarzu i w dzienniku oferty."
-            : "Nowe spotkanie w kalendarzu.",
-        );
-      }
-      setShowForm(false);
-      setSelected(null);
-    } catch (e) {
-      error(
-        "Błąd",
-        e instanceof Error ? e.message : "Nie udało się zapisać spotkania.",
-      );
-    } finally {
-      setSaving(false);
-    }
+  function onAppointmentSaved(appt: CrmAppointment, created: boolean) {
+    setAppointments((prev) =>
+      created
+        ? [...prev, appt]
+        : prev.map((a) => (a.id === appt.id ? appt : a)),
+    );
+    setDialog(null);
+    if (created) setAddToCalendar(appt);
   }
 
-  async function removeAppt(id: number) {
-    if (!window.confirm("Usunąć spotkanie?")) return;
-    try {
-      await deleteAppointment(id);
-      setAppointments((prev) => prev.filter((a) => a.id !== id));
-      setShowForm(false);
-      setSelected(null);
-      success("Usunięto", "Spotkanie usunięte.");
-    } catch (e) {
-      error("Błąd", e instanceof Error ? e.message : "Nie udało się usunąć.");
-    }
+  function onAppointmentDeleted(id: number) {
+    setAppointments((prev) => prev.filter((a) => a.id !== id));
+    setDialog(null);
   }
 
   function eventsForDay(day: Date) {
     return appointments.filter((a) => sameDay(new Date(a.start_time), day));
+  }
+
+
+  const canEdit = useCallback(
+    (a: CrmAppointment) => a.agent === user?.id, // cudzych terminów nie zmienia nikt, także admin
+    [user?.id],
+  );
+
+  async function removeAppointment(a: CrmAppointment) {
+    if (!(await confirm({ title: "Usunąć to spotkanie?", confirmLabel: "Usuń", danger: true }))) return;
+    try {
+      await deleteAppointment(a.id);
+      onAppointmentDeleted(a.id);
+      setDetails(null);
+    } catch (e) {
+      error("Nie usunięto", e instanceof Error ? e.message : "Spróbuj ponownie.");
+    }
+  }
+
+  /** Przeciąganie (przesunięcie / zmiana długości) — działa na oknie, żeby nie gubić kursora. */
+  function startDrag(
+    e: React.PointerEvent,
+    target: { kind: "appt"; a: CrmAppointment } | { kind: "task"; t: CrmTask },
+    mode: "move" | "resize",
+    rect: DOMRect,
+  ) {
+    if (e.button !== 0) return;
+    const initial: DragState = {
+      kind: target.kind,
+      id: target.kind === "appt" ? target.a.id : target.t.id,
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+      dayDelta: 0,
+      minDelta: 0,
+    };
+    dragRef.current = initial;
+    setDrag(initial);
+    const colWidth = bodyRef.current
+      ? (bodyRef.current.getBoundingClientRect().width -
+          56) /
+        range.days.length
+      : 100;
+
+    const onMove = (ev: PointerEvent) => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      const dx = ev.clientX - cur.startX;
+      const dy = ev.clientY - cur.startY;
+      const moved = cur.moved || Math.hypot(dx, dy) > 5;
+      if (!moved) return;
+      const next: DragState = {
+        ...cur,
+        moved: true,
+        dayDelta: mode === "move" ? Math.round(dx / colWidth) : 0,
+        minDelta: Math.round(((dy / HOUR_PX) * 60) / SNAP_MIN) * SNAP_MIN,
+      };
+      dragRef.current = next;
+      setDrag(next);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      const fin = dragRef.current;
+      dragRef.current = null;
+      setDrag(null);
+      if (!fin) return;
+      if (!fin.moved) {
+        if (target.kind === "appt") setDetails({ appt: target.a, rect });
+        else setTaskDetails({ task: target.t, rect });
+        return;
+      }
+      if (target.kind === "appt") void commitDrag(target.a, fin);
+      else void commitTaskDrag(target.t, fin);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
+  async function commitTaskDrag(t: CrmTask, d: DragState) {
+    if (!t.due_date || (!d.dayDelta && !d.minDelta)) return;
+    const next = new Date(new Date(t.due_date).getTime() + d.minDelta * 60_000);
+    next.setDate(next.getDate() + d.dayDelta);
+    const before = tasks;
+    const due = next.toISOString();
+    setTasks((prev) => prev.map((x) => (x.id === t.id ? { ...x, due_date: due } : x)));
+    try {
+      const saved = await updateTask(t.id, { due_date: due });
+      setTasks((prev) => prev.map((x) => (x.id === t.id ? saved : x)));
+      success(
+        "Zmieniono termin zadania",
+        next.toLocaleString("pl-PL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+      );
+    } catch (e) {
+      setTasks(before);
+      error("Nie przeniesiono zadania", e instanceof Error ? e.message : "Spróbuj ponownie.");
+    }
+  }
+
+  async function removeTask(t: CrmTask) {
+    if (!(await confirm({ title: "Usunąć to zadanie?", confirmLabel: "Usuń", danger: true }))) return;
+    try {
+      await deleteTask(t.id);
+      setTasks((prev) => prev.filter((x) => x.id !== t.id));
+      setTaskDetails(null);
+    } catch (e) {
+      error("Nie usunięto", e instanceof Error ? e.message : "Spróbuj ponownie.");
+    }
+  }
+
+  async function commitDrag(a: CrmAppointment, d: DragState) {
+    if (!d.dayDelta && !d.minDelta) return;
+    const start = new Date(a.start_time);
+    const end = new Date(a.end_time);
+    let ns = start;
+    let ne = end;
+    if (d.mode === "move") {
+      ns = new Date(start.getTime() + d.minDelta * 60_000);
+      ns.setDate(ns.getDate() + d.dayDelta);
+      ne = new Date(ns.getTime() + (end.getTime() - start.getTime()));
+    } else {
+      ne = new Date(end.getTime() + d.minDelta * 60_000);
+      if (ne.getTime() - start.getTime() < SNAP_MIN * 60_000) {
+        ne = new Date(start.getTime() + SNAP_MIN * 60_000);
+      }
+    }
+    const before = appointments;
+    const patch = { start_time: ns.toISOString(), end_time: ne.toISOString() };
+    // Optymistycznie: kafelek zostaje na nowym miejscu, w razie błędu wraca.
+    setAppointments((prev) =>
+      prev.map((x) => (x.id === a.id ? { ...x, ...patch } : x)),
+    );
+    try {
+      const saved = await updateAppointment(a.id, patch);
+      setAppointments((prev) => prev.map((x) => (x.id === a.id ? saved : x)));
+      success(
+        "Zmieniono termin",
+        `${ns.toLocaleString("pl-PL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`,
+      );
+    } catch (e) {
+      setAppointments(before);
+      error(
+        "Nie przeniesiono spotkania",
+        e instanceof Error ? e.message : "Spróbuj ponownie.",
+      );
+    }
   }
 
   const rangeLabel =
@@ -283,37 +412,19 @@ export default function CrmCalendarPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Kalendarz"
-        description="Spotkania dzień/tydzień oraz dziennik oględzin."
+        description="Spotkania i zadania z terminem (dzień/tydzień) oraz dziennik oględzin."
         icon={CalendarIcon}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-agency border border-primary/15 p-0.5">
-              <button
-                type="button"
-                onClick={() => setTab("calendar")}
-                className={[
-                  "rounded-md px-3 py-1.5 text-xs font-medium",
-                  tab === "calendar"
-                    ? "bg-primary text-background"
-                    : "text-primary",
-                ].join(" ")}
-              >
-                Spotkania
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab("viewings")}
-                className={[
-                  "inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium",
-                  tab === "viewings"
-                    ? "bg-primary text-background"
-                    : "text-primary",
-                ].join(" ")}
-              >
-                <Eye size={14} strokeWidth={1.75} aria-hidden />
-                Oględziny
-              </button>
-            </div>
+            <SegmentedControl
+              ariaLabel="Widok"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "calendar", label: "Spotkania", icon: CalendarIcon },
+                { value: "viewings", label: "Oględziny", icon: Eye },
+              ]}
+            />
             <button
               type="button"
               onClick={() => setViewingDialog({ viewing: null })}
@@ -340,178 +451,398 @@ export default function CrmCalendarPage() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setCursor((c) => addDays(c, mode === "day" ? -1 : -7))
-                }
-                className="rounded-agency border border-primary/15 p-2"
-                aria-label="Wstecz"
-              >
-                <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
-              </button>
-              <button
-                type="button"
-                onClick={() => setCursor(startOfDay(new Date()))}
-                className="rounded-agency border border-primary/15 px-3 py-1.5 text-xs font-medium text-primary"
-              >
-                Dziś
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setCursor((c) => addDays(c, mode === "day" ? 1 : 7))
-                }
-                className="rounded-agency border border-primary/15 p-2"
-                aria-label="Dalej"
-              >
-                <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
-              </button>
-              <p className="ml-2 text-sm font-medium capitalize text-primary">
+              <div className="inline-flex overflow-hidden rounded-agency border border-primary/15">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCursor((c) => addDays(c, mode === "day" ? -1 : -7))
+                  }
+                  className="p-2 text-foreground/70 transition-colors hover:bg-primary/5 hover:text-primary"
+                  aria-label="Wstecz"
+                >
+                  <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCursor(startOfDay(new Date()))}
+                  className="border-x border-primary/15 px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/5"
+                >
+                  Dziś
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCursor((c) => addDays(c, mode === "day" ? 1 : 7))
+                  }
+                  className="p-2 text-foreground/70 transition-colors hover:bg-primary/5 hover:text-primary"
+                  aria-label="Dalej"
+                >
+                  <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
+                </button>
+              </div>
+              <p className="ml-1 font-heading text-lg font-semibold capitalize text-foreground">
                 {rangeLabel}
               </p>
             </div>
-            <div className="inline-flex rounded-agency border border-primary/15 p-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-xs text-foreground/60">
+                <Users size={14} aria-hidden />
+                <span className="sr-only sm:not-sr-only">Kalendarz:</span>
+                <select
+                  value={agent}
+                  onChange={(e) => setAgent(e.target.value)}
+                  aria-label="Kalendarz agenta"
+                  className="rounded-agency border border-primary/15 bg-background px-2.5 py-1.5 text-sm text-foreground"
+                >
+                  <option value="me">Mój kalendarz</option>
+                  {isAdmin ? <option value="all">Cały zespół</option> : null}
+                  {agents
+                    .filter((a) => a.id !== user?.id && (isAdmin || !a.is_owner))
+                    .map((a) => (
+                      <option key={a.id} value={String(a.id)}>
+                        {`${a.first_name} ${a.last_name}`.trim() || a.email}
+                      </option>
+                    ))}
+                </select>
+              </label>
               <button
                 type="button"
-                onClick={() => setMode("day")}
-                className={[
-                  "rounded-md px-3 py-1.5 text-xs font-medium",
-                  mode === "day"
-                    ? "bg-primary text-background"
-                    : "text-primary",
-                ].join(" ")}
+                onClick={() => setExportOpen(true)}
+                className={buttonClass("secondary")}
               >
-                Dzień
+                <Download size={16} strokeWidth={1.75} aria-hidden />
+                Eksport
               </button>
-              <button
-                type="button"
-                onClick={() => setMode("week")}
-                className={[
-                  "rounded-md px-3 py-1.5 text-xs font-medium",
-                  mode === "week"
-                    ? "bg-primary text-background"
-                    : "text-primary",
-                ].join(" ")}
-              >
-                Tydzień
-              </button>
+            <SegmentedControl
+              ariaLabel="Zakres kalendarza"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "day", label: "Dzień" },
+                { value: "week", label: "Tydzień" },
+              ]}
+            />
             </div>
           </div>
 
           {loading ? (
             <LoadingState label="Ładowanie kalendarza…" />
           ) : (
-            <div
-              className="overflow-x-auto rounded-agency border border-primary/10 bg-background"
-              role="region"
-              aria-label="Siatka kalendarza, na wąskim ekranie przewijana poziomo"
-            >
+            <>
               <div
-                className="grid min-w-[min(100%,40rem)] md:min-w-[40rem]"
-                role="grid"
-                aria-label={
-                  mode === "week" ? "Kalendarz tygodniowy" : "Kalendarz dzienny"
-                }
-                style={{
-                  gridTemplateColumns: `3.5rem repeat(${range.days.length}, minmax(0, 1fr))`,
-                }}
+                className="overflow-x-auto rounded-xl border border-primary/10 bg-background shadow-sm"
+                role="region"
+                aria-label="Siatka kalendarza, na wąskim ekranie przewijana poziomo"
               >
-                <div className="border-b border-primary/10" />
-                {range.days.map((day) => (
-                  <div
-                    key={day.toISOString()}
-                    className="border-b border-l border-primary/10 px-2 py-2 text-center"
-                  >
-                    <p className="text-[11px] uppercase tracking-wide text-foreground/45">
-                      {day.toLocaleDateString("pl-PL", { weekday: "short" })}
-                    </p>
-                    <p
-                      className={[
-                        "font-heading text-sm font-semibold",
-                        sameDay(day, new Date())
-                          ? "text-primary"
-                          : "text-foreground",
-                      ].join(" ")}
-                    >
-                      {day.getDate()}
-                    </p>
-                  </div>
-                ))}
+                <div
+                  className="grid min-w-[min(100%,40rem)] md:min-w-[40rem]"
+                  role="grid"
+                  aria-label={
+                    mode === "week" ? "Kalendarz tygodniowy" : "Kalendarz dzienny"
+                  }
+                  style={{
+                    gridTemplateColumns: `3.5rem repeat(${range.days.length}, minmax(0, 1fr))`,
+                  }}
+                >
+                  <div className="border-b border-primary/10 bg-primary/[0.03]" />
+                  {range.days.map((day) => {
+                    const today = sameDay(day, now);
+                    return (
+                      <div
+                        key={day.toISOString()}
+                        className={[
+                          "flex flex-col items-center gap-0.5 border-b border-l border-primary/10 px-2 py-2.5",
+                          today ? "bg-primary/[0.07]" : "bg-primary/[0.03]",
+                        ].join(" ")}
+                      >
+                        <p
+                          className={[
+                            "text-[11px] font-medium uppercase tracking-wide",
+                            today ? "text-primary" : "text-foreground/45",
+                          ].join(" ")}
+                        >
+                          {day.toLocaleDateString("pl-PL", { weekday: "short" })}
+                        </p>
+                        <p
+                          aria-current={today ? "date" : undefined}
+                          className={[
+                            "flex h-8 w-8 items-center justify-center rounded-full font-heading text-base font-semibold tabular-nums",
+                            today
+                              ? "bg-primary text-background shadow-sm"
+                              : "text-foreground",
+                          ].join(" ")}
+                        >
+                          {day.getDate()}
+                        </p>
+                      </div>
+                    );
+                  })}
 
-                {HOURS.map((hour) => (
-                  <div key={hour} className="contents">
-                    <div className="border-b border-primary/8 px-1 py-3 text-right text-[11px] tabular-nums text-foreground/40">
-                      {String(hour).padStart(2, "0")}:00
+                  <div
+                    ref={bodyRef}
+                    className="relative col-span-full grid"
+                    style={{
+                      gridTemplateColumns: `3.5rem repeat(${range.days.length}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    <div className="relative" style={{ height: HOURS.length * HOUR_PX }}>
+                      {HOURS.map((hour, i) => (
+                        <span
+                          key={hour}
+                          className="absolute right-2 -translate-y-1/2 text-[11px] tabular-nums text-foreground/40"
+                          style={{ top: i * HOUR_PX + (i === 0 ? 8 : 0) }}
+                        >
+                          {String(hour).padStart(2, "0")}:00
+                        </span>
+                      ))}
                     </div>
                     {range.days.map((day) => {
-                      const cellEvents = eventsForDay(day).filter((a) => {
-                        const h = new Date(a.start_time).getHours();
-                        return h === hour;
-                      });
+                      const today = sameDay(day, now);
+                      const weekend = day.getDay() === 0 || day.getDay() === 6;
+                      const dayEvents = eventsForDay(day);
+                      const lanes = layoutLanes(dayEvents);
                       return (
-                        <button
-                          key={`${day.toISOString()}-${hour}`}
-                          type="button"
-                          onClick={() => openCreate(day, hour)}
-                          className="min-h-[3.25rem] border-b border-l border-primary/8 p-1 text-left transition hover:bg-primary/[0.03]"
+                        <div
+                          key={day.toISOString()}
+                          role="gridcell"
+                          className={[
+                            "relative border-l border-primary/[0.07]",
+                            today
+                              ? "bg-primary/[0.04]"
+                              : weekend
+                                ? "bg-foreground/[0.02]"
+                                : "",
+                          ].join(" ")}
+                          style={{ height: HOURS.length * HOUR_PX }}
+                          onClick={(e) => {
+                            if (e.target !== e.currentTarget) return;
+                            const y = e.nativeEvent.offsetY;
+                            const hour = HOURS[0] + Math.floor(y / HOUR_PX);
+                            openCreate(day, Math.min(hour, HOURS[HOURS.length - 1]));
+                          }}
                         >
-                          <div className="flex flex-col gap-1">
-                            {cellEvents.map((a) => (
-                              <span
+                          {HOURS.map((hour, i) => (
+                            <div
+                              key={hour}
+                              aria-hidden
+                              className="pointer-events-none absolute inset-x-0 border-t border-primary/[0.07]"
+                              style={{ top: i * HOUR_PX }}
+                            />
+                          ))}
+                          {today &&
+                          minutesOf(now) >= GRID_START_MIN &&
+                          minutesOf(now) <= GRID_END_MIN ? (
+                            <span
+                              aria-hidden
+                              className="pointer-events-none absolute inset-x-0 z-30 flex items-center"
+                              style={{ top: minToPx(minutesOf(now)) }}
+                            >
+                              <span className="-ml-1 h-2 w-2 rounded-full bg-red-500" />
+                              <span className="h-px flex-1 bg-red-500" />
+                            </span>
+                          ) : null}
+
+                          {dayEvents.map((a) => {
+                            const style =
+                              EVENT_STYLE[a.meeting_type] ?? EVENT_STYLE.other;
+                            const Icon = style.icon;
+                            const st = new Date(a.start_time);
+                            const en = new Date(a.end_time);
+                            const past = en < now;
+                            const editable = canEdit(a);
+                            const dragging = drag?.kind === "appt" && drag.id === a.id && drag.moved;
+                            let sMin = minutesOf(st);
+                            let eMin = Math.max(minutesOf(en), sMin + 15);
+                            let colShift = 0;
+                            if (dragging && drag) {
+                              if (drag.mode === "move") {
+                                sMin += drag.minDelta;
+                                eMin += drag.minDelta;
+                                colShift = drag.dayDelta;
+                              } else {
+                                eMin = Math.max(eMin + drag.minDelta, sMin + SNAP_MIN);
+                              }
+                            }
+                            const top = minToPx(sMin);
+                            const height = Math.max(minToPx(eMin) - top, 20);
+                            const lane = lanes.get(a.id) ?? { lane: 0, lanes: 1 };
+                            const w = 100 / lane.lanes;
+                            const clock = (m: number) =>
+                              `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+                            return (
+                              <div
                                 key={a.id}
-                                role="link"
+                                role="button"
                                 tabIndex={0}
+                                aria-label={`${style.label}: ${a.client_name || a.property_title || ""}, ${clock(sMin)}–${clock(eMin)}`}
+                                onPointerDown={(e) => {
+                                  e.stopPropagation();
+                                  if (!editable) return;
+                                  startDrag(
+                                    e,
+                                    { kind: "appt", a },
+                                    "move",
+                                    e.currentTarget.getBoundingClientRect(),
+                                  );
+                                }}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  openEdit(a);
+                                  // Bez prawa edycji nie ma przeciągania, więc klik otwiera szczegóły od razu.
+                                  if (!editable)
+                                    setDetails({
+                                      appt: a,
+                                      rect: e.currentTarget.getBoundingClientRect(),
+                                    });
                                 }}
                                 onKeyDown={(e) => {
-                                  if (e.key === "Enter") {
-                                    e.stopPropagation();
-                                    openEdit(a);
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    setDetails({
+                                      appt: a,
+                                      rect: e.currentTarget.getBoundingClientRect(),
+                                    });
                                   }
                                 }}
-                                title={
-                                  a.meeting_type === "viewing"
-                                    ? `Oględziny: ${a.property_title ?? ""}`
-                                    : undefined
-                                }
                                 className={[
-                                  "flex items-center gap-1 truncate rounded px-1.5 py-1 text-[11px] font-medium",
-                                  a.meeting_type === "viewing"
-                                    ? "bg-accent/25 text-foreground"
-                                    : "bg-primary/10 text-primary",
-                                  a.status === "cancelled"
-                                    ? "line-through opacity-60"
+                                  "absolute z-20 overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-[11px] font-medium leading-tight text-foreground shadow-sm select-none motion-safe:transition-colors",
+                                  editable ? "cursor-grab touch-none" : "cursor-pointer",
+                                  dragging
+                                    ? "z-40 cursor-grabbing opacity-90 shadow-lg ring-2 ring-primary/40"
                                     : "",
+                                  style.box,
+                                  past && !dragging ? "opacity-60" : "",
+                                  a.status === "cancelled" ? "line-through opacity-50" : "",
                                 ].join(" ")}
+                                style={{
+                                  top,
+                                  height,
+                                  left: `calc(${lane.lane * w}% + 2px + ${colShift * 100}%)`,
+                                  width: `calc(${w}% - 4px)`,
+                                }}
                               >
-                                {a.meeting_type === "viewing" ? (
-                                  <Eye
-                                    size={11}
-                                    strokeWidth={2}
+                                <span className="flex items-center gap-1">
+                                  <Icon size={11} strokeWidth={2} aria-hidden className="shrink-0 opacity-70" />
+                                  <span className="truncate">{a.client_name || style.label}</span>
+                                </span>
+                                {height >= 36 ? (
+                                  <span className="block truncate tabular-nums opacity-70">
+                                    {clock(sMin)}–{clock(eMin)}
+                                    {a.property_title ? ` · ${a.property_title}` : ""}
+                                  </span>
+                                ) : null}
+                                {editable ? (
+                                  <span
                                     aria-hidden
-                                    className="shrink-0"
+                                    onPointerDown={(e) => {
+                                      e.stopPropagation();
+                                      startDrag(
+                                        e,
+                                        { kind: "appt", a },
+                                        "resize",
+                                        (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(),
+                                      );
+                                    }}
+                                    className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
                                   />
                                 ) : null}
-                                <span className="truncate">
-                                  {new Date(a.start_time).toLocaleTimeString(
-                                    "pl-PL",
-                                    { hour: "2-digit", minute: "2-digit" },
-                                  )}{" "}
-                                  {a.client_name || "Spotkanie"}
-                                </span>
-                              </span>
-                            ))}
-                          </div>
-                        </button>
+                              </div>
+                            );
+                          })}
+
+                          {tasks
+                            .filter(
+                              (t) => t.due_date && sameDay(new Date(t.due_date), day),
+                            )
+                            .map((t) => {
+                              const d = new Date(t.due_date!);
+                              const editable = t.agent === user?.id;
+                              const dragging =
+                                drag?.kind === "task" && drag.id === t.id && drag.moved;
+                              const sMin = minutesOf(d) + (dragging && drag ? drag.minDelta : 0);
+                              const shift = dragging && drag ? drag.dayDelta : 0;
+                              return (
+                                <div
+                                  key={`task-${t.id}`}
+                                  role="button"
+                                  tabIndex={0}
+                                  aria-label={`Zadanie: ${t.title}`}
+                                  onPointerDown={(e) => {
+                                    e.stopPropagation();
+                                    if (!editable) return;
+                                    startDrag(
+                                      e,
+                                      { kind: "task", t },
+                                      "move",
+                                      e.currentTarget.getBoundingClientRect(),
+                                    );
+                                  }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!editable)
+                                      setTaskDetails({
+                                        task: t,
+                                        rect: e.currentTarget.getBoundingClientRect(),
+                                      });
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      setTaskDetails({
+                                        task: t,
+                                        rect: e.currentTarget.getBoundingClientRect(),
+                                      });
+                                    }
+                                  }}
+                                  className={[
+                                    "absolute z-10 flex h-7 min-w-0 select-none items-center gap-1 overflow-hidden rounded-md border-l-[3px] border-amber-500 bg-amber-500/15 px-1.5 text-[11px] font-medium text-foreground shadow-sm motion-safe:transition-colors hover:bg-amber-500/25",
+                                    editable ? "cursor-grab touch-none" : "cursor-pointer",
+                                    dragging ? "z-40 cursor-grabbing opacity-90 shadow-lg ring-2 ring-amber-500/50" : "",
+                                    t.is_completed ? "line-through opacity-50" : "",
+                                  ].join(" ")}
+                                  style={{
+                                    top: minToPx(sMin),
+                                    right: `calc(2px - ${shift * 100}%)`,
+                                    width: "58%",
+                                  }}
+                                >
+                                  {t.is_completed ? (
+                                    <Check size={11} strokeWidth={2.5} aria-hidden className="shrink-0 text-amber-700" />
+                                  ) : (
+                                    <ClipboardList size={11} strokeWidth={2} aria-hidden className="shrink-0 opacity-70" />
+                                  )}
+                                  <span className="truncate">
+                                    <span className="tabular-nums opacity-70">
+                                      {`${String(Math.floor(sMin / 60) % 24).padStart(2, "0")}:${String(sMin % 60).padStart(2, "0")}`}
+                                    </span>{" "}
+                                    {t.title}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                                        </div>
                       );
                     })}
                   </div>
-                ))}
+                </div>
               </div>
-            </div>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground/55">
+                {Object.entries(EVENT_STYLE).map(([key, v]) => (
+                  <li key={key} className="inline-flex items-center gap-1.5">
+                    <span className={`h-2.5 w-2.5 rounded-sm ${v.dot}`} aria-hidden />
+                    {v.label}
+                  </li>
+                ))}
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" aria-hidden />
+                  Zadanie
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-3 rounded bg-red-500" aria-hidden />
+                  Teraz
+                </li>
+              </ul>
+            </>
           )}
         </>
       ) : (
@@ -585,154 +916,66 @@ export default function CrmCalendarPage() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {showForm ? (
-          <Modal
-            key="appointment"
-            title={selected ? "Edytuj spotkanie" : "Nowe spotkanie"}
-            subtitle={
-              selected ? (
-                <>
-                  <Link
-                    href={`/crm/clients/${selected.client}`}
-                    className="text-primary hover:underline"
-                  >
-                    Otwórz klienta
-                  </Link>
-                  {selected.property ? (
-                    <>
-                      {" · "}
-                      <Link
-                        href={`/crm/properties/${selected.property}`}
-                        className="text-primary hover:underline"
-                      >
-                        Oferta
-                      </Link>
-                    </>
-                  ) : null}
-                </>
-              ) : undefined
-            }
-            onClose={() => {
-              setShowForm(false);
-              setSelected(null);
+        {dialog ? (
+          <AppointmentDialog
+            key={dialog.appointment?.id ?? "new"}
+            appointment={dialog.appointment}
+            defaultStart={dialog.start}
+            onClose={() => setDialog(null)}
+            onSaved={onAppointmentSaved}
+            onDeleted={onAppointmentDeleted}
+            onAddToCalendar={(appt) => {
+              setDialog(null);
+              setAddToCalendar(appt);
             }}
-            footer={
-              <>
-                {selected ? (
-                  <button
-                    type="button"
-                    onClick={() => void removeAppt(selected.id)}
-                    className={`${buttonClass("ghost", "sm")} text-red-700`}
-                  >
-                    <Trash2 size={14} strokeWidth={1.75} aria-hidden />
-                    Usuń
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowForm(false);
-                      setSelected(null);
-                    }}
-                    className={buttonClass("ghost")}
-                  >
-                    Anuluj
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void saveForm()}
-                    className={buttonClass("primary")}
-                  >
-                    {saving ? (
-                      <Loader2
-                        size={16}
-                        strokeWidth={1.75}
-                        className="animate-spin"
-                        aria-hidden
-                      />
-                    ) : null}
-                    Zapisz
-                  </button>
-                </div>
-              </>
-            }
-          >
-            <ClientPicker
-              label="Klient *"
-              value={formClient}
-              onChange={(id) => setFormClient(id)}
-            />
-            <PropertyPicker
-              label={formType === "viewing" ? "Oferta *" : "Oferta"}
-              value={formProperty}
-              onChange={(id) => setFormProperty(id)}
-              hint={
-                formType === "viewing"
-                  ? "Oględziny trafią też do dziennika oględzin tej oferty."
-                  : undefined
-              }
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <FormField label="Start">
-                <input
-                  type="datetime-local"
-                  value={formStart}
-                  onChange={(e) => setFormStart(e.target.value)}
-                  className={inputClass}
-                />
-              </FormField>
-              <FormField label="Koniec">
-                <input
-                  type="datetime-local"
-                  value={formEnd}
-                  onChange={(e) => setFormEnd(e.target.value)}
-                  className={inputClass}
-                />
-              </FormField>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <FormField label="Typ">
-                <select
-                  value={formType}
-                  onChange={(e) => setFormType(e.target.value as MeetingType)}
-                  className={inputClass}
-                >
-                  {(Object.keys(MEETING_TYPE_LABELS) as MeetingType[]).map(
-                    (t) => (
-                      <option key={t} value={t}>
-                        {MEETING_TYPE_LABELS[t]}
-                      </option>
-                    ),
-                  )}
-                </select>
-              </FormField>
-              <FormField label="Status">
-                <select
-                  value={formStatus}
-                  onChange={(e) =>
-                    setFormStatus(e.target.value as AppointmentStatus)
-                  }
-                  className={inputClass}
-                >
-                  {(
-                    Object.keys(
-                      APPOINTMENT_STATUS_LABELS,
-                    ) as AppointmentStatus[]
-                  ).map((st) => (
-                    <option key={st} value={st}>
-                      {APPOINTMENT_STATUS_LABELS[st]}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-            </div>
-          </Modal>
+          />
         ) : null}
       </AnimatePresence>
+      {addToCalendar ? (
+        <AddToCalendarDialog
+          appointment={addToCalendar}
+          onClose={() => setAddToCalendar(null)}
+        />
+      ) : null}
+      {exportOpen ? (
+        <CalendarExportDialog
+          agent={agent}
+          onClose={() => setExportOpen(false)}
+        />
+      ) : null}
+      {taskDetails ? (
+        <TaskPopover
+          task={taskDetails.task}
+          rect={taskDetails.rect}
+          editable={taskDetails.task.agent === user?.id}
+          onClose={() => setTaskDetails(null)}
+          onToggle={() => {
+            const t = taskDetails.task;
+            setTaskDetails(null);
+            void toggleTask(t);
+          }}
+          onDelete={() => void removeTask(taskDetails.task)}
+        />
+      ) : null}
+      {details ? (
+        <AppointmentPopover
+          appt={details.appt}
+          rect={details.rect}
+          editable={canEdit(details.appt)}
+          onClose={() => setDetails(null)}
+          onOpen={() => {
+            const a = details.appt;
+            setDetails(null);
+            openEdit(a);
+          }}
+          onDelete={() => void removeAppointment(details.appt)}
+          onExport={() => {
+            const a = details.appt;
+            setDetails(null);
+            setAddToCalendar(a);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

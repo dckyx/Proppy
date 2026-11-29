@@ -47,6 +47,11 @@ export type AgencyAdmin = {
   active: boolean;
   last_login: string | null;
 };
+export type AgencyUser = AgencyAdmin & {
+  role: "admin" | "user" | string;
+  is_owner: boolean;
+  offers: number;
+};
 export type Overview = {
   agencies: number;
   suspended: number;
@@ -95,6 +100,8 @@ export class AdminApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** Szczegółowe błędy (np. wiersze importu CSV). */
+    public errors: string[] = [],
   ) {
     super(message);
   }
@@ -120,6 +127,7 @@ export async function call<T>(
         ? data.detail
         : "Operacja nie powiodła się.",
       res.status,
+      Array.isArray(data?.errors) ? data.errors.map(String) : [],
     );
   }
   return data as T;

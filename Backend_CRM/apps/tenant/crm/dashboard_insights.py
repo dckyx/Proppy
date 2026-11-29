@@ -19,7 +19,7 @@ from apps.tenant.crm.models import (
     PropertyViewing,
     Task,
 )
-from apps.tenant.properties.crm_views import CrmAuthMixin, _is_admin
+from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 from apps.tenant.properties.models import Property
 from apps.tenant.properties.serializers import main_gallery_item
 from apps.tenant.properties.storage import image_urls, resolve_media_url
@@ -64,7 +64,7 @@ class DashboardRankingView(CrmAuthMixin, APIView):
     """
 
     def get(self, request):
-        if not _is_admin(request.user):
+        if not user_is_admin(request.user):
             return Response({"detail": "Tylko administrator."}, status=403)
 
         period = (request.query_params.get("period") or "week").strip().lower()
@@ -213,7 +213,7 @@ class DashboardHotOffersView(CrmAuthMixin, APIView):
     """Najbardziej „oblegane” oferty — admin: biuro, agent: własne."""
 
     def get(self, request):
-        admin = _is_admin(request.user)
+        admin = user_is_admin(request.user)
         qs = Property.objects.filter(
             deleted_at__isnull=True,
             status="active",
@@ -291,7 +291,7 @@ class DashboardScheduleView(CrmAuthMixin, APIView):
     """Grafik agentów: godziny pracy + dyżury + spotkania w zakresie dat."""
 
     def get(self, request):
-        admin = _is_admin(request.user)
+        admin = user_is_admin(request.user)
         now = timezone.localdate()
         # Domyślnie bieżący tydzień (pon–niedz)
         monday = now - timedelta(days=now.weekday())
@@ -388,7 +388,7 @@ class AgentWorkSlotListView(CrmAuthMixin, APIView):
     """GET/PUT slotów pracy — admin dowolny agent, agent tylko siebie."""
 
     def get(self, request, pk: int):
-        if not _is_admin(request.user) and request.user.id != pk:
+        if not user_is_admin(request.user) and request.user.id != pk:
             return Response({"detail": "Brak dostępu."}, status=403)
         try:
             agent = User.objects.get(pk=pk, deleted_at__isnull=True)
@@ -420,7 +420,7 @@ class AgentWorkSlotListView(CrmAuthMixin, APIView):
         )
 
     def put(self, request, pk: int):
-        if not _is_admin(request.user) and request.user.id != pk:
+        if not user_is_admin(request.user) and request.user.id != pk:
             return Response({"detail": "Brak dostępu."}, status=403)
         try:
             agent = User.objects.get(pk=pk, deleted_at__isnull=True)
@@ -476,7 +476,7 @@ class DashboardOfficeStatsView(CrmAuthMixin, APIView):
     """Statystyki biura (tylko administrator): dane pod wykresy na pulpicie."""
 
     def get(self, request):
-        if not _is_admin(request.user):
+        if not user_is_admin(request.user):
             return Response({"detail": "Tylko administrator."}, status=403)
 
         from django.db.models import ExpressionWrapper, F, FloatField, Avg

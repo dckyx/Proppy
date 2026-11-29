@@ -7,6 +7,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LockedMap } from "@/components/site/LockedMap";
 import { ExternalLink } from "@/components/crm/icons";
 import { PropertyDescriptionHtml } from "@/components/site/PropertyDescriptionHtml";
 import { PropertyGallery } from "@/components/site/PropertyGallery";
@@ -125,7 +126,7 @@ export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <h1 className="font-heading text-3xl font-semibold text-primary sm:text-4xl">
+        <h1 className="font-heading text-3xl font-semibold text-foreground sm:text-4xl">
           {prop.title}
         </h1>
         <p className="text-2xl font-semibold text-secondary">
@@ -146,14 +147,14 @@ export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
           <PropertyGallery items={prop.gallery} title={prop.title} />
 
           <section className="space-y-3">
-            <h2 className="font-heading text-xl font-semibold text-primary">
+            <h2 className="font-heading text-xl font-semibold text-foreground">
               {pd("description")}
             </h2>
             <PropertyDescriptionHtml description={prop.description || ""} />
           </section>
 
           <section>
-            <h2 className="font-heading text-xl font-semibold text-primary">
+            <h2 className="font-heading text-xl font-semibold text-foreground">
               {pd("details")}
             </h2>
             <dl className="mt-3">
@@ -265,17 +266,14 @@ export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
 
           {mapUrl ? (
             <section className="space-y-3">
-              <h2 className="font-heading text-xl font-semibold text-primary">
+              <h2 className="font-heading text-xl font-semibold text-foreground">
                 {pd("location")}
               </h2>
-              <div className="overflow-hidden rounded-agency border border-primary/10">
-                <iframe
-                  title={pd("location")}
-                  src={mapUrl}
-                  className="h-64 w-full"
-                  loading="lazy"
-                />
-              </div>
+              <LockedMap
+                src={mapUrl}
+                title={pd("location")}
+                hint={pd("mapClickHint")}
+              />
               <p className="text-sm text-foreground/55">
                 {addressLine ||
                   (showExact ? pd("locationExact") : pd("locationApprox"))}
@@ -285,7 +283,7 @@ export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
 
           {docs.length > 0 ? (
             <section className="space-y-3">
-              <h2 className="font-heading text-xl font-semibold text-primary">
+              <h2 className="font-heading text-xl font-semibold text-foreground">
                 {pd("documents")}
               </h2>
               <ul className="space-y-2">
@@ -309,7 +307,7 @@ export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
 
         <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-agency border border-primary/10 p-5 shadow-sm">
-            <h2 className="font-heading text-lg font-semibold text-primary">
+            <h2 className="font-heading text-lg font-semibold text-foreground">
               Opiekun oferty
             </h2>
             {prop.agent && agentName ? (
@@ -338,7 +336,7 @@ export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
 
           {ownerName ? (
             <div className="rounded-agency border border-primary/10 p-5 shadow-sm">
-              <h2 className="font-heading text-lg font-semibold text-primary">
+              <h2 className="font-heading text-lg font-semibold text-foreground">
                 Właściciel
               </h2>
               <p className="mt-2 text-sm font-medium text-foreground">

@@ -24,7 +24,7 @@ export function ProfileBand({
       className={["scroll-mt-28 space-y-4", className].join(" ")}
     >
       <header className="border-b border-primary/10 pb-3">
-        <h2 className="font-heading text-lg font-semibold text-primary">
+        <h2 className="font-heading text-lg font-semibold text-foreground">
           {title}
         </h2>
         {subtitle ? (

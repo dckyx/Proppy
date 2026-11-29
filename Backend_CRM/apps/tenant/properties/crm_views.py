@@ -6,10 +6,9 @@ from django.db.models import Prefetch, Q
 from django.utils import timezone
 from rest_framework import status
 
-from apps.tenant.users.permissions import IsAuthenticatedWithOwnPassword
+from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from apps.tenant.users.tokens import PasswordAwareJWTAuthentication as JWTAuthentication
 
 from apps.tenant.crm.models import Client
 from apps.tenant.dictionaries.models import (
@@ -21,6 +20,7 @@ from apps.tenant.dictionaries.models import (
 )
 from apps.tenant.properties.crm_serializers import (
     STATUS_TRANSITIONS,
+    missing_for_activation,
     CrmPropertyDetailSerializer,
     CrmPropertyListSerializer,
     CrmPropertyWriteSerializer,
@@ -70,11 +70,6 @@ DICT_SEEDS = {
 }
 
 
-class CrmAuthMixin:
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticatedWithOwnPassword]
-
-
 def crm_property_queryset():
     return (
         Property.objects.select_related(
@@ -103,15 +98,9 @@ def crm_property_queryset():
     )
 
 
-def _is_admin(user) -> bool:
-    return bool(
-        getattr(user, "is_superuser", False) or getattr(user, "role", None) == "admin"
-    )
-
-
 def can_edit_assigned(user, agent_id) -> bool:
     """Admin edytuje wszystko; agent - rekordy przypisane do niego lub bez agenta."""
-    return _is_admin(user) or agent_id in (None, user.pk)
+    return user_is_admin(user) or agent_id in (None, user.pk)
 
 
 def edit_denied_response(message: str) -> Response:
@@ -233,14 +222,14 @@ class PropertyListCreateView(CrmAuthMixin, APIView):
         archived = request.query_params.get("archived")  # filtr archiwum: include, only, exclude
 
         if only_deleted:
-            if not _is_admin(request.user):
+            if not user_is_admin(request.user):
                 return Response(
                     {"detail": "Tylko administrator widzi usunięte oferty."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
             qs = qs.filter(deleted_at__isnull=False)
         elif include_deleted:
-            if not _is_admin(request.user):
+            if not user_is_admin(request.user):
                 return Response(
                     {"detail": "Tylko administrator widzi usunięte oferty."},
                     status=status.HTTP_403_FORBIDDEN,
@@ -327,7 +316,7 @@ class PropertyDetailView(CrmAuthMixin, APIView):
     def get(self, request, pk):
         from apps.tenant.properties.heat import annotate_heat
 
-        allow = _is_admin(request.user)
+        allow = user_is_admin(request.user)
         qs = crm_property_queryset()
         if not allow:
             qs = qs.filter(deleted_at__isnull=True)
@@ -355,6 +344,7 @@ class PropertyDetailView(CrmAuthMixin, APIView):
         payload = {
             "property_type": prop.property_type,
             "transaction_type": prop.transaction_type,
+            "status": prop.status,
             "title": prop.title,
             "description": prop.description,
             "area": float(prop.area),
@@ -411,7 +401,7 @@ class PropertyDetailView(CrmAuthMixin, APIView):
 
 class PropertyRestoreView(CrmAuthMixin, APIView):
     def post(self, request, pk):
-        if not _is_admin(request.user):
+        if not user_is_admin(request.user):
             return Response(
                 {"detail": "Tylko administrator może przywracać oferty."},
                 status=status.HTTP_403_FORBIDDEN,
@@ -443,6 +433,19 @@ class PropertyStatusView(CrmAuthMixin, APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        # Wyjście ze szkicu (poza archiwizacją) wymaga kompletu podstawowych danych.
+        if prop.status == "draft" and new_status != "archived":
+            missing = missing_for_activation(prop)
+            if missing:
+                return Response(
+                    {
+                        "detail": "Uzupełnij ofertę przed zmianą statusu. Brakuje: "
+                        + ", ".join(missing)
+                        + ".",
+                        "missing": missing,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         prop.status = new_status
         prop.save(update_fields=["status"])
         prop = crm_property_queryset().get(pk=prop.pk)
@@ -502,10 +505,26 @@ class GalleryListCreateView(CrmAuthMixin, APIView):
             variants=saved["variants"],
             watermark_url=saved.get("watermark_url", ""),
         )
+        if is_main:
+            others = prop.gallery.exclude(pk=item.pk).order_by("order_num", "id")
+            _sync_main_first(pk, [item.pk, *others.values_list("pk", flat=True)])
+            item.refresh_from_db()
         return Response(
             PropertyGallerySerializer(item).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+def _sync_main_first(property_id, ordered_ids):
+    """Kolejność = `ordered_ids`; zdjęcie główne to zawsze pierwsze z listy."""
+    rows = {g.pk: g for g in PropertyGallery.objects.filter(property_id=property_id)}
+    ids = [i for i in ordered_ids if i in rows]
+    ids += [i for i in rows if i not in ids]
+    for idx, gid in enumerate(ids):
+        row = rows[gid]
+        want_main = idx == 0
+        if row.order_num != idx or row.is_main != want_main:
+            PropertyGallery.objects.filter(pk=gid).update(order_num=idx, is_main=want_main)
 
 
 class GalleryDetailView(CrmAuthMixin, APIView):
@@ -531,6 +550,16 @@ class GalleryDetailView(CrmAuthMixin, APIView):
             except (TypeError, ValueError):
                 pass
         item.save()
+        if item.is_main:
+            # Główne zdjęcie wędruje na początek galerii.
+            rest = (
+                PropertyGallery.objects.filter(property_id=pk)
+                .exclude(pk=item.pk)
+                .order_by("order_num", "id")
+                .values_list("pk", flat=True)
+            )
+            _sync_main_first(pk, [item.pk, *rest])
+            item.refresh_from_db()
         return Response(PropertyGallerySerializer(item).data)
 
     def delete(self, request, pk, gid):
@@ -572,8 +601,7 @@ class GalleryReorderView(CrmAuthMixin, APIView):
                 {"detail": "Podaj order: [id, id, …]."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        for idx, gid in enumerate(order):
-            PropertyGallery.objects.filter(property_id=pk, pk=gid).update(order_num=idx)
+        _sync_main_first(pk, [int(g) for g in order if str(g).isdigit()])
         items = PropertyGallery.objects.filter(property_id=pk).order_by("order_num", "id")
         return Response(PropertyGallerySerializer(items, many=True).data)
 

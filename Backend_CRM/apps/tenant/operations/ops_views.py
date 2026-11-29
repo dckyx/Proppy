@@ -24,14 +24,14 @@ from apps.tenant.operations.crm_serializers import (
 )
 from apps.tenant.operations.models import AuditLog, Notification
 from apps.tenant.operations.notify import mark_notification_read
-from apps.tenant.properties.crm_views import CrmAuthMixin, _is_admin
+from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 from apps.tenant.properties.storage import delete_stored, delete_stored_variants, save_upload
 
 logger = logging.getLogger(__name__)
 
 
 def _require_admin(request):
-    if not _is_admin(request.user):
+    if not user_is_admin(request.user):
         return Response(
             {"detail": "Tylko administrator biura."},
             status=status.HTTP_403_FORBIDDEN,

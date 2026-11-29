@@ -2,6 +2,7 @@
  * BFF → Django public /api/platform/contact/ (formularz kontaktowy strony platformy).
  */
 
+import { CLIENT_IP_HEADER, clientIpFrom } from "@/lib/client-ip";
 import { NextResponse } from "next/server";
 import { API_INTERNAL_URL } from "@/lib/config";
 
@@ -20,8 +21,8 @@ export async function POST(request: Request) {
     Accept: "application/json",
   };
   // Limit zapytań w Django liczy się per IP klienta, nie per kontener frontendu.
-  const ip = request.headers.get("x-forwarded-for");
-  if (ip) headers["X-Forwarded-For"] = ip;
+  const ip = clientIpFrom(request.headers);
+  if (ip) headers[CLIENT_IP_HEADER] = ip;
 
   try {
     const res = await fetch(`${API_INTERNAL_URL}/api/platform/contact/`, {

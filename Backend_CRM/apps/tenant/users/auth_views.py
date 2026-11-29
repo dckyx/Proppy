@@ -141,6 +141,9 @@ class MeView(APIView):
         # Dane widoczne tylko dla właściciela konta (ekran „Mój profil”).
         data["personal_email"] = user.personal_email
         data["date_joined"] = user.date_joined
+        data["is_owner"] = bool(user.is_owner)
+        data["email_notify_appointments"] = user.email_notify_appointments
+        data["email_notify_leads"] = user.email_notify_leads
         return Response(data)
 
 

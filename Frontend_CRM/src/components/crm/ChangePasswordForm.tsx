@@ -67,7 +67,7 @@ export function ChangePasswordForm({ agencyName }: { agencyName: string }) {
         <p className="text-xs font-medium tracking-wide text-foreground/45">
           {agencyName}
         </p>
-        <h1 className="font-heading text-2xl font-semibold text-primary">
+        <h1 className="font-heading text-2xl font-semibold text-foreground">
           Ustaw własne hasło
         </h1>
         <p className="pt-1 text-sm text-foreground/55">

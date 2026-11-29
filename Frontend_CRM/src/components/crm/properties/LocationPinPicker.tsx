@@ -3,6 +3,7 @@
 /** Mapa Leaflet — klik ustawia współrzędne pinezki oferty. */
 
 import { useEffect, useRef, useState } from "react";
+import { MapClickLock } from "@/components/ui/MapClickLock";
 
 type Coords = { lat: number; lng: number };
 
@@ -123,7 +124,9 @@ export function LocationPinPicker({
         className,
       ].join(" ")}
     >
-      <div ref={containerRef} className="h-64 w-full bg-primary/[0.03]" />
+      <MapClickLock hint="Kliknij, aby użyć mapy">
+        <div ref={containerRef} className="h-64 w-full bg-primary/[0.03]" />
+      </MapClickLock>
       <p className="border-t border-primary/10 bg-background px-3 py-2 text-xs text-foreground/55">
         Kliknij mapę lub wybierz adres z podpowiedzi
         {value ? ` · ${value.lat.toFixed(5)}, ${value.lng.toFixed(5)}` : ""}

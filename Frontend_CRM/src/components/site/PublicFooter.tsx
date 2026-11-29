@@ -9,6 +9,7 @@ import {
 } from "@/components/site/SocialIcons";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { copy, useLocale } from "@/lib/i18n";
+import { platformHomeUrl } from "@/lib/saas/platform";
 import type { AgencyPublicProfile } from "@/types";
 
 type PublicFooterProps = {
@@ -23,12 +24,18 @@ export function PublicFooter({ agency }: PublicFooterProps) {
       contact: "Kontakt",
       rights: "Wszelkie prawa zastrzeżone.",
       social: "Media społecznościowe",
+      cookies: "Polityka cookies",
+      favorites: "Ulubione",
+      poweredBy: "Strona działa na",
     },
     en: {
       menu: "Menu",
       contact: "Contact",
       rights: "All rights reserved.",
       social: "Social media",
+      cookies: "Cookie policy",
+      favorites: "Favourites",
+      poweredBy: "Powered by",
     },
   });
 
@@ -36,8 +43,10 @@ export function PublicFooter({ agency }: PublicFooterProps) {
     { href: "/oferty", label: t("public.nav.offers") },
     { href: "/o-nas", label: t("public.nav.about") },
     { href: "/zespol", label: t("public.nav.team") },
+    { href: "/ulubione", label: labels.favorites },
     { href: "/kontakt", label: t("public.nav.contact") },
     { href: "/prywatnosc", label: t("public.nav.privacy") },
+    { href: "/cookies", label: labels.cookies },
   ] as const;
 
   const phone = agency.phone?.trim();
@@ -165,7 +174,20 @@ export function PublicFooter({ agency }: PublicFooterProps) {
           <div className="flex justify-center sm:justify-start">
             <LanguageSwitcher variant="dark" />
           </div>
-          <p className="text-center">© 2026 Proppy CRM. {labels.rights}</p>
+          <p className="text-center">
+            © 2026 {agency.name}. {labels.rights}{" "}
+            <span className="whitespace-nowrap">
+              {labels.poweredBy}{" "}
+              <a
+                href={platformHomeUrl()}
+                target="_blank"
+                rel="noopener"
+                className="font-medium text-background/85 underline-offset-2 transition hover:text-accent hover:underline"
+              >
+                Proppy CRM
+              </a>
+            </span>
+          </p>
           <div className="flex justify-center sm:justify-end">
             <Link
               href="/crm/login"

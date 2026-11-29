@@ -8,6 +8,7 @@
  */
 "use client";
 
+import { Switch } from "@/components/ui/Switch";
 import Link from "next/link";
 import {
   Copy,
@@ -40,6 +41,7 @@ import {
   matchFontPair,
   matchPreset,
 } from "@/lib/site-themes";
+import { DEFAULT_THEME } from "@/lib/agency-settings";
 import type { Locale } from "@/lib/i18n";
 import { toLocalized, type LocalizedString } from "@/lib/localized";
 import type { AgencyThemeSettings } from "@/types";
@@ -565,6 +567,15 @@ function StylePanel({
 /* Motyw strony                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Kolory bazowe motywu (to, od czego startuje każde nowe biuro). */
+const BASE_COLORS = {
+  primary_color: DEFAULT_THEME.primary_color,
+  secondary_color: DEFAULT_THEME.secondary_color,
+  accent_color: DEFAULT_THEME.accent_color,
+  background_color: DEFAULT_THEME.background_color,
+  text_color: DEFAULT_THEME.text_color,
+} as const;
+
 function ThemePanel({
   theme,
   onTheme,
@@ -574,6 +585,10 @@ function ThemePanel({
 }) {
   const activePreset = matchPreset(theme);
   const activeFont = matchFontPair(theme);
+  const isBase = COLOR_FIELDS.every(
+    ({ key }) =>
+      (theme[key] || "").toLowerCase() === BASE_COLORS[key].toLowerCase(),
+  );
 
   return (
     <div className="space-y-5">
@@ -616,7 +631,19 @@ function ThemePanel({
       </section>
 
       <section className="space-y-2">
-        <span className="text-xs text-foreground/55">Własne kolory</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-foreground/55">Własne kolory</span>
+          <button
+            type="button"
+            onClick={() => onTheme(BASE_COLORS)}
+            disabled={isBase}
+            title="Wraca do podstawowego zestawu kolorów platformy"
+            className="inline-flex items-center gap-1 rounded-md border border-primary/15 px-2 py-1 text-[11px] font-medium text-primary transition hover:bg-primary/5 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
+          >
+            <RotateCcw size={12} strokeWidth={2} aria-hidden />
+            Przywróć kolory bazowe
+          </button>
+        </div>
         <div className="space-y-1.5">
           {COLOR_FIELDS.map(({ key, label }) => {
             const value = theme[key] || "#000000";
@@ -679,7 +706,8 @@ function ThemePanel({
       />
 
       <p className="text-[11px] leading-snug text-foreground/45">
-        Logo, favicon i SEO ustawisz w{" "}
+        Zmiany kolorów są widoczne w podglądzie od razu, a na stronie po
+        „Opublikuj”. Logo, favicon i SEO ustawisz w{" "}
         <Link
           href="/crm/settings"
           className="font-medium text-primary underline-offset-2 hover:underline"
@@ -744,17 +772,13 @@ function Toggle({
   return (
     <label className="flex cursor-pointer items-center justify-between text-sm text-foreground/75">
       {label}
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={`relative h-5 w-9 rounded-full transition ${checked ? "bg-sky-600" : "bg-foreground/20"}`}
-      >
-        <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? "left-[1.125rem]" : "left-0.5"}`}
-        />
-      </button>
+      <Switch
+        checked={checked}
+        onChange={onChange}
+        label={label}
+        size="sm"
+        onClass="bg-sky-600"
+      />
     </label>
   );
 }

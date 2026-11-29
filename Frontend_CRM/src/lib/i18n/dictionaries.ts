@@ -224,6 +224,7 @@ const pl = {
     transaction: {
       sale: "Sprzedaż",
       rent: "Wynajem",
+      lease: "Dzierżawa",
     },
     status: {
       draft: "Szkic",
@@ -466,6 +467,7 @@ const en: DeepString<typeof pl> = {
     transaction: {
       sale: "Sale",
       rent: "Rent",
+      lease: "Lease",
     },
     status: {
       draft: "Draft",

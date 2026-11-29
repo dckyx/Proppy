@@ -1,0 +1,13 @@
+# Gotowe obrazy arm64 zbudowane na Macu i wgrane na Pi (bez budowania na karcie SD).
+# Użycie (na Pi):
+#   COMPOSE_FILE=docker-compose.prod.yml:docker-compose.pi.yml:docker-compose.pi-images.yml
+#   docker compose --env-file .env.prod up -d --no-build
+# Instrukcja: DEPLOY-PI.md / sekcja "Pi z samą kartą SD".
+
+services:
+  backend:
+    image: proppy-backend:pi
+  celery:
+    image: proppy-backend:pi
+  frontend:
+    image: proppy-frontend:pi

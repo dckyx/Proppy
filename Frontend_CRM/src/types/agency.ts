@@ -104,6 +104,10 @@ export type AgencyPublicProfile = Pick<
   listing?: AgencyListingFlags;
   /** Biuro demonstracyjne (dane testowe): pokazujemy baner. */
   is_demo?: boolean;
+  /** Domena klienta, pod którą strona publiczna jest kanoniczna (albo null). */
+  canonical_host?: string | null;
+  /** Wszystkie domeny klienta tego biura. */
+  custom_domains?: string[];
   /** Dane do stopki strony biura. */
   nip?: string;
   address?: string;

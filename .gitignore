@@ -23,3 +23,4 @@ _backup*
 *.pdf
 !.env.prod.example
 .env.prod
+celerybeat-schedule*

@@ -7,6 +7,7 @@ import {
   propertyTypeLabel,
   transactionLabel,
 } from "@/lib/property-ui";
+import { FavoriteButton } from "@/components/site/FavoriteButton";
 import { Photo } from "@/components/ui/Photo";
 import { useLocale } from "@/lib/i18n";
 import type { PropertyListItem } from "@/types";
@@ -77,7 +78,7 @@ function CardImage({
   );
 }
 
-export function PropertyCard({
+function PropertyCardInner({
   item,
   variant = "card",
   priority = false,
@@ -163,5 +164,19 @@ export function PropertyCard({
         </p>
       </div>
     </Link>
+  );
+}
+
+/** Karta oferty z serduszkiem „ulubione” w prawym górnym rogu. */
+export function PropertyCard(props: PropertyCardProps) {
+  const compact = props.variant === "compact";
+  return (
+    <div className="relative h-full [&>a]:h-full">
+      <PropertyCardInner {...props} />
+      <FavoriteButton
+        id={Number(props.item.id)}
+        className={compact ? "absolute right-2 top-2 !h-7 !w-7" : "absolute right-3 top-3"}
+      />
+    </div>
   );
 }

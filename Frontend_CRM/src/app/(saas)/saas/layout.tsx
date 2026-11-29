@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { AnalyticsLoader } from "@/components/AnalyticsLoader";
+import { CookieNotice } from "@/components/CookieNotice";
 import { SaasFooter } from "@/components/saas/SaasFooter";
 import { SaasHeader } from "@/components/saas/SaasHeader";
 import { SaasThemeProvider } from "@/lib/saas-theme";
@@ -32,6 +34,8 @@ export default function SaasLayout({
           {children}
         </main>
         <SaasFooter />
+        <AnalyticsLoader />
+        <CookieNotice policyHref="/polityka-cookies" variant="saas" />
       </div>
     </SaasThemeProvider>
   );

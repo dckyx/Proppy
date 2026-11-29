@@ -1,0 +1,18 @@
+import type { Metadata } from "next";
+import { SavedOffers } from "@/components/site/SavedOffers";
+import { agencyMeta } from "@/lib/seo";
+import { getAgency } from "@/lib/tenant";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const tenant = await getAgency();
+  if (!tenant) return { title: "Ulubione" };
+  return {
+    ...agencyMeta({ agency: tenant.agency, host: tenant.host, title: "Ulubione", path: "/ulubione" }),
+    // Lista jest osobista i zapisana w przeglądarce: nie ma czego indeksować.
+    robots: { index: false, follow: false },
+  };
+}
+
+export default function FavoritesPage() {
+  return <SavedOffers />;
+}

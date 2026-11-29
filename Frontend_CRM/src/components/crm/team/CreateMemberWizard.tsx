@@ -341,9 +341,14 @@ export function CreateMemberWizard({ onClose, onCreated }: Props) {
             ariaLabel="Rola nowego użytkownika"
             value={role}
             onChange={setRole}
-            options={ROLE_OPTIONS}
+            options={ROLE_OPTIONS.filter((o) => o.value === "user")}
           />
           <p className="text-xs text-foreground/55">{ROLE_HINT[role]}</p>
+          {(
+            <p className="text-xs text-foreground/55">
+              Uprawnienia administratora nadaje superadmin w panelu platformy.
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-4">
