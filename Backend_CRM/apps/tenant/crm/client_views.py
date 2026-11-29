@@ -19,7 +19,7 @@ from apps.tenant.crm.client_serializers import (
 )
 from apps.tenant.crm.matching import run_matching_for_client
 from apps.tenant.crm.models import Client, ClientPropertyMatch, ClientRequirement
-from apps.tenant.operations.events import client_deletion_decided, client_deletion_requested, emit
+from apps.tenant.operations.notifications.events import client_deletion_decided, client_deletion_requested, emit
 from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 from apps.tenant.properties.property_views import (
     can_edit_assigned,

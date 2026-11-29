@@ -96,7 +96,7 @@ def resolve_offer_assignments(user, data) -> tuple[dict[int, int] | None, Respon
 
 def _execute_user_deletion(actor, user, assignments: dict[int, int]) -> int:
     """Przepisuje oferty i usuwa konto (jedna transakcja). Zwraca liczbę przepisanych ofert."""
-    from apps.tenant.operations.notify import notify_user, write_audit
+    from apps.tenant.operations.notifications.notify import notify_user, write_audit
 
     offers = list(_agent_offers(user))
     candidates = {

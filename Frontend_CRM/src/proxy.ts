@@ -7,10 +7,10 @@
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { AUTH_COOKIES, PLATFORM_ADMIN_PATH, ROOT_DOMAIN } from "@/lib/config";
+import { AUTH_COOKIES, PLATFORM_ADMIN_PATH, ROOT_DOMAIN } from "@/lib/core/config";
 import { setAuthCookies } from "@/lib/auth/cookies";
 import { refreshAccessToken } from "@/lib/auth/silent-refresh";
-import { parseHost, TENANT_HEADERS } from "@/lib/host";
+import { parseHost, TENANT_HEADERS } from "@/lib/core/host";
 
 /** Dopina nagłówki tenanta (kind / slug / host) do requestu. */
 function withTenant(request: NextRequest, host: string) {

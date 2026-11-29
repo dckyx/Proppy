@@ -84,7 +84,7 @@ def notify_staff(
             link_url=link_url,
         )
         if email_kind:
-            from apps.tenant.operations.emails import agency_name, send_email
+            from apps.tenant.operations.notifications.emails import agency_name, send_email
 
             send_email(
                 user,

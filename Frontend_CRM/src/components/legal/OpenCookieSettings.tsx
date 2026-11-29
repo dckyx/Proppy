@@ -1,6 +1,6 @@
 "use client";
 
-import { openCookieSettings } from "@/lib/cookie-consent";
+import { openCookieSettings } from "@/lib/privacy/cookie-consent";
 
 export function OpenCookieSettings({
   label,

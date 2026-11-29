@@ -6,10 +6,10 @@ import { DemoBanner } from "@/components/shared/DemoBanner";
 import { ContactStrip } from "@/components/site/layout/ContactStrip";
 import { PublicFooter } from "@/components/site/layout/PublicFooter";
 import { PublicHeader } from "@/components/site/layout/PublicHeader";
-import { agencyMeta } from "@/lib/seo";
-import { TENANT_HEADERS } from "@/lib/host";
-import { getTenantBootstrap } from "@/lib/tenant";
-import { AgencyShell } from "@/lib/theme";
+import { agencyMeta } from "@/lib/site/seo";
+import { TENANT_HEADERS } from "@/lib/core/host";
+import { getTenantBootstrap } from "@/lib/site/tenant";
+import { AgencyShell } from "@/lib/site/theme";
 
 export async function generateMetadata(): Promise<Metadata> {
   const bootstrap = await getTenantBootstrap();

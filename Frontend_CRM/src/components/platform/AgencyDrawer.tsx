@@ -4,7 +4,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type Agency } from "@/lib/platform-admin";
+import { type Agency } from "@/lib/platform/platform-admin";
 import { DemoTab } from "./DemoTab";
 import { Badge, Modal, Segmented } from "./ui";
 import { ActionsTab } from "./agency-tabs/ActionsTab";

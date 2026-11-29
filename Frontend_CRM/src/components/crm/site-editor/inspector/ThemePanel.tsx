@@ -12,7 +12,7 @@ import {
   THEME_PRESETS,
   matchFontPair,
   matchPreset,
-} from "@/lib/site-themes";
+} from "@/lib/site/site-themes";
 import type { AgencyThemeSettings } from "@/types";
 import { BASE_COLORS } from "./StylePanel";
 import { Segmented } from "./controls";

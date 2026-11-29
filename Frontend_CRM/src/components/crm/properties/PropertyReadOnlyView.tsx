@@ -17,7 +17,7 @@ import {
   formatPrice,
   propertyTypeLabel,
   transactionLabel,
-} from "@/lib/property-ui";
+} from "@/lib/site/property-ui";
 import type { CrmPropertyDetail } from "@/lib/crm/properties";
 import { DOC_CATEGORY_LABELS } from "@/lib/crm/property-labels";
 

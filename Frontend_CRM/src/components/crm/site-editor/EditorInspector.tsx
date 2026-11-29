@@ -16,13 +16,13 @@ import {
   Trash2,
   Type,
 } from "@/components/crm/icons";
-import type { ModuleAction } from "@/lib/site-editor/protocol";
+import type { ModuleAction } from "@/lib/site/editor/protocol";
 import {
   MODULE_LABELS,
   type ModuleStyle,
   type SiteModule,
-} from "@/lib/site-layout";
-import {} from "@/lib/site-themes";
+} from "@/lib/site/layout";
+import {} from "@/lib/site/site-themes";
 import type { Locale } from "@/lib/i18n";
 import type { AgencyThemeSettings } from "@/types";
 import { MODULE_ICONS } from "./EditorPalette";

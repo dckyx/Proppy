@@ -14,7 +14,7 @@ import {
   onOpenCookieSettings,
   saveConsent,
   useStoredConsent,
-} from "@/lib/cookie-consent";
+} from "@/lib/privacy/cookie-consent";
 import { copy, useLocale } from "@/lib/i18n";
 
 export function CookieNotice({

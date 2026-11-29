@@ -3,7 +3,7 @@
  */
 
 import { ContactModule, HeroModule, ModuleStyle, SiteModule, SiteModuleType, SitePages, TextModule } from "./model";
-import { L } from "@/lib/localized";
+import { L } from "@/lib/site/localized";
 
 
 /** Domyślny styl zależny od typu — hero na kolorze głównym itd. */

@@ -20,7 +20,7 @@ import {
   filtersFromSearchParams,
   mainImage,
   propertyTypeLabel,
-} from "@/lib/property-ui";
+} from "@/lib/site/property-ui";
 import {
   distanceKm,
   getOffersMapArea,
@@ -29,7 +29,7 @@ import {
   setOffersMapOpen,
   subscribeOffersMapArea,
   type OffersMapArea,
-} from "@/lib/offers-map-area";
+} from "@/lib/site/offers-map-area";
 import {
   getOffersFilters,
   patchOffersFilters,
@@ -37,7 +37,7 @@ import {
   seedOffersFilters,
   subscribeOffersFilters,
   syncOffersUrl,
-} from "@/lib/offers-filters";
+} from "@/lib/site/offers-filters";
 import { PropertyFiltersForm } from "@/components/site/offers/PropertyFiltersForm";
 import { useLocale } from "@/lib/i18n";
 import { MapCanvas } from "./map/MapCanvas";

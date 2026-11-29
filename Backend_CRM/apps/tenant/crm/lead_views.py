@@ -20,7 +20,7 @@ from apps.tenant.crm.pipeline_serializers import AppointmentSerializer, LeadSeri
 from apps.tenant.crm.client_serializers import ClientDetailSerializer
 from apps.tenant.crm.models import Client
 from apps.tenant.crm.models import Lead
-from apps.tenant.operations.events import emit, lead_created
+from apps.tenant.operations.notifications.events import emit, lead_created
 from apps.tenant.users.permissions import CrmAuthMixin
 
 logger = logging.getLogger(__name__)

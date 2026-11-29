@@ -8,14 +8,14 @@ from django.utils import timezone
 from django_tenants.test.cases import TenantTestCase
 
 from apps.tenant.crm.models import Appointment, Client
-from apps.tenant.operations.appointment_notify import (
+from apps.tenant.operations.notifications.appointments import (
     DISPLAY_TZ,
     notify_appointment,
     send_due_reminders,
 )
-from apps.tenant.operations.calendar_ics import appointment_title, build_ics
+from apps.tenant.crm.calendar_ics import appointment_title, build_ics
 from apps.tenant.operations.models import Notification
-from apps.tenant.operations.notify import notify_staff
+from apps.tenant.operations.notifications.notify import notify_staff
 
 User = get_user_model()
 
@@ -197,7 +197,7 @@ class ClientFixture(NotificationsTestCase):
 
 class ClientEmailTests(ClientFixture):
     def test_html_mail_has_offer_link_agent_and_no_login_address(self):
-        from apps.tenant.operations.client_mail import send_client_email
+        from apps.tenant.operations.notifications.client_mail import send_client_email
 
         appt = self.viewing()
         self.assertTrue(
@@ -221,7 +221,7 @@ class ClientEmailTests(ClientFixture):
         self.assertIsNotNone(appt.client_notified_at)
 
     def test_no_client_email_means_nothing_sent(self):
-        from apps.tenant.operations.client_mail import send_client_email
+        from apps.tenant.operations.notifications.client_mail import send_client_email
 
         self.client_row.email = ""
         self.client_row.save()
@@ -232,7 +232,7 @@ class ClientEmailTests(ClientFixture):
         self.assertIsNone(appt.client_notified_at)
 
     def test_html_is_escaped(self):
-        from apps.tenant.operations.client_mail import render
+        from apps.tenant.operations.notifications.client_mail import render
 
         self.prop.title = "<script>alert(1)</script>"
         self.prop.save()
@@ -326,7 +326,7 @@ class AcquisitionTests(NotificationsTestCase):
         self.assertEqual(data["client_name"], "Maria Nowak")
 
     def test_client_email_never_sent_for_acquisition(self):
-        from apps.tenant.operations.client_mail import send_client_email
+        from apps.tenant.operations.notifications.client_mail import send_client_email
 
         self.client_row.email = "jan@klient.pl"
         self.client_row.save()

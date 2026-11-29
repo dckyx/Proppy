@@ -8,7 +8,7 @@ import {
   call,
   type Passkey,
   type PlatformSettings,
-} from "@/lib/platform-admin";
+} from "@/lib/platform/platform-admin";
 import { useAdmin } from "./context";
 import {
   Button,

@@ -26,8 +26,8 @@ import {
   type Agency,
   type Inquiry,
   type PlatformSettings,
-} from "@/lib/platform-admin";
-import { useSaasTheme, type SaasTheme } from "@/lib/saas-theme";
+} from "@/lib/platform/platform-admin";
+import { useSaasTheme, type SaasTheme } from "@/lib/platform/saas-theme";
 import { ProppyLogo } from "@/components/brand/ProppyLogo";
 import { AdminContext } from "./context";
 import { AgenciesPage } from "./AgenciesPage";

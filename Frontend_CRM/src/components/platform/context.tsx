@@ -2,7 +2,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Agency, PlatformSettings } from "@/lib/platform-admin";
+import type { Agency, PlatformSettings } from "@/lib/platform/platform-admin";
 
 export type AdminCtx = {
   agencies: Agency[] | null;

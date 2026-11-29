@@ -15,13 +15,13 @@ import {
   hasMapArea,
   withoutMapArea,
   type PropertyFilters,
-} from "@/lib/property-ui";
-import type { OffersMapArea } from "@/lib/offers-map-area";
-import { filterProperties } from "@/lib/offers-filters";
-import { normalizeSiteLayout, type SitePageKey } from "@/lib/site-layout";
+} from "@/lib/site/property-ui";
+import type { OffersMapArea } from "@/lib/site/offers-map-area";
+import { filterProperties } from "@/lib/site/offers-filters";
+import { normalizeSiteLayout, type SitePageKey } from "@/lib/site/layout";
 import { translate } from "@/lib/i18n";
 import { getServerLocale } from "@/lib/i18n/server";
-import { getAgency, getProperties, getTeam } from "@/lib/tenant";
+import { getAgency, getProperties, getTeam } from "@/lib/site/tenant";
 
 type RawSearchParams = { [key: string]: string | string[] | undefined };
 

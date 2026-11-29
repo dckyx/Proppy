@@ -15,13 +15,13 @@ import { useLocale } from "@/lib/i18n";
 import {
   filtersFromSearchParams,
   type PropertyFilters,
-} from "@/lib/property-ui";
+} from "@/lib/site/property-ui";
 import {
   getOffersMapOpen,
   setOffersMapArea,
   setOffersMapOpen,
   subscribeOffersMapArea,
-} from "@/lib/offers-map-area";
+} from "@/lib/site/offers-map-area";
 import {
   getOffersFilters,
   resetOffersFiltersSeed,
@@ -29,7 +29,7 @@ import {
   setOffersFilters,
   subscribeOffersFilters,
   syncOffersUrl,
-} from "@/lib/offers-filters";
+} from "@/lib/site/offers-filters";
 import { useSearchParams } from "next/navigation";
 
 type FiltersSize = "small" | "medium" | "large";

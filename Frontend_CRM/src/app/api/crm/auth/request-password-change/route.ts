@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { ApiError, apiPost } from "@/lib/api";
-import { AUTH_COOKIES } from "@/lib/config";
+import { ApiError, apiPost } from "@/lib/core/api";
+import { AUTH_COOKIES } from "@/lib/core/config";
 import { clearAuthCookies } from "@/lib/auth/cookies";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 

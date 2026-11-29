@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { Agency } from "@/lib/platform-admin";
+import type { Agency } from "@/lib/platform/platform-admin";
 import { AgencyDrawer } from "./AgencyDrawer";
 import { useAdmin } from "./context";
 import { NewAgencyModal } from "./NewAgencyModal";

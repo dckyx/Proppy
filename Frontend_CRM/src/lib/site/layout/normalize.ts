@@ -6,7 +6,7 @@ import { createModule, defaultSitePages } from "./factory";
 import { MODULE_FIELDS } from "./fields";
 import { MAX_MODULES, MODULE_TYPES, SITE_PAGE_KEYS, isModuleAllowed } from "./meta";
 import { SiteLayout, SiteModule, SiteModuleType, SitePageKey, SitePages } from "./model";
-import { L, toLocalized } from "@/lib/localized";
+import { L, toLocalized } from "@/lib/site/localized";
 
 function localizeModuleProps(
   type: SiteModuleType,

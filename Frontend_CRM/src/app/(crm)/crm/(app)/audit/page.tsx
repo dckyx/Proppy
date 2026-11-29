@@ -3,7 +3,7 @@
  */
 "use client";
 
-import { useResource } from "@/lib/use-resource";
+import { useResource } from "@/lib/core/use-resource";
 import { useState } from "react";
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
 import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";

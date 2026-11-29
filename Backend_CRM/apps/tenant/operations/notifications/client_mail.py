@@ -20,8 +20,8 @@ from django.db import connection
 from django.utils import timezone
 from django.utils.text import slugify
 
-from apps.tenant.operations.appointment_notify import appointment_location
-from apps.tenant.operations.calendar_ics import build_ics
+from apps.tenant.operations.notifications.appointments import appointment_location
+from apps.tenant.crm.calendar_ics import build_ics
 
 logger = logging.getLogger(__name__)
 

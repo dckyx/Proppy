@@ -2,7 +2,7 @@
  * Rozpoznawanie hosta: SaaS, strona agencji (tenant) lub zarezerwowany slug.
  */
 
-import { ROOT_DOMAIN } from "@/lib/config";
+import { ROOT_DOMAIN } from "@/lib/core/config";
 
 export const TENANT_HEADERS = {
   kind: "x-tenant-kind",

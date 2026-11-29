@@ -9,13 +9,13 @@ import {
   withoutCity,
   withoutMapArea,
   type PropertyFilters,
-} from "@/lib/property-ui";
+} from "@/lib/site/property-ui";
 import {
   distanceKm,
   getOffersMapArea,
   replaceOffersSearchParams,
   type OffersMapArea,
-} from "@/lib/offers-map-area";
+} from "@/lib/site/offers-map-area";
 
 type Listener = () => void;
 

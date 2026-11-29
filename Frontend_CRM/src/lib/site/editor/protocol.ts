@@ -12,7 +12,7 @@ import type {
   SiteModule,
   SiteModuleType,
   SitePageKey,
-} from "@/lib/site-layout";
+} from "@/lib/site/layout";
 import type { AgencyThemeSettings } from "@/types";
 
 const EDITOR_SOURCE = "site-editor";

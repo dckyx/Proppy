@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart } from "lucide-react";
-import { toggleFavorite, useFavorites } from "@/lib/favorites";
+import { toggleFavorite, useFavorites } from "@/lib/site/favorites";
 import { copy, useLocale } from "@/lib/i18n";
 
 /** Serduszko „ulubione”: zapis tylko w przeglądarce, na świadome kliknięcie. */

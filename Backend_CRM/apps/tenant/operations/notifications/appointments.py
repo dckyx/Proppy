@@ -8,14 +8,14 @@ from datetime import timedelta
 from django.utils import timezone
 from zoneinfo import ZoneInfo
 
-from apps.tenant.operations.calendar_ics import (
+from apps.tenant.crm.calendar_ics import (
     REMINDER_MINUTES,
     appointment_title,
     attendee_names,
     build_ics,
 )
-from apps.tenant.operations.emails import agency_name, send_email
-from apps.tenant.operations.notify import notify_user
+from apps.tenant.operations.notifications.emails import agency_name, send_email
+from apps.tenant.operations.notifications.notify import notify_user
 
 logger = logging.getLogger(__name__)
 

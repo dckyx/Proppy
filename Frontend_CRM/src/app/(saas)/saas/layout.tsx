@@ -4,8 +4,8 @@ import { AnalyticsLoader } from "@/components/legal/AnalyticsLoader";
 import { CookieNotice } from "@/components/legal/CookieNotice";
 import { SaasFooter } from "@/components/saas/SaasFooter";
 import { SaasHeader } from "@/components/saas/SaasHeader";
-import { SaasThemeProvider } from "@/lib/saas-theme";
-import { saasMeta } from "@/lib/seo";
+import { SaasThemeProvider } from "@/lib/platform/saas-theme";
+import { saasMeta } from "@/lib/site/seo";
 
 const saasDisplay = Bricolage_Grotesque({
   subsets: ["latin", "latin-ext"],

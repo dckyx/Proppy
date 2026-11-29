@@ -5,7 +5,7 @@
  * też między stronami i dla kolorów. Szybkie serie tego samego pola
  * (pisanie / suwak koloru) są łączone w jeden krok historii.
  */
-import type { SitePages } from "@/lib/site-layout";
+import type { SitePages } from "@/lib/site/layout";
 import type { AgencyThemeSettings } from "@/types";
 
 export type EditorDoc = {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ApiError, apiPost } from "@/lib/api";
+import { ApiError, apiPost } from "@/lib/core/api";
 import { setAuthCookies } from "@/lib/auth/cookies";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 

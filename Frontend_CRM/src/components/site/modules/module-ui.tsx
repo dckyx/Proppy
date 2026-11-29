@@ -11,7 +11,7 @@ import type {
   ModuleBackground,
   ModuleSize,
   ModuleStyle,
-} from "@/lib/site-layout";
+} from "@/lib/site/layout";
 
 export const BACKGROUND_CLASS: Record<ModuleBackground, string> = {
   none: "",

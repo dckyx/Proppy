@@ -8,7 +8,7 @@ import {
   type Agency,
   type CreatedAgency,
   type DemoCredentials,
-} from "@/lib/platform-admin";
+} from "@/lib/platform/platform-admin";
 import { useAdmin } from "./context";
 import { CredentialsBlock } from "./NewDemoModal";
 import { Button, CopyButton, Field, Modal, useConfirm, useToast } from "./ui";

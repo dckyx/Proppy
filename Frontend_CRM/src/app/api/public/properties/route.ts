@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ApiError, apiGet } from "@/lib/api";
+import { ApiError, apiGet } from "@/lib/core/api";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 import type { Paginated, PropertyListItem } from "@/types";
 

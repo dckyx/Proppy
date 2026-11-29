@@ -3,7 +3,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { AUTH_COOKIES } from "@/lib/config";
+import { AUTH_COOKIES } from "@/lib/core/config";
 
 const ACCESS_MAX_AGE = 60 * 30; // 30 minut (odnawiane po cichu w proxy.ts)
 const REFRESH_MAX_AGE = 60 * 60 * 24 * 7; // 7 dni

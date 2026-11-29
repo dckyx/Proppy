@@ -3,7 +3,7 @@
 
 import { RefreshCw, ScrollText } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { call, type AuditEntry } from "@/lib/platform-admin";
+import { call, type AuditEntry } from "@/lib/platform/platform-admin";
 import { auditInfo, type AuditGroup } from "./audit-labels";
 import { useAdmin } from "./context";
 import {

@@ -2,7 +2,7 @@
  * Wywołania API nieruchomości w CRM przez proxy Next.js (/api/crm/...).
  */
 
-import { withUploadRetry } from "@/lib/upload-retry";
+import { withUploadRetry } from "@/lib/core/upload-retry";
 import { crmFetch } from "@/lib/crm/http";
 
 export type CrmPropertyListItem = {

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ChangePasswordForm } from "@/components/crm/auth/ChangePasswordForm";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getTenantBootstrap } from "@/lib/tenant";
-import { AgencyShell } from "@/lib/theme";
+import { getTenantBootstrap } from "@/lib/site/tenant";
+import { AgencyShell } from "@/lib/site/theme";
 
 export const metadata: Metadata = { title: "Ustaw hasło" };
 

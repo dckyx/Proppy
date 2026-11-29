@@ -4,7 +4,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { call, type Agency } from "@/lib/platform-admin";
+import { call, type Agency } from "@/lib/platform/platform-admin";
 import { useAdmin } from "../context";
 import { Button, dateTime, useConfirm, useToast } from "../ui";
 

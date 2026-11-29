@@ -5,7 +5,7 @@ import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/ui/Turnstile";
 import { AnimatePresence, motion } from "motion/react";
 import { Collapse } from "@/components/ui/Collapse";
 import { leadCreateSchema } from "@/schemas/lead";
-import { mapApiErrorBody } from "@/lib/api-errors";
+import { mapApiErrorBody } from "@/lib/core/api-errors";
 import { useLocale } from "@/lib/i18n";
 
 type LeadFormProps = {

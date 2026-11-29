@@ -8,7 +8,7 @@ import {
   formatPrice,
   propertyTypeLabel,
   transactionLabel,
-} from "@/lib/property-ui";
+} from "@/lib/site/property-ui";
 
 export type MapPoint = {
   id: number;

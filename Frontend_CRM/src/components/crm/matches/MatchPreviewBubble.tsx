@@ -5,7 +5,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { portalRoot } from "@/lib/portal-root";
+import { portalRoot } from "@/lib/platform/portal-root";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import type { CrmMatch } from "@/lib/crm/clients";

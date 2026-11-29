@@ -3,7 +3,7 @@
 /** Formularz lokalizacji oferty: wyszukiwarka adresu, mapa, widoczność na WWW. */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { GeocodeResult } from "@/lib/geocode";
+import type { GeocodeResult } from "@/lib/site/geocode";
 import { LocationPinPicker } from "@/components/crm/properties/LocationPinPicker";
 import { FormField, inputClass } from "@/components/crm/ui";
 

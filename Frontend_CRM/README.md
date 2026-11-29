@@ -48,8 +48,12 @@ src/
 │   └── vendor/          kod zewnętrzny wklejony 1:1 (React Bits), pomijany przez lint
 ├── lib/
 │   ├── crm/             funkcje wywołujące API (jeden plik na zasób) + http.ts
+│   ├── auth/            sesja, ciasteczka, ciche odświeżanie tokenu
+│   ├── core/            infrastruktura: klient API, konfiguracja, host, ponawianie uploadu
 │   ├── i18n/            tłumaczenia PL/EN
-│   └── …                narzędzia: motywy, układ strony, filtry ofert, SEO
+│   ├── platform/        konsola administratora platformy i strona SaaS
+│   ├── privacy/         zgoda na cookies, identyfikator odwiedzającego
+│   └── site/            strona publiczna: motyw, SEO, filtry ofert, layout/ i editor/
 ├── schemas/             walidacja formularzy (zod)
 └── types/               typy domenowe zgodne z API
 ```

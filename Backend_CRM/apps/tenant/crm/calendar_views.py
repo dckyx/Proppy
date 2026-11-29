@@ -71,7 +71,7 @@ def viewing_queryset():
 def _notify_appointment(appt, kind: str, actor, only=None) -> None:
     """E-mail + dzwonek dla agentów spotkania; błąd poczty nie psuje zapisu."""
     try:
-        from apps.tenant.operations.appointment_notify import notify_appointment
+        from apps.tenant.operations.notifications.appointments import notify_appointment
 
         notify_appointment(appt, kind, actor=actor, only=only)
     except Exception:  # noqa: BLE001
@@ -83,7 +83,7 @@ def _truthy(value) -> bool:
 
 
 def _email_client(request, appt, kind: str) -> bool:
-    from apps.tenant.operations.client_mail import send_client_email, site_base_url
+    from apps.tenant.operations.notifications.client_mail import send_client_email, site_base_url
 
     return send_client_email(appt, kind, site_base_url(request))
 
@@ -126,7 +126,7 @@ class AppointmentIcsView(CrmAuthMixin, APIView):
             return Response({"detail": "Nie znaleziono spotkania."}, status=404)
         from django.http import HttpResponse
 
-        from apps.tenant.operations.calendar_ics import build_ics
+        from apps.tenant.crm.calendar_ics import build_ics
 
         resp = HttpResponse(
             build_ics(appt), content_type="text/calendar; charset=utf-8"
@@ -183,7 +183,7 @@ class CalendarExportView(CrmAuthMixin, APIView):
     def get(self, request):
         from django.http import HttpResponse
 
-        from apps.tenant.operations.calendar_ics import build_calendar
+        from apps.tenant.crm.calendar_ics import build_calendar
 
         qs = _calendar_scope(request, appointment_queryset()).exclude(status="cancelled")
         resp = HttpResponse(
@@ -385,7 +385,7 @@ class CalendarFeedView(APIView):
 
         from django.http import HttpResponse
 
-        from apps.tenant.operations.calendar_ics import build_calendar
+        from apps.tenant.crm.calendar_ics import build_calendar
 
         user = (
             User.objects.filter(

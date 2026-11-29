@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/core/api";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 import { leadCreateSchema } from "@/schemas/lead";
-import { createLead } from "@/lib/tenant";
+import { createLead } from "@/lib/site/tenant";
 
 /** BFF: lead ze strony → Django /api/public/leads/ */
 export async function POST(request: Request) {

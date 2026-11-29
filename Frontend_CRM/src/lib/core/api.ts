@@ -10,9 +10,9 @@ import {
   API_URL,
   AUTH_COOKIES,
   TENANT_HOST_HEADER,
-} from "@/lib/config";
-import { mapApiErrorBody } from "@/lib/api-errors";
-import { clientIpHeaders } from "@/lib/client-ip";
+} from "@/lib/core/config";
+import { mapApiErrorBody } from "@/lib/core/api-errors";
+import { clientIpHeaders } from "@/lib/core/client-ip";
 
 export class ApiError extends Error {
   constructor(

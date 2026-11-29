@@ -5,8 +5,8 @@ from django.dispatch import Signal
 from django_tenants.test.cases import TenantTestCase
 
 from apps.tenant.crm.models import Client, DeletionRequest, Lead
-from apps.tenant.operations import event_handlers  # noqa: F401  (rejestracja odbiorników)
-from apps.tenant.operations.events import (
+from apps.tenant.operations.notifications import handlers  # noqa: F401  (rejestracja odbiorników)
+from apps.tenant.operations.notifications.events import (
     client_deletion_decided,
     emit,
     entity_changed,
@@ -96,6 +96,6 @@ class DomainEventTests(TenantTestCase):
 
         signal.connect(broken)
         signal.connect(working)
-        with self.assertLogs("apps.tenant.operations.events", level="WARNING"):
+        with self.assertLogs("apps.tenant.operations.notifications.events", level="WARNING"):
             emit(signal)
         self.assertEqual(calls, [1])

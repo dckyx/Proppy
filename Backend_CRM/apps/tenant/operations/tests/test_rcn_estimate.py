@@ -6,7 +6,7 @@ import random
 import pandas as pd
 from django.test import SimpleTestCase
 
-from apps.tenant.operations import rcn
+from apps.tenant.operations.valuation import rcn
 
 
 def _frame(n=60, seed=1):

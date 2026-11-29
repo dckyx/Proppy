@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/ui/Turnstile";
 import { copy, useLocale } from "@/lib/i18n";
-import { sendContact } from "@/lib/saas/platform";
+import { sendContact } from "@/lib/platform/platform";
 
 const field =
   "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-[#1e3a5f] focus:ring-4 focus:ring-[#1e3a5f]/10 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:focus:border-[#9ec5e8] dark:focus:ring-[#9ec5e8]/10";

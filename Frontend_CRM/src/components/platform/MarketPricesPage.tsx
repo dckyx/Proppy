@@ -3,7 +3,7 @@
 
 import { Download, LineChart, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AdminApiError, call } from "@/lib/platform-admin";
+import { AdminApiError, call } from "@/lib/platform/platform-admin";
 import { useAdmin } from "./context";
 import {
   Button,

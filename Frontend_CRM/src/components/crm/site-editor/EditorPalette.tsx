@@ -39,7 +39,7 @@ import {
   Users,
   type LucideIcon,
 } from "@/components/crm/icons";
-import { DND_NEW_MODULE } from "@/lib/site-editor/protocol";
+import { DND_NEW_MODULE } from "@/lib/site/editor/protocol";
 import {
   MAX_MODULES,
   MODULE_DESCRIPTIONS,
@@ -49,8 +49,8 @@ import {
   type ModuleSize,
   type SiteModule,
   type SiteModuleType,
-} from "@/lib/site-layout";
-import { resolveLocalized } from "@/lib/localized";
+} from "@/lib/site/layout";
+import { resolveLocalized } from "@/lib/site/localized";
 
 export const MODULE_ICONS: Record<SiteModuleType, LucideIcon> = {
   hero: PanelTop,

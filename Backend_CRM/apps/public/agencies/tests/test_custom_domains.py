@@ -7,7 +7,7 @@ from django_tenants.test.cases import TenantTestCase
 from Backend_CRM.tenant_host_middleware import TenantHostHeaderMiddleware
 from apps.public.agencies import domains
 from apps.public.agencies.models import Domain
-from apps.tenant.operations.client_mail import site_base_url
+from apps.tenant.operations.notifications.client_mail import site_base_url
 
 ROOT = "test.com"
 

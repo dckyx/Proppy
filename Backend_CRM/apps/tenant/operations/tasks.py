@@ -35,7 +35,7 @@ def _analyze_rcn(prop, loc, radius: int):
     Moduł importujemy tu, nie na górze pliku — brak biblioteki nie może
     wywrócić całego zadania, tylko zakończyć się estymacją z komunikatem.
     """
-    from apps.tenant.operations.rcn import analyze_address, analyze_around_point
+    from apps.tenant.operations.valuation.rcn import analyze_address, analyze_around_point
 
     property_type = prop.property_type or "flat"
     area = float(prop.area) if prop.area else None
@@ -140,8 +140,8 @@ def _execute_valuation(
     record, schema_name: str, agency_name: str, logos: dict | None = None
 ) -> dict:
     """Właściwa wycena: RCN (z fallbackiem na estymację) -> PDF -> zapis wyniku."""
-    from apps.tenant.operations.pdf import save_valuation_pdf
-    from apps.tenant.operations.rcn import default_radius_for_type
+    from apps.tenant.operations.valuation.pdf import save_valuation_pdf
+    from apps.tenant.operations.valuation.rcn import default_radius_for_type
 
     prop = record.property
     loc = getattr(prop, "location", None)
@@ -395,7 +395,7 @@ def run_rewatermark(schema_name: str) -> dict:
 def send_appointment_reminders() -> dict:
     """Co kilka minut (celery beat): przypomnienia o spotkaniach we wszystkich biurach."""
     from apps.public.agencies.models import Agency
-    from apps.tenant.operations.appointment_notify import send_due_reminders
+    from apps.tenant.operations.notifications.appointments import send_due_reminders
 
     total = 0
     schemas = (

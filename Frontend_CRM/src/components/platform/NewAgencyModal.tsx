@@ -3,8 +3,8 @@
 
 import { CheckCircle2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { call, type CreatedAgency, type NewAgency } from "@/lib/platform-admin";
-import { checkSlugAvailable } from "@/lib/saas/platform";
+import { call, type CreatedAgency, type NewAgency } from "@/lib/platform/platform-admin";
+import { checkSlugAvailable } from "@/lib/platform/platform";
 import { useAdmin } from "./context";
 import { Button, CopyButton, Field, Modal, useToast } from "./ui";
 

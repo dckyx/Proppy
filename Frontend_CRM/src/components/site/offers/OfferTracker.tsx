@@ -6,9 +6,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { useStoredConsent } from "@/lib/cookie-consent";
-import { clearRecent, recordRecent } from "@/lib/favorites";
-import { clearVisitorId, getOrCreateVisitorId } from "@/lib/visitor";
+import { useStoredConsent } from "@/lib/privacy/cookie-consent";
+import { clearRecent, recordRecent } from "@/lib/site/favorites";
+import { clearVisitorId, getOrCreateVisitorId } from "@/lib/privacy/visitor";
 
 export function OfferTracker({ propertyId }: { propertyId: number }) {
   const { ready, consent } = useStoredConsent();

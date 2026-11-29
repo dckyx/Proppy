@@ -7,7 +7,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { portalRoot } from "@/lib/portal-root";
+import { portalRoot } from "@/lib/platform/portal-root";
 import { motion } from "motion/react";
 import { X } from "@/components/crm/icons";
 

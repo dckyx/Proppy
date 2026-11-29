@@ -1,6 +1,6 @@
 import { CookiePolicy } from "@/components/legal/CookiePolicy";
 import { SaasSubpage } from "@/components/saas/SaasSubpage";
-import { ROOT_DOMAIN } from "@/lib/config";
+import { ROOT_DOMAIN } from "@/lib/core/config";
 import { getServerLocale } from "@/lib/i18n/server";
 
 export const metadata = { title: "Polityka cookies" };

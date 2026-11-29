@@ -5,7 +5,7 @@
 
 import { KeyRound, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { call, type Agency, type AgencyUser } from "@/lib/platform-admin";
+import { call, type Agency, type AgencyUser } from "@/lib/platform/platform-admin";
 import { useAdmin } from "../context";
 import {
   Badge,

@@ -6,7 +6,7 @@ import {
   isOffline,
   isRetryableStatus,
   mapApiErrorBody,
-} from "@/lib/api-errors";
+} from "@/lib/core/api-errors";
 
 class UploadError extends Error {
   constructor(

@@ -3,7 +3,7 @@
 
 import { Check, Inbox, Mail, Phone, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { call, type Inquiry } from "@/lib/platform-admin";
+import { call, type Inquiry } from "@/lib/platform/platform-admin";
 import { useAdmin } from "./context";
 import {
   Badge,

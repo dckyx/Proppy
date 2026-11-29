@@ -10,9 +10,9 @@ import {
   type ModuleField,
   type SiteModule,
   type StatsItem,
-} from "@/lib/site-layout";
+} from "@/lib/site/layout";
 import type { Locale } from "@/lib/i18n";
-import { toLocalized, type LocalizedString } from "@/lib/localized";
+import { toLocalized, type LocalizedString } from "@/lib/site/localized";
 import { inputClass } from "./controls";
 
 export function ContentPanel({

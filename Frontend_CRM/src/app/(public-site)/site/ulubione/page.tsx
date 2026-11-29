@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SavedOffers } from "@/components/site/offers/SavedOffers";
-import { agencyMeta } from "@/lib/seo";
-import { getAgency } from "@/lib/tenant";
+import { agencyMeta } from "@/lib/site/seo";
+import { getAgency } from "@/lib/site/tenant";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getAgency();

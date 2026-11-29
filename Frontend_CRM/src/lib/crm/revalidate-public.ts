@@ -4,8 +4,8 @@
  */
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { apiGet } from "@/lib/api";
-import { parseHost } from "@/lib/host";
+import { apiGet } from "@/lib/core/api";
+import { parseHost } from "@/lib/core/host";
 
 type RevalidateOpts = { slug?: string | null; id?: number | string | null };
 

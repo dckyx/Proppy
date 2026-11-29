@@ -24,7 +24,12 @@ Backend_CRM/
         ├── crm/              klienci, leady, dopasowania, kalendarz, zadania, umowy
         ├── properties/       oferty, lokalizacja (PostGIS), galeria, dokumenty
         ├── dictionaries/     słowniki: ogrzewanie, media, zabezpieczenia, udogodnienia
-        └── operations/       audyt, powiadomienia, wyceny (RCN), eksport na portale
+        └── operations/       modele (audyt, powiadomienia, wyceny, eksporty) i podział kodu:
+            ├── valuation/    wycena z rejestru RCN (rcn.py), raport PDF, widoki wyceny
+            ├── exports/      eksport ofert na portale
+            ├── notifications/ powiadomienia, e-maile, zdarzenia domenowe, dziennik audytu
+            ├── agency/       ustawienia biura, branding, znaki wodne
+            └── tasks.py      zadania Celery (wycena, portale, przypomnienia)
 ```
 
 ## Warstwy w aplikacjach
@@ -37,7 +42,7 @@ W każdej aplikacji obowiązuje ten sam podział, więc łatwo znaleźć kod:
 | `*_serializers.py` | zamiana modeli na JSON i walidacja danych wejściowych |
 | `*_views.py` | endpointy (logika żądania) |
 | `*_urls.py` | adresy endpointów |
-| `matching.py`, `rcn.py`, `heat.py` | logika biznesowa (dopasowania, wycena, „gorące” oferty) |
+| `matching.py`, `valuation/rcn.py`, `heat.py` | logika biznesowa (dopasowania, wycena, „gorące” oferty) |
 | `tasks.py` | zadania Celery (wycena, eksport na portale) |
 
 `api/public/*` – dane dla wizytówek (bez logowania), `api/crm/*` – panel (JWT).

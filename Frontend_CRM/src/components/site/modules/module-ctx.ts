@@ -1,12 +1,12 @@
 /**
  * Wspólny kontekst renderowania modułu: dane, język i wyliczone style.
  */
-import type { TeamMember } from "@/lib/tenant";
+import type { TeamMember } from "@/lib/site/tenant";
 import type { AgencyPublicProfile, PropertyListItem } from "@/types";
 import type { Locale } from "@/lib/i18n";
-import type { OffersMapArea } from "@/lib/offers-map-area";
-import type { PropertyFilters } from "@/lib/property-ui";
-import type { ModuleStyle, SiteModule } from "@/lib/site-layout";
+import type { OffersMapArea } from "@/lib/site/offers-map-area";
+import type { PropertyFilters } from "@/lib/site/property-ui";
+import type { ModuleStyle, SiteModule } from "@/lib/site/layout";
 import type { Tone } from "./module-ui";
 
 /** Dane strony ofert: wyniki z filtrów i punkty na mapę. */

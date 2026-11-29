@@ -6,7 +6,7 @@ import {
   mainImage,
   propertyTypeLabel,
   transactionLabel,
-} from "@/lib/property-ui";
+} from "@/lib/site/property-ui";
 import { FavoriteButton } from "@/components/site/offers/FavoriteButton";
 import { Photo } from "@/components/ui/Photo";
 import { useLocale } from "@/lib/i18n";

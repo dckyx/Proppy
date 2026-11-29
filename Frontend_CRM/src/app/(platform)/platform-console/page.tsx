@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PlatformConsole } from "@/components/platform/PlatformConsole";
-import { SaasThemeProvider } from "@/lib/saas-theme";
+import { SaasThemeProvider } from "@/lib/platform/saas-theme";
 
 // Nie do indeksowania i bez żadnych odnośników z reszty serwisu.
 export const metadata: Metadata = {

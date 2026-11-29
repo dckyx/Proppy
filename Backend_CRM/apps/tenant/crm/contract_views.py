@@ -16,7 +16,7 @@ from apps.tenant.crm.contract_serializers import (
     CONTRACT_STATUS_TRANSITIONS,
 )
 from apps.tenant.crm.models import AgencyContract
-from apps.tenant.operations.events import emit, entity_changed
+from apps.tenant.operations.notifications.events import emit, entity_changed
 from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 from apps.tenant.properties.storage import (
     UploadValidationError,
@@ -109,7 +109,7 @@ class ContractDetailView(CrmAuthMixin, APIView):
         contract = contract_queryset(request).filter(pk=pk).first()
         if not contract:
             return Response({"detail": "Nie znaleziono umowy."}, status=404)
-        from apps.tenant.operations.notify import snapshot_fields
+        from apps.tenant.operations.notifications.notify import snapshot_fields
 
         tracked = ["status", "contract_type", "commission_value", "client_id", "property_id"]
         old_snap = snapshot_fields(contract, tracked)

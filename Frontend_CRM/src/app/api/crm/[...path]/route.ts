@@ -4,8 +4,8 @@
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { ApiError, apiFetchRaw, apiRequest } from "@/lib/api";
-import { AUTH_COOKIES } from "@/lib/config";
+import { ApiError, apiFetchRaw, apiRequest } from "@/lib/core/api";
+import { AUTH_COOKIES } from "@/lib/core/config";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 import { revalidatePublicListings } from "@/lib/crm/revalidate-public";
 

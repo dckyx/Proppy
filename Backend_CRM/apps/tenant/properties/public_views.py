@@ -19,7 +19,7 @@ from apps.public.agencies.site_config.listing_settings import public_flags
 from apps.public.agencies.site_config.branding import branding_theme
 from apps.tenant.crm.models import Lead
 from apps.tenant.dictionaries.models import PropertyMedia
-from apps.tenant.operations.events import emit, lead_created
+from apps.tenant.operations.notifications.events import emit, lead_created
 from apps.tenant.properties.models import Property, PropertyGallery, PropertyView
 from apps.tenant.properties.site_prefs import tenant_listing_settings
 from apps.tenant.properties.public_serializers import (

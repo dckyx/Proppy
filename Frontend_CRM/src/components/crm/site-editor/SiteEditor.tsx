@@ -37,18 +37,18 @@ import {
 } from "@/components/crm/icons";
 import { useToast } from "@/components/crm/ui";
 import { getAgencySettings, updateAgencySettings } from "@/lib/crm/agency";
-import { normalizeTheme } from "@/lib/agency-settings";
+import { normalizeTheme } from "@/lib/site/agency-settings";
 import {
   historyReducer,
   initHistory,
   type EditorDoc,
-} from "@/lib/site-editor/history";
+} from "@/lib/site/editor/history";
 import {
   isPreviewMessage,
   postToPreview,
   type ModuleAction,
   type PreviewToEditorMessage,
-} from "@/lib/site-editor/protocol";
+} from "@/lib/site/editor/protocol";
 import {
   MAX_MODULES,
   MODULE_LABELS,
@@ -73,9 +73,9 @@ import {
   type SiteModule,
   type SiteModuleType,
   type SitePageKey,
-} from "@/lib/site-layout";
+} from "@/lib/site/layout";
 import type { Locale } from "@/lib/i18n";
-import { setLocalized } from "@/lib/localized";
+import { setLocalized } from "@/lib/site/localized";
 import type { AgencyThemeSettings } from "@/types";
 import {
   EditorInspector,

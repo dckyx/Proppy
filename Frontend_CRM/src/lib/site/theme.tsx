@@ -8,7 +8,7 @@ import {
   DEFAULT_THEME,
   normalizeTheme,
   type NormalizedTheme,
-} from "@/lib/agency-settings";
+} from "@/lib/site/agency-settings";
 import type { AgencyPublicProfile, AgencyThemeSettings } from "@/types";
 
 /** Konwersja theme_settings → style inline ze zmiennymi dla tokenów Tailwind. */

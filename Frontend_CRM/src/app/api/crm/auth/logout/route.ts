@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { clearAuthCookies } from "@/lib/auth/cookies";
-import { apiPost } from "@/lib/api";
+import { apiPost } from "@/lib/core/api";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 
 /** BFF: wyczyść ciasteczka JWT. */

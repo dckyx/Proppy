@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { loginSchema } from "@/schemas/auth";
 import { setAuthCookies } from "@/lib/auth/cookies";
 import { loginWithPassword, requestHostFromHeaders } from "@/lib/auth/session";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/core/api";
 
 /** BFF: logowanie → ciasteczka httpOnly z JWT. */
 export async function POST(request: Request) {

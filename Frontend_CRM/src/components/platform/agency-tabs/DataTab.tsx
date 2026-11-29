@@ -5,8 +5,8 @@
 
 import { ExternalLink } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { call, type Agency } from "@/lib/platform-admin";
-import { tenantCrmLoginUrl, tenantSiteUrl } from "@/lib/saas/platform";
+import { call, type Agency } from "@/lib/platform/platform-admin";
+import { tenantCrmLoginUrl, tenantSiteUrl } from "@/lib/platform/platform";
 import { useAdmin } from "../context";
 import { Button, Field, useToast } from "../ui";
 

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from django.dispatch import receiver
 
-from apps.tenant.operations.events import (
+from apps.tenant.operations.notifications.events import (
     client_deletion_decided,
     client_deletion_requested,
     entity_changed,
     lead_created,
 )
-from apps.tenant.operations.notify import notify_staff, notify_user, write_audit
+from apps.tenant.operations.notifications.notify import notify_staff, notify_user, write_audit
 
 
 def _full_name(user) -> str:

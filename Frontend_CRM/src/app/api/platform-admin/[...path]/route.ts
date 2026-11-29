@@ -6,12 +6,12 @@
  * odpowiada 404, jakby trasy nie było.
  */
 
-import { CLIENT_IP_HEADER, clientIpFrom } from "@/lib/client-ip";
+import { CLIENT_IP_HEADER, clientIpFrom } from "@/lib/core/client-ip";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { API_INTERNAL_URL } from "@/lib/config";
+import { API_INTERNAL_URL } from "@/lib/core/config";
 import { requestHostFromHeaders } from "@/lib/auth/session";
-import { parseHost } from "@/lib/host";
+import { parseHost } from "@/lib/core/host";
 
 export const dynamic = "force-dynamic";
 

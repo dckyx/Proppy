@@ -17,8 +17,8 @@ import {
   SiteModuleView,
   type ListingData,
 } from "@/components/site/modules/SiteModulesRenderer";
-import { DND_MOVE_MODULE, type ModuleAction } from "@/lib/site-editor/protocol";
-import { MODULE_LABELS, type SiteModule } from "@/lib/site-layout";
+import { DND_MOVE_MODULE, type ModuleAction } from "@/lib/site/editor/protocol";
+import { MODULE_LABELS, type SiteModule } from "@/lib/site/layout";
 import { type Locale } from "@/lib/i18n";
 import type { AgencyPublicProfile } from "@/types";
 import { ToolbarButton } from "./PreviewControls";

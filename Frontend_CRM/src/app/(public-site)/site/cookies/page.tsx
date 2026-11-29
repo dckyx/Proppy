@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CookiePolicy } from "@/components/legal/CookiePolicy";
 import { getServerLocale } from "@/lib/i18n/server";
-import { agencyMeta } from "@/lib/seo";
-import { getAgency } from "@/lib/tenant";
+import { agencyMeta } from "@/lib/site/seo";
+import { getAgency } from "@/lib/site/tenant";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getAgency();

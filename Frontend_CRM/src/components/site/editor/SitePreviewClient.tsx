@@ -23,14 +23,14 @@ import {
   isEditorMessage,
   postToEditor,
   type ModuleAction,
-} from "@/lib/site-editor/protocol";
+} from "@/lib/site/editor/protocol";
 import {
   MODULE_TYPES,
   pageKeyFromPath,
   type SiteModule,
   type SiteModuleType,
-} from "@/lib/site-layout";
-import { applyThemeToElement } from "@/lib/theme";
+} from "@/lib/site/layout";
+import { applyThemeToElement } from "@/lib/site/theme";
 import { DEFAULT_LOCALE, useLocale, type Locale } from "@/lib/i18n";
 import type { AgencyPublicProfile } from "@/types";
 import { EditableModule, scrollModuleIntoView } from "./preview/EditableModule";

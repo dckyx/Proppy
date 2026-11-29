@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CrmLoginForm } from "@/components/crm/auth/CrmLoginForm";
 import { getCurrentUser } from "@/lib/auth/session";
-import { agencyMeta } from "@/lib/seo";
-import { getTenantBootstrap } from "@/lib/tenant";
-import { AgencyShell } from "@/lib/theme";
+import { agencyMeta } from "@/lib/site/seo";
+import { getTenantBootstrap } from "@/lib/site/tenant";
+import { AgencyShell } from "@/lib/site/theme";
 
 export async function generateMetadata(): Promise<Metadata> {
   const bootstrap = await getTenantBootstrap();

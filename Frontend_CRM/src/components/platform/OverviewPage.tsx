@@ -10,7 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { call, type AuditEntry } from "@/lib/platform-admin";
+import { call, type AuditEntry } from "@/lib/platform/platform-admin";
 import { auditInfo } from "./audit-labels";
 import { useAdmin } from "./context";
 import {

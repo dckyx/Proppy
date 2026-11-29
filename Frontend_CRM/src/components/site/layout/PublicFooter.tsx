@@ -9,7 +9,7 @@ import {
 } from "@/components/site/layout/SocialIcons";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { copy, useLocale } from "@/lib/i18n";
-import { platformHomeUrl } from "@/lib/saas/platform";
+import { platformHomeUrl } from "@/lib/platform/platform";
 import type { AgencyPublicProfile } from "@/types";
 
 type PublicFooterProps = {

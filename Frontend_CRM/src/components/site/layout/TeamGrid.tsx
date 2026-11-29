@@ -1,7 +1,7 @@
 /** Karty zespołu biura — używane przez moduł „Zespół” (strona „Nasz zespół” i inne). */
 import { Mail, Phone } from "lucide-react";
-import type { TeamMember } from "@/lib/tenant";
-import type { ModuleSize } from "@/lib/site-layout";
+import type { TeamMember } from "@/lib/site/tenant";
+import type { ModuleSize } from "@/lib/site/layout";
 
 function positionLabel(m: TeamMember, pl: boolean) {
   return (

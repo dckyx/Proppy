@@ -3,8 +3,8 @@
 
 import { useEffect, useState } from "react";
 import { PropertyCard } from "@/components/site/offers/PropertyCard";
-import { useStoredConsent } from "@/lib/cookie-consent";
-import { clearRecent, useFavorites, useRecent } from "@/lib/favorites";
+import { useStoredConsent } from "@/lib/privacy/cookie-consent";
+import { clearRecent, useFavorites, useRecent } from "@/lib/site/favorites";
 import { copy, useLocale } from "@/lib/i18n";
 import type { PropertyListItem } from "@/types";
 

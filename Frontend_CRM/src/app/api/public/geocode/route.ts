@@ -3,7 +3,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { geocodeCity, reverseGeocode, suggestAddresses } from "@/lib/geocode";
+import { geocodeCity, reverseGeocode, suggestAddresses } from "@/lib/site/geocode";
 
 export const dynamic = "force-dynamic";
 

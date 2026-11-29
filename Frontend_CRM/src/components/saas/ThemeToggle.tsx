@@ -1,6 +1,6 @@
 "use client";
 
-import { useSaasTheme, type SaasTheme } from "@/lib/saas-theme";
+import { useSaasTheme, type SaasTheme } from "@/lib/platform/saas-theme";
 
 const cycle: SaasTheme[] = ["light", "dark", "system"];
 

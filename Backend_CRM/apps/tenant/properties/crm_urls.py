@@ -2,10 +2,12 @@
 
 from django.urls import include, path
 
-from apps.tenant.operations.crm_views import (
+from apps.tenant.operations.exports.views import (
     PropertyExportDetailView,
-    PropertyExportsView,
     PropertyExportSyncView,
+    PropertyExportsView,
+)
+from apps.tenant.operations.valuation.views import (
     PropertyValuationView,
     ValuationDetailView,
     ValuationPdfView,

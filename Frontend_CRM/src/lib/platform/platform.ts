@@ -2,7 +2,7 @@
  * Klient API platformy SaaS (formularz kontaktowy, adresy biur) przez BFF Next.
  */
 
-import { ROOT_DOMAIN } from "@/lib/config";
+import { ROOT_DOMAIN } from "@/lib/core/config";
 
 async function parseJson(res: Response): Promise<unknown> {
   const text = await res.text();

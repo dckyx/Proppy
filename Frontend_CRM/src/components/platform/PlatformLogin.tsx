@@ -7,7 +7,7 @@
 "use client";
 
 import { useState, type InputHTMLAttributes } from "react";
-import { call, login } from "@/lib/platform-admin";
+import { call, login } from "@/lib/platform/platform-admin";
 import Aurora from "@/components/vendor/react-bits/Aurora";
 import ClickSpark from "@/components/vendor/react-bits/ClickSpark";
 import ElectricBorder from "@/components/vendor/react-bits/ElectricBorder";

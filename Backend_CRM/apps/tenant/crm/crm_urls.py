@@ -46,10 +46,12 @@ from apps.tenant.crm.dashboard_schedule import (
     AgentWorkSlotListView,
     DashboardScheduleView,
 )
-from apps.tenant.operations.ops_views import (
+from apps.tenant.operations.agency.views import (
     AgencyBrandingView,
     AgencySettingsView,
     RewatermarkView,
+)
+from apps.tenant.operations.notifications.views import (
     AuditLogDetailView,
     AuditLogListView,
     NotificationListView,

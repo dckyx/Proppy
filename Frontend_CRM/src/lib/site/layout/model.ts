@@ -2,7 +2,7 @@
  * Typy układu strony publicznej: moduły, style i strony.
  */
 
-import type { LocalizedString } from "@/lib/localized";
+import type { LocalizedString } from "@/lib/site/localized";
 
 export type SiteModuleType =
   | "hero"

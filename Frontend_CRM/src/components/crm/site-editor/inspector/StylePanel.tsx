@@ -10,8 +10,8 @@ import {
   resolveStyle,
   type ModuleStyle,
   type SiteModule,
-} from "@/lib/site-layout";
-import { DEFAULT_THEME } from "@/lib/agency-settings";
+} from "@/lib/site/layout";
+import { DEFAULT_THEME } from "@/lib/site/agency-settings";
 import { BACKGROUND_SWATCH, Segmented, Toggle } from "./controls";
 
 export function StylePanel({

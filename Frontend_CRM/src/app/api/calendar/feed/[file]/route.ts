@@ -5,7 +5,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { apiFetchRaw } from "@/lib/api";
+import { apiFetchRaw } from "@/lib/core/api";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";

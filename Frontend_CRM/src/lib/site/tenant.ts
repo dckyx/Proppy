@@ -3,14 +3,14 @@
  */
 
 import { headers } from "next/headers";
-import { ApiError, apiGet, apiPost } from "@/lib/api";
+import { ApiError, apiGet, apiPost } from "@/lib/core/api";
 import {
   normalizeAgencyProfile,
   type NormalizedSeo,
   type NormalizedTheme,
-} from "@/lib/agency-settings";
-import { isReservedSlug, TENANT_HEADERS, type TenantInfo } from "@/lib/host";
-import type { PropertyFilters } from "@/lib/property-ui";
+} from "@/lib/site/agency-settings";
+import { isReservedSlug, TENANT_HEADERS, type TenantInfo } from "@/lib/core/host";
+import type { PropertyFilters } from "@/lib/site/property-ui";
 import type {
   AgencyPublicProfile,
   Paginated,

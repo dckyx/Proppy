@@ -11,8 +11,8 @@
 import { Reveal } from "@/components/site/layout/Reveal";
 import type { AgencyPublicProfile } from "@/types";
 import { translate, DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
-import { resolveLocalized } from "@/lib/localized";
-import { resolveStyle, type SiteModule } from "@/lib/site-layout";
+import { resolveLocalized } from "@/lib/site/localized";
+import { resolveStyle, type SiteModule } from "@/lib/site/layout";
 import {
   TextModule,
   ImageModule,

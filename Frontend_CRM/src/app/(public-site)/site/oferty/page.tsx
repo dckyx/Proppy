@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { renderEditableSitePage } from "@/components/site/editor/EditableSitePage";
-import { agencyMeta } from "@/lib/seo";
-import { getAgency } from "@/lib/tenant";
+import { agencyMeta } from "@/lib/site/seo";
+import { getAgency } from "@/lib/site/tenant";
 
 // Wyniki zależą od filtrów w adresie — zawsze renderujemy na żądanie.
 export const dynamic = "force-dynamic";

@@ -4,7 +4,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useResource } from "@/lib/use-resource";
+import { useResource } from "@/lib/core/use-resource";
 import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import {
   Calendar as CalendarIcon,

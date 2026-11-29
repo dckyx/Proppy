@@ -8,8 +8,8 @@
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { apiFetchRaw } from "@/lib/api";
-import { AUTH_COOKIES } from "@/lib/config";
+import { apiFetchRaw } from "@/lib/core/api";
+import { AUTH_COOKIES } from "@/lib/core/config";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";

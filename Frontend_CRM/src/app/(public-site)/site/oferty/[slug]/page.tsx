@@ -11,11 +11,11 @@ import {
   formatPrice,
   propertyTypeLabel,
   transactionLabel,
-} from "@/lib/property-ui";
+} from "@/lib/site/property-ui";
 import { translate } from "@/lib/i18n";
 import { getServerLocale } from "@/lib/i18n/server";
-import { propertyMeta } from "@/lib/seo";
-import { getAgency, getProperty } from "@/lib/tenant";
+import { propertyMeta } from "@/lib/site/seo";
+import { getAgency, getProperty } from "@/lib/site/tenant";
 
 export const dynamic = "force-dynamic";
 

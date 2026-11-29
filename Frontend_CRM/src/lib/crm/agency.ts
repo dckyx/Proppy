@@ -7,7 +7,7 @@ import type {
   AgencySeoMetadata,
   AgencyThemeSettings,
 } from "@/types/agency";
-import type { SiteLayout } from "@/lib/site-layout";
+import type { SiteLayout } from "@/lib/site/layout";
 import { crmFetch } from "@/lib/crm/http";
 
 export type AgencySettings = {

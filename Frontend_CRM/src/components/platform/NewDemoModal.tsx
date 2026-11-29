@@ -3,7 +3,7 @@
 
 import { Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { call, type DemoCreated } from "@/lib/platform-admin";
+import { call, type DemoCreated } from "@/lib/platform/platform-admin";
 import { useAdmin } from "./context";
 import { Button, CopyButton, Field, Modal, useToast } from "./ui";
 

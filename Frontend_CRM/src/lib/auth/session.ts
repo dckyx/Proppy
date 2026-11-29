@@ -3,8 +3,8 @@
  */
 
 import { cookies, headers } from "next/headers";
-import { ApiError, apiGet, apiPost } from "@/lib/api";
-import { AUTH_COOKIES } from "@/lib/config";
+import { ApiError, apiGet, apiPost } from "@/lib/core/api";
+import { AUTH_COOKIES } from "@/lib/core/config";
 import type { AuthUser } from "@/lib/auth/types";
 import type { AuthLoginResponse } from "@/types";
 

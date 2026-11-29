@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getTenantBootstrap } from "@/lib/tenant";
+import { getTenantBootstrap } from "@/lib/site/tenant";
 
 /**
  * CRM tylko dla istniejącego tenanta.

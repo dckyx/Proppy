@@ -7,9 +7,9 @@ import { CrmShell } from "@/components/crm/shell/CrmShell";
 import { ConfirmProvider, ToastProvider } from "@/components/crm/ui";
 import { getCurrentUser } from "@/lib/auth/session";
 import { CrmThemeProvider } from "@/lib/crm/theme-provider";
-import { agencyMeta } from "@/lib/seo";
-import { getTenantBootstrap } from "@/lib/tenant";
-import { AgencyShell } from "@/lib/theme";
+import { agencyMeta } from "@/lib/site/seo";
+import { getTenantBootstrap } from "@/lib/site/tenant";
+import { AgencyShell } from "@/lib/site/theme";
 
 export async function generateMetadata(): Promise<Metadata> {
   const bootstrap = await getTenantBootstrap();

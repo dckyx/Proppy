@@ -6,7 +6,7 @@
  * `lib/crm/*.ts` zawierają tylko opis endpointów, a nie obsługę błędów.
  */
 
-import { mapApiErrorBody } from "@/lib/api-errors";
+import { mapApiErrorBody } from "@/lib/core/api-errors";
 
 /** Błąd zwrócony przez API — z kodem HTTP i błędami poszczególnych pól. */
 export class CrmApiError extends Error {

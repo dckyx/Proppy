@@ -7,7 +7,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useStoredConsent } from "@/lib/cookie-consent";
+import { useStoredConsent } from "@/lib/privacy/cookie-consent";
 
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID ?? "";
 const COOKIES = ["_clck", "_clsk", "CLID", "ANONCHK", "MR", "MUID", "SM"];

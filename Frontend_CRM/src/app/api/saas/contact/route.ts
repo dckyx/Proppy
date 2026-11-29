@@ -2,9 +2,9 @@
  * BFF → Django public /api/platform/contact/ (formularz kontaktowy strony platformy).
  */
 
-import { CLIENT_IP_HEADER, clientIpFrom } from "@/lib/client-ip";
+import { CLIENT_IP_HEADER, clientIpFrom } from "@/lib/core/client-ip";
 import { NextResponse } from "next/server";
-import { API_INTERNAL_URL } from "@/lib/config";
+import { API_INTERNAL_URL } from "@/lib/core/config";
 
 export async function POST(request: Request) {
   let body: unknown;

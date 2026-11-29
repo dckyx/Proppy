@@ -16,16 +16,16 @@ import {
   getOffersMapArea,
   subscribeOffersMapArea,
   type OffersMapArea,
-} from "@/lib/offers-map-area";
+} from "@/lib/site/offers-map-area";
 import {
   filterProperties,
   getOffersFilters,
   seedOffersFilters,
   subscribeOffersFilters,
-} from "@/lib/offers-filters";
-import type { PropertyFilters } from "@/lib/property-ui";
+} from "@/lib/site/offers-filters";
+import type { PropertyFilters } from "@/lib/site/property-ui";
 import { useLocale } from "@/lib/i18n";
-import type { ModuleSize } from "@/lib/site-layout";
+import type { ModuleSize } from "@/lib/site/layout";
 
 function gridClass(size: ModuleSize, columns: number): string {
   if (size === "small") return "gap-3 sm:grid-cols-2";
