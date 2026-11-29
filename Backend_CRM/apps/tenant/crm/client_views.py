@@ -19,6 +19,7 @@ from apps.tenant.crm.client_serializers import (
 )
 from apps.tenant.crm.matching import run_matching_for_client
 from apps.tenant.crm.models import Client, ClientPropertyMatch, ClientRequirement
+from apps.tenant.operations.events import client_deletion_decided, client_deletion_requested, emit
 from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 from apps.tenant.properties.property_views import (
     can_edit_assigned,
@@ -195,18 +196,7 @@ class ClientDetailView(CrmAuthMixin, APIView):
             },
         )
         if created:
-            from apps.tenant.operations.notify import notify_staff
-
-            who = (
-                f"{request.user.first_name} {request.user.last_name}".strip()
-                or request.user.email
-            )
-            notify_staff(
-                title="Wniosek o usunięcie klienta",
-                message=f"{who} chce usunąć klienta: {req.target_label}.",
-                type="system",
-                link_url="/crm/clients?wnioski=1",
-            )
+            emit(client_deletion_requested, deletion_request=req, actor=request.user)
         return Response(
             {
                 "pending_approval": True,
@@ -392,35 +382,27 @@ class DeletionRequestDecisionView(CrmAuthMixin, APIView):
 
     def post(self, request, pk, decision):
         from apps.tenant.crm.models import DeletionRequest
-        from apps.tenant.operations.notify import notify_user, write_audit
-
         if not user_is_admin(request.user):
             return Response({"detail": "Tylko administrator biura."}, status=403)
         req = DeletionRequest.objects.filter(pk=pk, kind="client", status="pending").first()
         if req is None:
             return Response({"detail": "Nie znaleziono wniosku."}, status=404)
         approve = decision == "approve"
+        client = None
         if approve:
             client = Client.objects.filter(pk=req.target_id, deleted_at__isnull=True).first()
             if client is not None:
                 client.deleted_at = timezone.now()
                 client.save(update_fields=["deleted_at"])
-                write_audit(
-                    user=request.user,
-                    event_type="delete",
-                    entity_type="Client",
-                    entity_id=client.pk,
-                    old_value={"requested_by": req.requested_by_id},
-                )
         req.status = "approved" if approve else "rejected"
         req.decided_by = request.user
         req.decided_at = timezone.now()
         req.save(update_fields=["status", "decided_by", "decided_at"])
-        notify_user(
-            req.requested_by,
-            title="Usunięcie klienta zatwierdzone" if approve else "Usunięcie klienta odrzucone",
-            message=f"Klient: {req.target_label}.",
-            type="system",
-            link_url="/crm/clients",
+        emit(
+            client_deletion_decided,
+            deletion_request=req,
+            approved=approve,
+            client=client,
+            actor=request.user,
         )
         return Response({"id": req.id, "status": req.status})

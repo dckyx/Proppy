@@ -19,6 +19,7 @@ from apps.public.agencies.site_config.listing_settings import public_flags
 from apps.public.agencies.site_config.branding import branding_theme
 from apps.tenant.crm.models import Lead
 from apps.tenant.dictionaries.models import PropertyMedia
+from apps.tenant.operations.events import emit, lead_created
 from apps.tenant.properties.models import Property, PropertyGallery, PropertyView
 from apps.tenant.properties.site_prefs import tenant_listing_settings
 from apps.tenant.properties.public_serializers import (
@@ -347,27 +348,7 @@ class LeadCreatePublicView(APIView):
             message=message,
             status="new",
         )
-        try:
-            from apps.tenant.operations.notify import notify_staff
-
-            notify_staff(
-                title="Nowy lead ze strony",
-                message=f"{lead.name} — oferta #{prop.pk}: {prop.title}",
-                type="lead",
-                link_url=f"/crm/leads?id={lead.pk}",
-                extra_user=getattr(prop, "agent", None),
-                email_kind="leads",
-                email_subject=f"Nowe zapytanie o ofertę: {prop.title}",
-                email_message=(
-                    f"Nowe zapytanie ze strony biura o ofertę: {prop.title}\n\n"
-                    f"Imię: {lead.name}\n"
-                    f"E-mail: {lead.email or '-'}\n"
-                    f"Telefon: {lead.phone or '-'}\n\n"
-                    f"Wiadomość:\n{lead.message or '-'}"
-                ),
-            )
-        except Exception:  # noqa: BLE001
-            logger.warning("Powiadomienie o leadzie nie zostało wysłane", exc_info=True)
+        emit(lead_created, lead=lead, source="website")
         return Response(
             {"id": lead.id, "status": lead.status},
             status=status.HTTP_201_CREATED,

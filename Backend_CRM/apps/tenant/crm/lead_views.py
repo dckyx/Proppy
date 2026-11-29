@@ -20,6 +20,7 @@ from apps.tenant.crm.pipeline_serializers import AppointmentSerializer, LeadSeri
 from apps.tenant.crm.client_serializers import ClientDetailSerializer
 from apps.tenant.crm.models import Client
 from apps.tenant.crm.models import Lead
+from apps.tenant.operations.events import emit, lead_created
 from apps.tenant.users.permissions import CrmAuthMixin
 
 logger = logging.getLogger(__name__)
@@ -69,20 +70,7 @@ class LeadListCreateView(CrmAuthMixin, APIView):
         serializer = LeadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         lead = serializer.save()
-        try:
-            from apps.tenant.operations.notify import notify_staff
-
-            prop = lead.property
-            notify_staff(
-                title="Nowy lead",
-                message=f"{lead.name}"
-                + (f": {prop.title}" if prop else ""),
-                type="lead",
-                link_url=f"/crm/leads?id={lead.pk}",
-                extra_user=getattr(prop, "agent", None) if prop else None,
-            )
-        except Exception:  # noqa: BLE001
-            logger.warning("Powiadomienie o leadzie nie zostało wysłane", exc_info=True)
+        emit(lead_created, lead=lead, source="manual")
         return Response(
             LeadSerializer(lead_queryset().get(pk=lead.pk)).data,
             status=status.HTTP_201_CREATED,

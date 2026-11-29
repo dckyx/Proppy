@@ -29,6 +29,7 @@ from apps.tenant.properties.property_writer import (
     update_typed_property,
 )
 from apps.tenant.properties.models import Property, PropertyGallery
+from apps.tenant.operations.events import emit, entity_changed
 from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 
 User = get_user_model()
@@ -344,7 +345,7 @@ class PropertyDetailView(CrmAuthMixin, APIView):
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
 
-        from apps.tenant.operations.notify import snapshot_fields, write_audit
+        from apps.tenant.operations.notify import snapshot_fields
 
         old_snap = snapshot_fields(
             prop, ["title", "status", "price", "area", "agent_id", "owner_id"]
@@ -364,13 +365,13 @@ class PropertyDetailView(CrmAuthMixin, APIView):
             prop, ["title", "status", "price", "area", "agent_id", "owner_id"]
         )
         if old_snap != new_snap:
-            write_audit(
-                user=request.user,
-                event_type="update",
+            emit(
+                entity_changed,
                 entity_type="Property",
-                entity_id=prop.pk,
-                old_value=old_snap,
-                new_value=new_snap,
+                instance=prop,
+                old=old_snap,
+                new=new_snap,
+                actor=request.user,
             )
         return Response(CrmPropertyDetailSerializer(prop).data)
 
