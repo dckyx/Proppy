@@ -2,7 +2,7 @@ import type { SoftDelete } from "./common";
 
 export type ClientStatus = "lead" | "active" | "inactive" | "archived";
 
-/** Klient CRM — pola zgodne z API Django. */
+/** Klient CRM */
 export type Client = SoftDelete & {
   id: number;
   first_name: string;

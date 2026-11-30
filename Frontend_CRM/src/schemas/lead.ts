@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Zgodne z modelem Lead w Django i POST /api/public/leads/. */
+/** Zgodne z modelem Lead w Django i POST /api/public/leads/ */
 export const leadCreateSchema = z
   .object({
     property: z.number().int().positive(),

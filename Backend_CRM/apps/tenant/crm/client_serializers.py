@@ -7,6 +7,7 @@ from django.contrib.gis.geos import Point
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 
+from apps.tenant.crm.client_status import has_contract_in_force
 from apps.tenant.crm.models import Client, ClientPropertyMatch, ClientRequirement
 
 User = get_user_model()
@@ -50,7 +51,7 @@ class AgentOptionSerializer(serializers.ModelSerializer):
 
 
 class ClientRequirementSerializer(serializers.ModelSerializer):
-    """Mapuje nazwy pól FE (price_min…) na kolumny modelu (min_price…)."""
+    """Zamienia nazwy pól z frontendu (np. price_min) na kolumny modelu (np. min_price)."""
 
     price_min = serializers.DecimalField(
         source="min_price",
@@ -108,7 +109,7 @@ class ClientRequirementSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["search_point"] = _point_to_geojson(instance.search_point)
-        # Starsze wymagania (jeden punkt) pokazujemy jako jeden obszar.
+        # starsze wymagania (z jednym punktem) pokazujemy jako jeden obszar
         if not data.get("areas") and instance.search_point and instance.radius_km:
             data["areas"] = [
                 {
@@ -118,7 +119,7 @@ class ClientRequirementSerializer(serializers.ModelSerializer):
                     "label": "",
                 }
             ]
-        # Puste stringi → null dla FE
+        # puste teksty zamieniamy na null, bo tego oczekuje frontend
         if data.get("property_type") == "":
             data["property_type"] = None
         return data
@@ -142,7 +143,7 @@ class ClientRequirementSerializer(serializers.ModelSerializer):
         return value
 
     def validate_areas(self, value):
-        """Lista {lat, lng, radius_km, label?}: do 10 obszarów, promień 1–100 km."""
+        """Sprawdza listę obszarów {lat, lng, radius_km, label}: maksymalnie 10 obszarów i promień od 1 do 100 km."""
         if value is None:
             return []
         if not isinstance(value, list):
@@ -173,7 +174,7 @@ class ClientRequirementSerializer(serializers.ModelSerializer):
         return cleaned
 
     def validate(self, attrs):
-        # search_point/radius_km powtarzają pierwszy obszar (pola starszego formatu).
+        # search_point i radius_km powtarzają pierwszy obszar (to pola starego formatu)
         if "areas" in attrs:
             first = attrs["areas"][0] if attrs["areas"] else None
             attrs["search_point"] = (
@@ -183,7 +184,7 @@ class ClientRequirementSerializer(serializers.ModelSerializer):
         return attrs
 
     def validate_locations(self, value):
-        """Lista {city, district?}: przycina spacje, usuwa puste i duplikaty."""
+        """Sprawdza listę lokalizacji {city, district}: obcina spacje, usuwa puste i powtórzone wpisy."""
         if value is None:
             return []
         if not isinstance(value, list):
@@ -267,6 +268,10 @@ class ClientListSerializer(serializers.ModelSerializer):
     def validate_status(self, value):
         if value not in CLIENT_STATUSES:
             raise serializers.ValidationError("Nieprawidłowy status klienta.")
+        if value == "lead" and self.instance is not None and has_contract_in_force(self.instance):
+            raise serializers.ValidationError(
+                "Klient ma obowiązującą umowę, więc nie może mieć statusu „Lead”."
+            )
         return value
 
     def validate(self, attrs):
@@ -293,7 +298,7 @@ class ClientDetailSerializer(ClientListSerializer):
 
 
 class ClientWriteSerializer(ClientListSerializer):
-    """Tworzenie / edycja — przypisanie agenta po ID."""
+    """Serializer do tworzenia i edycji klienta."""
 
     assigned_agent = serializers.PrimaryKeyRelatedField(
         source="agent",
@@ -342,6 +347,8 @@ class MatchSerializer(serializers.ModelSerializer):
             "property",
             "score",
             "notified",
+            "emailed_at",
+            "pdf_at",
             "feedback",
             "client_name",
             "property_title",
@@ -364,6 +371,8 @@ class MatchSerializer(serializers.ModelSerializer):
             "client",
             "property",
             "score",
+            "emailed_at",
+            "pdf_at",
             "client_name",
             "property_title",
             "property_price",

@@ -1,11 +1,8 @@
-/**
- * Zakładka „Styl” inspektora: tło, odstępy, wyrównanie, szerokość, ramka.
- */
+/** Zakładka "Styl": tło, odstępy, wyrównanie, szerokość i ramka */
 "use client";
 
 import { RotateCcw } from "@/components/crm/icons";
 import {
-  SIZE_HINTS,
   STYLE_OPTIONS,
   resolveStyle,
   type ModuleStyle,
@@ -26,7 +23,6 @@ export function StylePanel({
 
   return (
     <div className="space-y-4">
-      {/* Rozmiar zmienia układ modułu, nie tylko skalę — opis pod przyciskami. */}
       <div className="space-y-1.5">
         <Segmented
           label="Rozmiar modułu"
@@ -34,9 +30,6 @@ export function StylePanel({
           value={style.size}
           onChange={(v) => set({ size: v })}
         />
-        <p className="rounded-md bg-primary/[0.04] px-2 py-1.5 text-[11px] leading-snug text-foreground/55">
-          {SIZE_HINTS[module.type][style.size]}
-        </p>
       </div>
 
       <div className="space-y-1.5">
@@ -108,7 +101,7 @@ export function StylePanel({
   );
 }
 
-/** Kolory bazowe motywu (to, od czego startuje każde nowe biuro). */
+/** Kolory bazowe motywu (od nich zaczyna każde nowe biuro) */
 
 export const BASE_COLORS = {
   primary_color: DEFAULT_THEME.primary_color,

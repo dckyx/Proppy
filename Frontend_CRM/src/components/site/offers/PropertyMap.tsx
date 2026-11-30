@@ -1,6 +1,4 @@
-/**
- * Mapa ofert z filtrowaniem po obszarze.
- */
+/** Mapa ofert z filtrowaniem po obszarze */
 "use client";
 
 import {
@@ -51,8 +49,8 @@ import {
   cityLabelFor,
 } from "./map/map-helpers";
 
-/** Panel mapy nad filtrami; aktywny obszar zastępuje pole „miasto”. */
-/** Wysokość mapy zależna od rozmiaru modułu „Mapa ofert”. */
+/** Panel mapy nad filtrami */
+/** Wysokość mapy zależy od rozmiaru modułu "Mapa ofert" */
 const MAP_HEIGHT = {
   small: "h-56 sm:h-64",
   medium: "h-72 sm:h-[26rem]",
@@ -99,7 +97,7 @@ export function PropertyMap({
     () => urlFilters,
   );
   const [hydrated, setHydrated] = useState(false);
-  // Po hydracji wyłącznie store — inaczej clear + replaceState wracałby do starego URL z useSearchParams.
+  // po wczytaniu strony liczy się tylko store
   const area = hydrated ? storeArea : urlArea;
 
   const [draftRadius, setDraftRadius] = useState<number | null>(null);
@@ -122,7 +120,7 @@ export function PropertyMap({
   function setOpen(next: boolean) {
     setOffersMapOpen(next);
     setOpenBootstrapped(true);
-    // Zamknięcie mapy → wyszukiwanie klasyczne; lista na dole bez obszaru geo.
+    // zamknięcie mapy to zwykłe wyszukiwanie, a lista na dole bez obszaru z mapy
     if (!next) {
       setDraftRadius(null);
       setOffersMapArea(null);
@@ -136,7 +134,7 @@ export function PropertyMap({
   const areaLabel = label?.key === centerKey ? label.city : "";
 
   const points = useMemo<MapPoint[]>(() => {
-    // Przy aktywnej mapie lokalizację bierze okrąg — nie filtr miasta.
+    // przy aktywnej mapie lokalizację bierze okrąg, a nie filtr miasta
     const f = area ? { ...liveFilters, city: "" } : liveFilters;
     const out: MapPoint[] = [];
     for (const item of properties) {
@@ -175,7 +173,7 @@ export function PropertyMap({
     radiusRef.current = radius;
   }, [radius]);
 
-  // Seed store z URL przy pierwszym wejściu (shareable link z lat/lng).
+  // dane początkowe z adresu przy pierwszym wejściu
   useEffect(() => {
     seedOffersFilters(urlFilters);
     if (getOffersMapArea() === null && urlArea) setOffersMapArea(urlArea);
@@ -195,7 +193,7 @@ export function PropertyMap({
       const next: OffersMapArea = { lat, lng, radiusKm };
       setDraftRadius(null);
       setOffersMapArea(next);
-      // Mapa zamiast miasta — płynne przełączenie trybu wyszukiwania.
+      // mapa zamiast miasta
       if (getOffersFilters().city) patchOffersFilters({ city: "" });
       syncOffersUrl();
     },

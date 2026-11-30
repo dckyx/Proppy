@@ -1,6 +1,4 @@
-/**
- * Mapowanie błędów API (DRF) na komunikaty UI.
- */
+/** Zamiana błędów API (DRF) na komunikaty w interfejsie */
 
 type FieldErrors = Record<string, string>;
 
@@ -21,7 +19,7 @@ function firstString(value: unknown): string | null {
   return null;
 }
 
-/** Wyciąga detail / non_field_errors / błędy pól z ciała odpowiedzi DRF. */
+/** Wyciąga detail, non_field_errors i błędy pól z odpowiedzi DRF */
 export function mapApiErrorBody(
   body: unknown,
   status = 0,
@@ -71,7 +69,7 @@ export function mapApiErrorBody(
   return { message, status, fieldErrors };
 }
 
-/** Czy warto ponowić żądanie (sieć / 5xx / 408 / 429). */
+/** Sprawdza, czy warto ponowić żądanie (błąd sieci, 5xx, 408 albo 429) */
 export function isRetryableStatus(status: number): boolean {
   return status === 0 || status === 408 || status === 429 || status >= 500;
 }

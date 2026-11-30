@@ -1,6 +1,4 @@
-"""
-Provisioning tenanta: Agency + Domain + pierwszy admin w schemacie biura.
-"""
+"""Zakładanie biura: tworzymy Agency, Domain i pierwszego admina w bazie biura."""
 
 from __future__ import annotations
 
@@ -39,7 +37,7 @@ def normalize_slug(raw: str) -> str:
 
 
 def validate_slug(slug: str) -> str | None:
-    """Zwraca komunikat błędu albo None."""
+    """Zwraca komunikat błędu albo None, gdy wszystko jest dobrze."""
     if not slug or not SLUG_RE.match(slug):
         return "Slug: małe litery, cyfry i myślniki (np. moje-biuro)."
     if slug in RESERVED_SLUGS or slug.startswith("pg-"):
@@ -59,7 +57,7 @@ def normalize_domain(raw: str) -> str:
 
 
 def validate_domain(host: str, *, exclude_tenant_id: int | None = None) -> str | None:
-    """Błąd walidacji własnej domeny biura (np. moje-biuro.pl) albo None."""
+    """Sprawdza własną domenę biura (np. moje-biuro.pl) i zwraca błąd albo None."""
     if not DOMAIN_RE.match(host):
         return "Podaj poprawną domenę, np. moje-biuro.pl."
     root = getattr(settings, "PLATFORM_TENANT_ROOT", "localhost").split(":")[0].lower()
@@ -74,17 +72,14 @@ def validate_domain(host: str, *, exclude_tenant_id: int | None = None) -> str |
 
 
 def default_tenant_domain(slug: str) -> str:
-    """
-    Hostname domeny tenanta (bez portu), np. moje-biuro.localhost.
-    ROOT_DOMAIN z FE to localhost:3000 — w Domain trzymamy host bez portu.
-    """
+    """Zwraca host domeny biura bez portu, np. moje-biuro.localhost."""
     root = getattr(settings, "PLATFORM_TENANT_ROOT", "localhost")
     root = root.split(":")[0].strip().lower() or "localhost"
     return f"{slug}.{root}"
 
 
 def login_url_for(host: str) -> str:
-    """Adres logowania do CRM: lokalnie http z portem frontendu, w produkcji https."""
+    """Zwraca adres logowania do CRM. Lokalnie jest to http z portem frontendu, a na produkcji https."""
     local = host == "localhost" or host.endswith(".localhost")
     return f"http://{host}:3000/crm/login" if local else f"https://{host}/crm/login"
 
@@ -104,10 +99,7 @@ def provision_agency(
     personal_email: str = "",
     must_change_password: bool = False,
 ) -> dict:
-    """
-    Tworzy Agency (schemat), Domain oraz użytkownika role=admin w schemacie.
-    Wywoływać wyłącznie ze schematu publicznego.
-    """
+    """Tworzy biuro (schemat), domenę i użytkownika z rolą admin w tym schemacie."""
     slug = normalize_slug(slug)
     err = validate_slug(slug)
     if err:

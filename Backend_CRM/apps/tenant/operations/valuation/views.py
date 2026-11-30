@@ -1,4 +1,4 @@
-"""Wycena oferty w panelu: uruchomienie, odczyt i PDF."""
+"""Widoki wyceny oferty w panelu: uruchomienie, odczyt wyniku i PDF."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 
 from apps.tenant.operations.valuation.serializers import ValuationSerializer
 from apps.tenant.operations.models import ValuationRecord
-from apps.tenant.operations.valuation.pdf import valuation_pdf_path
+from apps.tenant.operations.valuation.pdf import pdf_filename, valuation_pdf_path
 from apps.tenant.operations.tasks import run_valuation_job
 from apps.tenant.properties.models import Property
 from apps.tenant.properties.property_views import crm_property_queryset
@@ -31,8 +31,7 @@ def _get_property(pk: int) -> Property | None:
     return crm_property_queryset().filter(pk=pk, deleted_at__isnull=True).first()
 
 
-# Wycena starsza niż ten czas, wciąż "pending/running", oznacza martwe zadanie
-# (np. wyłączony worker Celery) — kończymy ją błędem zamiast czekać w nieskończoność.
+# jeśli wycena jest starsza niż ten czas i dalej ma status pending albo running, to znaczy, że zadanie nie działa
 VALUATION_STALE_AFTER = timedelta(minutes=5)
 
 
@@ -48,10 +47,7 @@ def _expire_if_stale(record: ValuationRecord) -> ValuationRecord:
 
 
 def _enqueue(task, *args):
-    """
-    Eager Celery blokowałby request (poll bezsensowny).
-    W DEBUG/eager: wątek w tle; inaczej prawdziwy broker.
-    """
+    """Eager w Celery blokowałby żądanie, więc wtedy uruchamiamy zadanie w osobnym wątku."""
     if getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
         threading.Thread(target=task, args=args, daemon=True).start()
     else:
@@ -60,8 +56,8 @@ def _enqueue(task, *args):
 
 class PropertyValuationView(CrmAuthMixin, APIView):
     """
-    GET  — ostatnia wycena oferty (do polla).
-    POST — uruchom job Celery (pending → running → succeeded + PDF).
+    GET  - ostatnia wycena oferty (frontend sprawdza ją co chwilę).
+    POST - uruchamia zadanie Celery (pending → running → succeeded + PDF).
     """
 
     def get(self, request, pk):
@@ -87,7 +83,7 @@ class PropertyValuationView(CrmAuthMixin, APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Anuluj / oznacz poprzednie „wiszące” jako failed (opcjonalnie zostaw)
+        # poprzednie "wiszące" wyceny oznaczamy jako failed
         ValuationRecord.objects.filter(
             property=prop, job_status__in=["pending", "running"]
         ).update(job_status="failed")
@@ -106,7 +102,7 @@ class PropertyValuationView(CrmAuthMixin, APIView):
 
 
 class ValuationDetailView(CrmAuthMixin, APIView):
-    """GET konkretnej wyceny — poll po id."""
+    """GET zwraca konkretną wycenę po id (frontend sprawdza jej status)."""
 
     def get(self, request, pk):
         record = ValuationRecord.objects.filter(pk=pk).select_related("property").first()
@@ -116,7 +112,7 @@ class ValuationDetailView(CrmAuthMixin, APIView):
 
 
 class ValuationPdfView(CrmAuthMixin, APIView):
-    """GET — raport PDF wyceny (plik zwracany tylko zalogowanym użytkownikom biura)."""
+    """GET zwraca raport PDF z wyceny (dostęp mają tylko zalogowani użytkownicy biura)."""
 
     def get(self, request, pk):
         record = ValuationRecord.objects.filter(pk=pk).select_related("property").first()
@@ -128,5 +124,8 @@ class ValuationPdfView(CrmAuthMixin, APIView):
             return Response({"detail": "Nie znaleziono pliku raportu."}, status=404)
 
         response = FileResponse(path.open("rb"), content_type="application/pdf")
-        response["Content-Disposition"] = f'inline; filename="wycena-{record.pk}.pdf"'
+        name = pdf_filename(
+            "wycena", record.property.owner, timezone.localtime(record.calculation_date)
+        )
+        response["Content-Disposition"] = f'inline; filename="{name}"'
         return response

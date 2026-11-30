@@ -1,4 +1,4 @@
-/** Biura: wyszukiwanie, filtry, sortowanie, eksport CSV, lista i panel szczegółów. */
+/** Biura: wyszukiwanie, filtry, sortowanie, eksport CSV, lista i panel ze szczegółami */
 "use client";
 
 import {

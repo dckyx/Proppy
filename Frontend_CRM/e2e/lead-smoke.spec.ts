@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-/**
- * Smoke: strona publiczna tenanta → lead → lead widoczny w CRM.
- *
- * Wymaga działającego backendu i konta:
- *   E2E_CRM_EMAIL / E2E_CRM_PASSWORD (domyślnie admin@example.com / admin)
- */
+/** Test podstawowy: strona publiczna biura, potem lead, który ma być widoczny w CRM */
 const email = process.env.E2E_CRM_EMAIL || "admin@example.com";
 const password = process.env.E2E_CRM_PASSWORD || "admin";
 
@@ -18,7 +13,7 @@ test.describe("Lead funnel smoke", () => {
       timeout: 30_000,
     });
 
-    // Wejdź w pierwszą ofertę z listy (karta / link)
+    // wchodzimy w pierwszą ofertę z listy (karta albo link)
     const offerLink = page.locator('a[href*="/oferty/"]').first();
     await expect(offerLink).toBeVisible({ timeout: 20_000 });
     await offerLink.click();
@@ -37,7 +32,6 @@ test.describe("Lead funnel smoke", () => {
       page.getByText(/zgłoszenie zostało wysłane/i),
     ).toBeVisible({ timeout: 20_000 });
 
-    // CRM
     await page.goto("/crm/login");
     await page.getByLabel(/e-mail|email|login/i).fill(email);
     await page.getByLabel(/hasło|password/i).fill(password);

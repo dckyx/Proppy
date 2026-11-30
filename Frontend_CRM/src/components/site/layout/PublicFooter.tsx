@@ -70,7 +70,7 @@ export function PublicFooter({ agency }: PublicFooterProps) {
               aria-label={agency.name}
             >
               {logo ? (
-                // Logo na jasnym podkładzie, żeby było czytelne na każdym kolorze stopki.
+                // logo na jasnym tle, żeby było czytelne na każdym kolorze stopki
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={logo}

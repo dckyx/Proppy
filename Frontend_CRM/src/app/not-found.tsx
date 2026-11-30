@@ -2,10 +2,7 @@ import Link from "next/link";
 import { copy } from "@/lib/i18n";
 import { getServerLocale } from "@/lib/i18n/server";
 
-/**
- * Gdy layout wywoła notFound() (nieznana subdomena / brak biura).
- * Nad `(public-site)/site/layout` — render bez szaty biura.
- */
+/** Strona wyświetlana, gdy layout wywoła notFound() (nieznana subdomena albo brak biura) */
 export default async function RootNotFound() {
   const locale = await getServerLocale();
   const t = copy(locale, {

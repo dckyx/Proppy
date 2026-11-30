@@ -1,7 +1,4 @@
-/**
- * Umawianie spotkania z autorem leada prosto z karty leada.
- * Oferta jest ta, o którą pyta lead; klient powstaje automatycznie.
- */
+/** Umawianie spotkania z autorem leada prosto z karty leada */
 "use client";
 
 import { useState } from "react";
@@ -24,7 +21,7 @@ const DURATIONS = [
   { minutes: 120, label: "2 godz." },
 ];
 
-/** Najbliższa pełna godzina, żeby pole nie startowało od „teraz”. */
+/** Najbliższa pełna godzina, żeby pole nie zaczynało od "teraz" */
 function nextFullHour(): string {
   const d = new Date();
   d.setHours(d.getHours() + 1, 0, 0, 0);

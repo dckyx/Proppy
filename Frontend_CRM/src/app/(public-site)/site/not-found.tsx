@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Nieznana subdomena lub brak biura. */
+/** Nieznana subdomena albo brak biura */
 export default function PublicNotFound() {
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center px-4 py-16 text-center">

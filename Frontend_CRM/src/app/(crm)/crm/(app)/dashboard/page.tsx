@@ -1,6 +1,4 @@
-/**
- * Pulpit CRM.
- */
+/** Pulpit CRM */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -10,13 +8,13 @@ import { DashboardBoard } from "@/components/crm/dashboard/DashboardBoard";
 import { DashboardInsights } from "@/components/crm/dashboard/DashboardInsights";
 import { Building2, Calendar } from "@/components/crm/icons";
 
-/** Dzień dobry do 17:59, od 18:00 (i w nocy) dobry wieczór. */
+/** Zwraca "Dzień dobry" do 17:59, a od 18:00 (i w nocy) "Dobry wieczór" */
 function greeting(now: Date) {
   const h = now.getHours();
   return h >= 5 && h < 18 ? "Dzień dobry" : "Dobry wieczór";
 }
 
-/** Data i zegar na żywo. Render dopiero po zamontowaniu, żeby uniknąć różnic SSR/klient. */
+/** Data i zegar na żywo */
 function useNow() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {

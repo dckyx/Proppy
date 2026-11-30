@@ -1,15 +1,14 @@
 # Nadpisanie pod Raspberry Pi 4 (arm64). Użycie:
 #   docker compose -f docker-compose.prod.yml -f docker-compose.pi.yml --env-file .env.prod up -d --build
-# Instrukcja: DEPLOY-PI.md
 
 services:
   db:
-    # Oficjalny postgis/postgis nie ma arm64, to jest wieloarchitekturowy odpowiednik.
+    # Oficjalny postgis/postgis nie ma arm64, a ten obraz jest jego zamiennikiem na wiele architektur.
     image: imresamu/postgis:16-3.4
     platform: linux/arm64
-    # Mniej pamięci na bufory, żeby zostało dla reszty stacku
+    # mniej pamięci na bufory, żeby zostało dla reszty
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40", "-c", "work_mem=4MB",
-              # Karta SD: rzadsze zapisy na dysk (przy nagłym braku prądu możliwa utrata ostatnich sekund danych)
+              # karta SD: rzadsze zapisy na dysk (przy nagłym braku prądu można stracić ostatnie sekundy danych)
               "-c", "synchronous_commit=off", "-c", "checkpoint_timeout=15min"]
 
   redis:

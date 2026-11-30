@@ -1,7 +1,4 @@
-/**
- * Profil klienta: dane i rola (z umowami pośrednictwa), nieruchomości sprzedającego,
- * wymagania i matching kupującego oraz oglądane przez niego oferty.
- */
+/** Profil klienta: dane i rola (z umowami pośrednictwa), nieruchomości sprzedającego oraz wymagania i dopasowania kupującego */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -100,6 +97,12 @@ function requirementsFromClient(
   });
 }
 
+/** Umowa obowiązuje, gdy ma status „active” i jej data końca jeszcze nie minęła */
+function isContractInForce(c: CrmContract): boolean {
+  if (c.status !== "active") return false;
+  return !c.end_date || c.end_date >= new Date().toISOString().slice(0, 10);
+}
+
 export function ClientEditPage({ clientId }: ClientEditPageProps) {
   const router = useRouter();
   const { isAdmin, user: me } = useAuth();
@@ -124,7 +127,7 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
   const [contractDraft, setContractDraft] =
     useState<ContractDraftRequest | null>(null);
 
-  // Zakładki jak przy ofercie; „Oferty” dla sprzedających, „Wymagania” i „Oględziny” dla kupujących.
+  // zakładki jak przy ofercie: "Oferty" dla sprzedających, a "Wymagania" i "Oględziny" dla kupujących
   const tabs: PropertyTab[] = [
     { id: "dane", label: "Dane" },
     { id: "umowy", label: "Umowy" },
@@ -211,7 +214,7 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
     setMatching(true);
     info("Dopasowanie…", "Szukam ofert spełniających wymagania.");
     try {
-      // Najpierw zapis wymagań — matching liczy się na danych z bazy.
+      // najpierw zapisujemy wymagania, bo dopasowanie liczy się na danych z bazy
       await saveClientRequirements(clientId, requirementsToPayload(reqForm));
       const result = await runClientMatching(clientId);
       setLastMatches(result.matches ?? []);
@@ -290,26 +293,31 @@ export function ClientEditPage({ clientId }: ClientEditPageProps) {
 
   const isBuyer = form.is_buyer;
   const isSeller = form.is_seller;
-  // Kolejna umowa może być innego rodzaju niż pierwsza (np. sprzedający zaczyna też kupować).
+  // kolejna umowa może być innego rodzaju niż pierwsza (np. sprzedający zaczyna też kupować)
   const roles: ContractClientRole[] =
     isBuyer && !isSeller ? ["buyer", "seller"] : ["seller", "buyer"];
-  // Cudzych klientów agent może tylko przeglądać (backend też zwraca 403 przy zapisie).
+  // cudzych klientów agent może tylko przeglądać (backend też zwraca 403 przy zapisie)
   const readOnly =
     !isAdmin && form.assigned_agent != null && form.assigned_agent !== me?.id;
   const busy = saving || matching;
 
-  // Cudzy klient: osobny widok tylko do odczytu zamiast formularza edycji.
+  // cudzy klient: osobny widok tylko do odczytu zamiast formularza edycji
   if (readOnly && rawClient) {
     return <ClientReadOnlyView client={rawClient} properties={properties} />;
   }
 
   function handleContractsChange(next: CrmContract[]) {
     setContracts(next);
-    // Backend dopisuje klientowi rolę z nowej umowy — odświeżamy ją też w formularzu.
+    // backend dopisuje klientowi rolę z nowej umowy, więc odświeżamy ją też w formularzu
     setForm((prev) => ({
       ...prev,
       is_buyer: prev.is_buyer || next.some((c) => c.client_role === "buyer"),
       is_seller: prev.is_seller || next.some((c) => c.client_role === "seller"),
+      // klient z obowiązującą umową nie jest już leadem (tak samo zmienia to backend)
+      status:
+        prev.status === "lead" && next.some(isContractInForce)
+          ? "active"
+          : prev.status,
     }));
   }
 

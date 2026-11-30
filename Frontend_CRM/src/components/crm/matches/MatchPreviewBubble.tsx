@@ -1,6 +1,4 @@
-/**
- * Szybki podgląd oferty — chmurka przy nazwie nieruchomości (nie pełny panel).
- */
+/** Szybki podgląd oferty w chmurce przy nazwie nieruchomości (nie jest to pełny panel) */
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -22,7 +20,6 @@ import type { PropertyType } from "@/types";
 
 export type MatchPreviewAnchor = {
   match: CrmMatch;
-  /** Prostokąt klikniętego tekstu (getBoundingClientRect). */
   rect: DOMRect;
 };
 
@@ -68,14 +65,14 @@ function placeBubble(
   const vw = window.innerWidth;
   const vh = window.innerHeight;
 
-  // Preferuj pod tekstem, wyrównane do lewej krawędzi linku.
+  // najchętniej pod tekstem, wyrównane do lewej krawędzi linku
   let left = rect.left;
   let top = rect.bottom + gap;
 
   if (left + BUBBLE_W > vw - 8) left = vw - BUBBLE_W - 8;
   if (left < 8) left = 8;
 
-  // Jeśli nie mieści się na dole — nad tekstem.
+  // jeśli nie mieści się na dole, to pokazujemy nad tekstem
   if (top + height > vh - 8 && rect.top - gap - height > 8) {
     top = rect.top - gap - height;
   } else if (top + height > vh - 8) {
@@ -196,7 +193,7 @@ export function MatchPreviewBubble({
     }
 
     document.addEventListener("keydown", onKey);
-    // capture: zamknij przy kliknięciu poza (po otwarciu)
+    // capture: zamykamy po kliknięciu poza chmurką (po otwarciu)
     const t = window.setTimeout(() => {
       document.addEventListener("mousedown", onPointer);
     }, 0);

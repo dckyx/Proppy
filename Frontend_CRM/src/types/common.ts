@@ -1,4 +1,4 @@
-/** Znacznik soft-delete w modelach Django. */
+/** Znacznik miękkiego usunięcia w modelach Django */
 export type SoftDelete = {
   deleted_at: string | null;
 };
@@ -15,7 +15,7 @@ export type Paginated<T> = {
   results: T[];
 };
 
-/** Punkt GeoJSON — [długość, szerokość] wg RFC 7946. */
+/** Punkt GeoJSON */
 export type GeoJsonPoint = {
   type: "Point";
   coordinates: [number, number];

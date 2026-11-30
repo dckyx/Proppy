@@ -1,6 +1,4 @@
-/**
- * BFF → Django public /api/platform/contact/ (formularz kontaktowy strony platformy).
- */
+/** Formularz kontaktowy strony platformy, wysyłany do Django /api/platform/contact/ */
 
 import { CLIENT_IP_HEADER, clientIpFrom } from "@/lib/core/client-ip";
 import { NextResponse } from "next/server";
@@ -20,7 +18,7 @@ export async function POST(request: Request) {
     "Content-Type": "application/json",
     Accept: "application/json",
   };
-  // Limit zapytań w Django liczy się per IP klienta, nie per kontener frontendu.
+  // limit zapytań w Django liczy się dla adresu IP klienta, a nie dla kontenera frontendu
   const ip = clientIpFrom(request.headers);
   if (ip) headers[CLIENT_IP_HEADER] = ip;
 

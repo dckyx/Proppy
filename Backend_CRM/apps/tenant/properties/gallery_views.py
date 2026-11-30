@@ -1,4 +1,4 @@
-"""Galeria zdjęć oferty: dodawanie, kolejność i zdjęcie główne."""
+"""Widoki galerii zdjęć oferty: dodawanie, kolejność i zdjęcie główne."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ class GalleryListCreateView(CrmAuthMixin, APIView):
 
 
 def _sync_main_first(property_id, ordered_ids):
-    """Kolejność = `ordered_ids`; zdjęcie główne to zawsze pierwsze z listy."""
+    """Ustawia kolejność zdjęć według `ordered_ids`, a zdjęciem głównym zostaje zawsze pierwsze z listy."""
     rows = {g.pk: g for g in PropertyGallery.objects.filter(property_id=property_id)}
     ids = [i for i in ordered_ids if i in rows]
     ids += [i for i in rows if i not in ids]
@@ -118,7 +118,7 @@ class GalleryDetailView(CrmAuthMixin, APIView):
                 pass
         item.save()
         if item.is_main:
-            # Główne zdjęcie wędruje na początek galerii.
+            # zdjęcie główne idzie na początek galerii
             rest = (
                 PropertyGallery.objects.filter(property_id=pk)
                 .exclude(pk=item.pk)

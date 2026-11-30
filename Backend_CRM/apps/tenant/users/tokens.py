@@ -1,10 +1,4 @@
-"""
-Tokeny JWT powiązane z hasłem użytkownika.
-
-Do tokenu trafia odcisk obecnego hasła (`pwd`). Po zmianie albo resecie hasła odcisk
-się zmienia, więc wszystkie wcześniej wydane tokeny (access i refresh) przestają działać
-- skradziony token nie przeżyje zmiany hasła.
-"""
+"""Tokeny JWT powiązane z hasłem użytkownika. Po zmianie hasła stare tokeny przestają działać."""
 
 import hashlib
 import hmac
@@ -20,7 +14,7 @@ CLAIM = "pwd"
 
 
 def password_stamp(user) -> str:
-    """Skrót z hasha hasła (nie zdradza hasha, zmienia się razem z hasłem)."""
+    """Skrót z hasha hasła (nie zdradza hasha, a zmienia się razem z hasłem)."""
     digest = hmac.new(
         settings.SECRET_KEY.encode(), (user.password or "").encode(), hashlib.sha256
     )

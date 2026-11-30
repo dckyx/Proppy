@@ -1,6 +1,4 @@
-/**
- * Wywołania API leadów przez proxy Next (/api/crm/...).
- */
+/** Wywołania API leadów przez proxy Next (/api/crm/...) */
 
 import type { Appointment, Lead, LeadSource, LeadStatus } from "@/types/crm";
 import type { CrmClientDetail } from "@/lib/crm/clients";
@@ -24,7 +22,7 @@ export function listLeads(
   return crmFetch<PaginatedLeads>("leads", { searchParams: params });
 }
 
-/** Ręczne dodanie leada (np. klient zadzwonił do biura). */
+/** Ręczne dodanie leada */
 export function createLead(body: {
   property: number;
   name: string;
@@ -58,7 +56,7 @@ export function updateLead(
   });
 }
 
-/** Usuwa zrealizowany (skonwertowany) lead; klient utworzony z niego zostaje. */
+/** Usuwa zrealizowany lead (taki, który zamieniono na klienta) */
 export function deleteLead(id: number) {
   return crmFetch<void>(`leads/${id}`, { method: "DELETE" });
 }
@@ -70,10 +68,7 @@ export function convertLead(id: number) {
   );
 }
 
-/**
- * Umawia spotkanie z autorem leada. Jeśli lead nie jest jeszcze klientem,
- * backend tworzy klienta; opcjonalnie wysyła mu e-mail z terminem.
- */
+/** Umawia spotkanie z autorem leada */
 export function scheduleLeadMeeting(
   id: number,
   body: {

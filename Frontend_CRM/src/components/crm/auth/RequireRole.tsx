@@ -1,8 +1,4 @@
-/**
- * Warunkowe renderowanie fragmentów UI wg roli użytkownika.
- *
- * Superuser traktowany jak posiadający wymaganą rolę; podczas ładowania sesji nic nie pokazuje.
- */
+/** Pokazuje fragmenty interfejsu tylko użytkownikom z odpowiednią rolą */
 "use client";
 
 import type { ReactNode } from "react";
@@ -28,7 +24,7 @@ type RequireAdminProps = {
   fallback?: ReactNode;
 };
 
-/** Wariant RequireRole wyłącznie dla roli admin. */
+/** Wersja RequireRole tylko dla roli admin */
 export function RequireAdmin({ children, fallback }: RequireAdminProps) {
   return (
     <RequireRole roles="admin" fallback={fallback}>

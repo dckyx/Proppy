@@ -1,8 +1,4 @@
-/**
- * Jedno logo biura: nagłówek strony (lewy górny róg), favicon i raporty PDF.
- * Plik wgrywa się od razu (osobny endpoint, trafia na S3) - nie czeka na
- * przycisk „Zapisz ustawienia”.
- */
+/** Jedno logo biura: nagłówek strony, favicon i raporty PDF */
 "use client";
 
 import { ImageUploadCard } from "@/components/crm/settings/ImageUploadCard";
@@ -19,7 +15,7 @@ export function BrandingSection({ theme, onChange }: Props) {
       <ImageUploadCard
         kind="logo"
         title="Logo biura"
-        hint="Pokazywane w lewym górnym rogu strony, jako ikona karty przeglądarki (favicon) i w nagłówku raportów PDF. Bez logo strona pokaże pierwszą literę i nazwę biura."
+        hint="Strona, favicon i raporty PDF"
         url={theme.logo_url}
         onChange={onChange}
       />

@@ -1,6 +1,4 @@
-/**
- * Ustawienia biura (admin) — kontakt, motyw WWW, SEO.
- */
+/** Ustawienia biura (admin) */
 "use client";
 
 import { SOCIAL_LABELS, SOCIAL_NETWORKS } from "@/components/site/layout/SocialIcons";
@@ -43,7 +41,7 @@ function AgencySettingsForm() {
     void load();
   }, [load]);
 
-  /** Zapis całego formularza; zwraca true, gdy się udało. */
+  /** Zapisuje cały formularz */
   async function saveSettings(current: AgencySettings): Promise<boolean> {
     try {
       const saved = await updateAgencySettings({
@@ -88,7 +86,7 @@ function AgencySettingsForm() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Ustawienia biura"
-        description="Kontakt, logo, oferty na stronie i SEO. Kolory strony: zakładka „Strona WWW”."
+        description="Dane biura, logo i SEO"
         icon={Settings2}
       />
 

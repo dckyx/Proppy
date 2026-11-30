@@ -1,6 +1,4 @@
-/**
- * Statystyki biura: wykresy dla administratora (dane z jednego endpointu).
- */
+/** Statystyki biura: wykresy dla administratora (dane z jednego endpointu) */
 "use client";
 
 import { useEffect, useState } from "react";

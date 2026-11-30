@@ -1,10 +1,4 @@
-/**
- * Historia zmian edytora strony (cofnij / ponów).
- *
- * Dokument = wszystkie strony (moduły per page) + motyw. Cofnięcie działa
- * też między stronami i dla kolorów. Szybkie serie tego samego pola
- * (pisanie / suwak koloru) są łączone w jeden krok historii.
- */
+/** Historia zmian w edytorze strony (cofnij i ponów) */
 import type { SitePages } from "@/lib/site/layout";
 import type { AgencyThemeSettings } from "@/types";
 

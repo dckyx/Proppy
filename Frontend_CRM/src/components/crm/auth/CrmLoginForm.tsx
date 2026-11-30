@@ -1,13 +1,12 @@
-/**
- * Formularz logowania do panelu CRM tenanta.
- *
- * Walidacja Zod, żądanie POST do BFF (/api/crm/auth/login),
- * przekierowanie na `next` lub pulpit po sukcesie.
- */
+/** Formularz logowania do panelu CRM biura */
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/ui/Turnstile";
+import { useRef, useState, type FormEvent } from "react";
+import {
+  Turnstile,
+  TURNSTILE_SITE_KEY,
+  waitForToken,
+} from "@/components/ui/Turnstile";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import FadeContent from "@/components/vendor/react-bits/FadeContent";
@@ -19,6 +18,11 @@ import type { AgencyPublicProfile } from "@/types";
 type CrmLoginFormProps = {
   agency: AgencyPublicProfile | null;
 };
+
+/** Odpowiedź z błędem weryfikacji Turnstile (kod jest w `code` albo w `body.code`) */
+function isTurnstileError(data: { code?: string; body?: { code?: string } }) {
+  return data.code === "turnstile" || data.body?.code === "turnstile";
+}
 
 export function CrmLoginForm({ agency }: CrmLoginFormProps) {
   const { t, locale } = useLocale();
@@ -58,14 +62,19 @@ export function CrmLoginForm({ agency }: CrmLoginFormProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [captcha, setCaptcha] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
-  // Token Turnstile jest jednorazowy - po każdej próbie prosimy o nowy.
-  const needsCaptcha = Boolean(TURNSTILE_SITE_KEY) && !captcha;
+  const captchaRef = useRef("");
+  const onCaptchaToken = (token: string) => {
+    captchaRef.current = token;
+  };
+  // token Turnstile jest jednorazowy, więc po każdej próbie prosimy o nowy
   const renewCaptcha = () => {
-    setCaptcha("");
+    captchaRef.current = "";
     setCaptchaReset((n) => n + 1);
   };
+  // token pobieramy tuż przed wysłaniem (widget działa w tle), formularz nigdy nie jest zablokowany
+  const currentToken = () =>
+    TURNSTILE_SITE_KEY ? waitForToken(() => captchaRef.current) : "";
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -79,21 +88,27 @@ export function CrmLoginForm({ agency }: CrmLoginFormProps) {
 
     setPending(true);
     try {
+      const token = await currentToken();
       const res = await fetch("/api/crm/auth/login", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...parsed.data, turnstile_token: captcha }),
+        body: JSON.stringify({ ...parsed.data, turnstile_token: token }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         detail?: string;
+        code?: string;
+        body?: { code?: string };
         user?: { must_change_password?: boolean };
       };
       if (!res.ok) {
-        setError(data.detail ?? t("crm.login.failed"));
+        // weryfikacja Turnstile nie wyszła: bez komunikatu, token odnawia się sam
+        if (!isTurnstileError(data)) {
+          setError(data.detail ?? t("crm.login.failed"));
+        }
         return;
       }
-      // Hasło tymczasowe: najpierw trzeba ustawić własne.
+      // hasło tymczasowe: najpierw trzeba ustawić własne
       if (data.user?.must_change_password) {
         router.replace("/crm/change-password");
         router.refresh();
@@ -119,15 +134,20 @@ export function CrmLoginForm({ agency }: CrmLoginFormProps) {
     }
     setPending(true);
     try {
+      const token = await currentToken();
       const res = await fetch("/api/crm/auth/forgot-password", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ login: email.trim(), turnstile_token: captcha }),
+        body: JSON.stringify({ login: email.trim(), turnstile_token: token }),
       });
-      const data = (await res.json().catch(() => ({}))) as { detail?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        detail?: string;
+        code?: string;
+        body?: { code?: string };
+      };
       if (!res.ok) {
-        setError(data.detail ?? f.resetFailed);
+        if (!isTurnstileError(data)) setError(data.detail ?? f.resetFailed);
         return;
       }
       setNotice(f.resetDone);
@@ -228,14 +248,14 @@ export function CrmLoginForm({ agency }: CrmLoginFormProps) {
 
           <Turnstile
             key={mode}
-            onToken={setCaptcha}
+            onToken={onCaptchaToken}
             resetSignal={captchaReset}
           />
 
           <button
             type="submit"
-            disabled={pending || needsCaptcha}
-            aria-disabled={pending || needsCaptcha}
+            disabled={pending}
+            aria-disabled={pending}
             className="w-full rounded-agency bg-primary px-4 py-3 text-sm font-medium text-background transition hover:opacity-90 disabled:opacity-60"
           >
             {mode === "reset"

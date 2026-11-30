@@ -3,7 +3,7 @@ import { ApiError, apiGet } from "@/lib/core/api";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 import type { Paginated, PropertyListItem } from "@/types";
 
-/** BFF: oferty po identyfikatorach (ulubione, ostatnio oglądane), tylko publiczne. */
+/** Zwraca oferty po identyfikatorach (ulubione i ostatnio oglądane), tylko publiczne */
 export async function GET(request: Request) {
   const host = requestHostFromHeaders(request.headers);
   const ids = (new URL(request.url).searchParams.get("ids") ?? "")

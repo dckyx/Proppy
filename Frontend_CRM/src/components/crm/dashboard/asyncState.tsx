@@ -1,6 +1,4 @@
-/**
- * Wspólne stany UI dla zapytań asynchronicznych na pulpicie.
- */
+/** Wspólne stany interfejsu dla zapytań, które chwilę trwają (pulpit) */
 "use client";
 
 export function PanelLoading({ label = "Ładowanie…" }: { label?: string }) {

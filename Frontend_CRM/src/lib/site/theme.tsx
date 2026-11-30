@@ -1,8 +1,4 @@
-/**
- * Mapowanie theme_settings biura na zmienne CSS (--agency-*).
- *
- * Komponent AgencyShell owija drzewo UI strony publicznej / CRM motywem tenanta.
- */
+/** Zamiana theme_settings biura na zmienne CSS (--agency-*) */
 import type { CSSProperties, ReactNode } from "react";
 import {
   DEFAULT_THEME,
@@ -11,7 +7,7 @@ import {
 } from "@/lib/site/agency-settings";
 import type { AgencyPublicProfile, AgencyThemeSettings } from "@/types";
 
-/** Konwersja theme_settings → style inline ze zmiennymi dla tokenów Tailwind. */
+/** Zamienia theme_settings na style inline ze zmiennymi dla Tailwinda */
 function themeStyle(
   theme?: AgencyThemeSettings | NormalizedTheme | null,
 ): CSSProperties {
@@ -36,16 +32,13 @@ function themeStyle(
   return style;
 }
 
-/** Nazwy zmiennych czcionek — usuwane, gdy motyw wraca do domyślnej czcionki. */
+/** Nazwy zmiennych czcionek */
 const THEME_FONT_VARS = [
   "--agency-font-heading",
   "--agency-font-body",
 ] as const;
 
-/**
- * Nałożenie motywu na istniejący element DOM (podgląd edytora na żywo —
- * bez przeładowania strony).
- */
+/** Nałożenie motywu na istniejący element strony */
 export function applyThemeToElement(
   el: HTMLElement,
   theme?: AgencyThemeSettings | NormalizedTheme | null,
@@ -59,7 +52,7 @@ export function applyThemeToElement(
   }
 }
 
-/** Opakowanie UI motywem biura (bootstrap lub profil z API). */
+/** Opakowanie interfejsu motywem biura (z bootstrapu albo z profilu z API) */
 export function AgencyShell({
   agency,
   theme,
@@ -67,7 +60,6 @@ export function AgencyShell({
   children,
 }: {
   agency: AgencyPublicProfile | null;
-  /** Nadpisanie motywu (np. theme z bootstrapu zamiast agency.theme_settings). */
   theme?: AgencyThemeSettings | NormalizedTheme | null;
   className?: string;
   children: ReactNode;

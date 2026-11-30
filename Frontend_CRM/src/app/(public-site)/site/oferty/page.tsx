@@ -3,7 +3,7 @@ import { renderEditableSitePage } from "@/components/site/editor/EditableSitePag
 import { agencyMeta } from "@/lib/site/seo";
 import { getAgency } from "@/lib/site/tenant";
 
-// Wyniki zależą od filtrów w adresie — zawsze renderujemy na żądanie.
+// wyniki zależą od filtrów w adresie, więc zawsze rysujemy je na żądanie
 export const dynamic = "force-dynamic";
 
 type Props = {
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Strona ofert — układ modułów (mapa, filtry, wyniki…) z edytora strony. */
+/** Strona ofert */
 export default function PublicListingsPage({ searchParams }: Props) {
   return renderEditableSitePage({ page: "offers", searchParams });
 }

@@ -1,4 +1,4 @@
-/** Nowe biuro demo: jedno pole (nazwa), reszta powstaje sama. Wynik: dane do przekazania klientowi. */
+/** Nowe biuro demo: jedno pole (nazwa), reszta powstaje sama */
 "use client";
 
 import { Sparkles } from "lucide-react";

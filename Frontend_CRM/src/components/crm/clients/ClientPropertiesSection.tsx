@@ -1,7 +1,4 @@
-/**
- * Nieruchomości sprzedającego w jego profilu: status oferty (z szybką zmianą)
- * i umowa pośrednictwa zawarta na daną nieruchomość.
- */
+/** Nieruchomości sprzedającego w jego profilu: status oferty i umowa pośrednictwa */
 "use client";
 
 import { useState } from "react";
@@ -60,7 +57,6 @@ export function ClientPropertiesSection({
   return (
     <SectionCard
       title={`Nieruchomości klienta (${properties.length})`}
-      subtitle="Oferty, których klient jest właścicielem. Każda ma własną umowę pośrednictwa."
       action={
         <Link
           href={`/crm/properties/new?owner=${clientId}`}

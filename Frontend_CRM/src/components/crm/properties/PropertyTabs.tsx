@@ -1,12 +1,12 @@
 "use client";
 
-/** Zakładki karty oferty i klienta: jedna sekcja naraz, aktywna zapisana w adresie (#hash). */
+/** Zakładki karty oferty i klienta: jedna sekcja naraz */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 export type PropertyTab = { id: string; label: string };
 
-/** Aktywna zakładka z zachowaniem w #hash; nieznany hash wraca do pierwszej. */
+/** Aktywna zakładka zapamiętana w #hash */
 export function usePropertyTab(tabs: PropertyTab[]) {
   const first = tabs[0]?.id ?? "";
   const [tab, setTabState] = useState(first);
@@ -34,11 +34,8 @@ type Props = {
   tabs: PropertyTab[];
   active: string;
   onChange: (id: string) => void;
-  /** Element po prawej stronie belki (np. znacznik statusu z rozwijanym menu). */
   trailing?: ReactNode;
-  /** Pod belką jest przyklejony panel — belka traci dolne zaokrąglenie. */
   attached?: boolean;
-  /** Opis belki dla czytników ekranu (domyślnie dla karty oferty). */
   ariaLabel?: string;
 };
 

@@ -1,9 +1,4 @@
-"""
-Superużytkownik ze schematu publicznego może zarządzać danymi dowolnego tenanta.
-
-Po logowaniu w publicznym adminie (np. localhost:8000/admin/) może „wejść”
-w biuro. Middleware przełącza schemat bazy na resztę żądania (ta sama sesja).
-"""
+"""Middleware, dzięki któremu superużytkownik platformy może wejść do dowolnego biura i zarządzać jego danymi."""
 
 from django.conf import settings
 from django.db import connection

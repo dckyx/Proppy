@@ -1,6 +1,4 @@
-/**
- * API dziennika audytu (/api/crm/audit-logs/).
- */
+/** API dziennika audytu (/api/crm/audit-logs/) */
 
 import type { AuditLog } from "@/types/ops";
 import { crmFetch } from "@/lib/crm/http";

@@ -1,7 +1,4 @@
-"""
-Logowanie superużytkowników platformy ze schematu publicznego w adminie
-tenanta; kopia konta w bieżącym schemacie (id użytkownika sesji musi się zgadzać).
-"""
+"""Logowanie superużytkowników platformy ze schematu publicznego w adminie biura."""
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
@@ -14,8 +11,8 @@ from .platform_sync import snapshot_user, upsert_superuser_in_schema
 class PublicSuperuserBackend(ModelBackend):
     """
     1. Zwykłe logowanie w bieżącym schemacie (agenci biura / użytkownicy lokalni).
-    2. Gdy się nie uda — schemat publiczny (is_superuser), synchronizacja
-       do tenanta i zwrot kopii w bieżącym schemacie.
+    2. Gdy się nie uda - schemat publiczny (is_superuser), kopiowanie
+       do biura i zwrot kopii z bieżącego schematu.
     """
 
     def authenticate(self, request, username=None, password=None, **kwargs):
@@ -23,7 +20,7 @@ class PublicSuperuserBackend(ModelBackend):
         if username is None:
             username = kwargs.get(UserModel.USERNAME_FIELD)
 
-        # Standardowa ścieżka: użytkownik już jest w tym schemacie
+        # zwykła ścieżka: użytkownik już jest w tym schemacie
         user = super().authenticate(
             request, username=username, password=password, **kwargs
         )

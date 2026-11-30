@@ -1,6 +1,4 @@
-/**
- * Panel wyceny oferty: trigger Celery → poll status → avg/min/max m² + PDF.
- */
+/** Panel wyceny oferty: uruchomienie zadania Celery, sprawdzanie statusu, średnia, min i max za m² oraz PDF */
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -173,7 +171,7 @@ export function ValuationPanel({ propertyId }: ValuationPanelProps) {
             }
           })
           .catch(() => {
-            /* ignore transient poll errors */
+            /* chwilowe błędy sprawdzania statusu pomijamy */
           });
       }, 900);
     },

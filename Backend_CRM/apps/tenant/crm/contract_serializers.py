@@ -95,7 +95,7 @@ class AgencyContractSerializer(serializers.ModelSerializer):
         return sorted(CONTRACT_STATUS_TRANSITIONS.get(obj.status, set()))
 
     def get_file_url(self, obj):
-        """Plik z uploadu pobiera się przez API (jest prywatny); stare linki — bez zmian."""
+        """Plik z uploadu pobiera się przez API, bo jest prywatny."""
         if obj.file_name:
             return f"/api/crm/download/contracts/{obj.pk}/file"
         return obj.file_url or ""
@@ -146,10 +146,7 @@ class AgencyContractSerializer(serializers.ModelSerializer):
         return attrs
 
     def _validate_property(self, attrs):
-        """
-        Umowa sprzedającego dotyczy jednej, konkretnej nieruchomości tego klienta.
-        Umowa kupującego jest ogólna — bez nieruchomości.
-        """
+        """Umowa sprzedającego dotyczy jednej konkretnej nieruchomości tego klienta."""
         if not ({"client", "client_role", "property"} & attrs.keys()):
             return
         role = attrs.get("client_role", getattr(self.instance, "client_role", None))
@@ -173,7 +170,7 @@ class AgencyContractSerializer(serializers.ModelSerializer):
         return AgencyContract.objects.create(**validated_data)
 
     def update(self, instance, validated_data):
-        # Status tylko przez endpoint /status/ — ignoruj przy PATCH treści
+        # status zmienia się tylko przez endpoint /status/
         validated_data.pop("status", None)
         for key, value in validated_data.items():
             setattr(instance, key, value)

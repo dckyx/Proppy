@@ -1,7 +1,4 @@
-/**
- * Wybór oferty z wyszukiwarką (tytuł, miasto, ulica) i miniaturą zdjęcia.
- * Pracuje na id oferty; dane wybranej oferty dociąga sam.
- */
+/** Wybór oferty z wyszukiwarką (tytuł, miasto, ulica) i miniaturą zdjęcia */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -29,11 +26,8 @@ type PropertyPickerProps = Pick<
 > & {
   value: number | null;
   onChange: (id: number | null, property: CrmPropertyListItem | null) => void;
-  /** Np. "active" — tylko oferty, które można pokazać klientom. */
   status?: string;
-  /** Tylko oferty danego właściciela. */
   owner?: number;
-  /** Pozycje z gotowej listy zamiast zapytania do API. */
   options?: CrmPropertyListItem[];
 };
 

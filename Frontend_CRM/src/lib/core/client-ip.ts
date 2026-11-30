@@ -1,10 +1,4 @@
-/**
- * Adres IP odwiedzającego, przekazywany do Django w nagłówku X-Client-IP
- * (limity żądań liczą się per klient, nie per kontener frontendu).
- * Ufamy tylko nagłówkowi proxy: Cloudflare (CF-Connecting-IP) albo ostatniemu
- * wpisowi X-Forwarded-For, który dopisuje najbliższy proxy. Pierwszy wpis
- * podaje sam klient, więc można go podrobić.
- */
+/** Adres IP odwiedzającego, przekazywany do Django w nagłówku X-Client-IP */
 import { headers } from "next/headers";
 
 export const CLIENT_IP_HEADER = "X-Client-IP";
@@ -20,7 +14,7 @@ export function clientIpFrom(h: Headers): string {
   return "";
 }
 
-/** Nagłówek z IP bieżącego żądania (pusty obiekt poza kontekstem żądania). */
+/** Nagłówek z IP bieżącego żądania (poza żądaniem jest to pusty obiekt) */
 export async function clientIpHeaders(): Promise<Record<string, string>> {
   try {
     const ip = clientIpFrom(await headers());

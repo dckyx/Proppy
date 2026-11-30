@@ -1,11 +1,4 @@
-/**
- * Okno edycji profilu członka zespołu.
- *
- * Wszystkie zmiany (dane, zdjęcie, rola, aktywność konta) są zbierane w oknie
- * i zapisywane jednym przyciskiem. Zdjęcie widać od razu jako podgląd, ale na
- * serwer trafia dopiero po zapisie. Agent edytuje tylko siebie i bez ustawień
- * administracyjnych; administrator widzi też rolę, status i usunięcie konta.
- */
+/** Okno edycji profilu członka zespołu */
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -31,13 +24,10 @@ import { isOwner } from "@/lib/auth/types";
 
 type Props = {
   user: TeamUser;
-  /** Czy zalogowany użytkownik jest administratorem. */
   admin: boolean;
-  /** Czy edytowane konto należy do zalogowanego użytkownika. */
   self: boolean;
   onClose: () => void;
   onSaved: () => void;
-  /** Przejście do procesu usuwania konta (tylko administrator). */
   onRemove?: () => void;
 };
 
@@ -52,7 +42,7 @@ export function EditMemberDialog({
   const { success, error } = useToast();
   const { user: me } = useCurrentUser();
   const owner = isOwner(me);
-  // Uprawnieniami administratorów zarządza wyłącznie właściciel biura.
+  // uprawnieniami administratorów zarządza tylko właściciel biura
   const accessLocked = user.role === "admin" && !owner;
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -65,7 +55,7 @@ export function EditMemberDialog({
   const [removePhoto, setRemovePhoto] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Podgląd wybranego zdjęcia; adres zwalniamy przy zmianie i zamknięciu.
+  // podgląd wybranego zdjęcia, adres zwalniamy przy zmianie i zamknięciu
   const preview = useMemo(
     () => (file ? URL.createObjectURL(file) : null),
     [file],
@@ -198,7 +188,6 @@ export function EditMemberDialog({
         onSubmit={(e) => void onSubmit(e)}
         className="space-y-6"
       >
-        {/* Zdjęcie */}
         <div className="flex items-center gap-4">
           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full">
             <AnimatePresence mode="wait" initial={false}>
@@ -264,7 +253,6 @@ export function EditMemberDialog({
           </div>
         </div>
 
-        {/* Dane */}
         <div className="grid gap-3.5 sm:grid-cols-2">
           <FormField label="Imię">
             <input
@@ -314,7 +302,6 @@ export function EditMemberDialog({
           </FormField>
         </div>
 
-        {/* Ustawienia konta (administrator) */}
         {admin ? (
           <div className="space-y-3 rounded-md border border-primary/10 bg-primary/[0.03] p-4">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/45">

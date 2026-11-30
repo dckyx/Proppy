@@ -7,7 +7,7 @@ type ContactStripProps = {
   agency: AgencyPublicProfile;
 };
 
-/** Wąski pasek nad nagłówkiem: telefon i e-mail biura. */
+/** Wąski pasek nad nagłówkiem z telefonem i e-mailem biura */
 export function ContactStrip({ agency }: ContactStripProps) {
   const phone = agency.phone?.trim();
   const email = agency.email?.trim();

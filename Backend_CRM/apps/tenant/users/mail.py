@@ -17,13 +17,7 @@ def _agency_name() -> str:
 
 
 def login_url(request) -> str:
-    """Adres logowania biura w CRM, np. http://xyz.localhost:3000/crm/login.
-
-    Host biura pochodzi z nagłówka tenanta (frontend przekazuje sam hostname),
-    więc port frontendu doklejamy sami. Lokalnie (*.localhost) to http i port
-    CRM_FRONTEND_PORT (domyślnie 3000); poza localhostem https bez portu,
-    chyba że host ma już port albo ustawiono CRM_FRONTEND_PORT.
-    """
+    """Zwraca adres logowania biura w CRM, np. http://xyz.localhost:3000/crm/login."""
     host = request.get_host()
     hostname, _, port = host.partition(":")
     local = hostname == "localhost" or hostname.endswith(".localhost")
@@ -34,7 +28,7 @@ def login_url(request) -> str:
 
 
 def _send(user, subject: str, body: str) -> bool:
-    """Wysyła na prywatny adres użytkownika. Zwraca False, gdy się nie udało."""
+    """Wysyła wiadomość na prywatny adres użytkownika."""
     target = (user.personal_email or "").strip()
     if not target:
         return False

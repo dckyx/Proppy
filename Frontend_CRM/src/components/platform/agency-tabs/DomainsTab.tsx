@@ -1,6 +1,4 @@
-/**
- * Zakładka „Domeny” panelu biura.
- */
+/** Zakładka "Domeny" w panelu biura */
 "use client";
 
 import { Trash2 } from "lucide-react";

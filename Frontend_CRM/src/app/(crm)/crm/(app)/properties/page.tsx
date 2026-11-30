@@ -1,8 +1,4 @@
-/**
- * Lista nieruchomości w CRM — filtry, widok kart (zdjęcia) lub tabeli.
- *
- * Dane z lib/crm/properties; admin może podglądać usunięte rekordy.
- */
+/** Lista nieruchomości w CRM (widok kart albo tabeli) */
 "use client";
 
 import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
@@ -83,7 +79,7 @@ export default function CrmPropertiesPage() {
   const [status, setStatus] = useState("");
   const [showDeleted, setShowDeleted] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  // Agent domyślnie widzi swoje oferty (może przełączyć na wszystkie); admin - wszystkie.
+  // agent domyślnie widzi swoje oferty (może przełączyć na wszystkie), a admin wszystkie
   const defaultMine = !isAdmin;
   const [mine, setMine] = useState(defaultMine);
 
@@ -146,7 +142,7 @@ export default function CrmPropertiesPage() {
     ],
   );
 
-  // Opóźnienie tylko przy zmianie filtrów (wpisywanie): pierwsze wczytanie rusza od razu.
+  // opóźnienie jest tylko przy zmianie filtrów (wpisywanie), pierwsze wczytanie rusza od razu
   const loadedOnce = useRef(false);
   useEffect(() => {
     const delay = loadedOnce.current ? 200 : 0;
@@ -154,8 +150,7 @@ export default function CrmPropertiesPage() {
     return () => window.clearTimeout(t);
   }, [load]);
 
-  // Po powrocie do karty odśwież listę (cache Next.js mógł zostawić starą) — bez
-  // szkieletu ładowania, który odmontowałby karty razem z otwartym oknem oględzin.
+  // po powrocie do karty odświeżamy listę, bo cache Next.js mógł zostawić starą
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === "visible") void load(true);
@@ -184,7 +179,7 @@ export default function CrmPropertiesPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Nieruchomości"
-        description="Oferty biura. Domyślnie widzisz swoje, resztę możesz przeglądać."
+        description="Oferty biura"
         icon={Building2}
         actions={
           <>

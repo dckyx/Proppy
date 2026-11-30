@@ -27,7 +27,7 @@ export default async function CrmAppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Layout CRM już robi notFound() gdy brak tenanta.
+  // layout CRM już robi notFound(), gdy nie ma biura
   const [bootstrap, user] = await Promise.all([
     getTenantBootstrap(),
     getCurrentUser(),
@@ -41,7 +41,7 @@ export default async function CrmAppLayout({
     redirect("/crm/login");
   }
 
-  // Hasło tymczasowe: CRM jest zablokowany do ustawienia własnego hasła.
+  // hasło tymczasowe: CRM jest zablokowany, dopóki użytkownik nie ustawi własnego hasła
   if (user.must_change_password) {
     redirect("/crm/change-password");
   }

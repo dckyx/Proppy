@@ -1,8 +1,4 @@
-/**
- * Publiczna subskrypcja kalendarza (.ics) dla Apple Calendar / Google / Outlook.
- * Chroniona sekretnym tokenem w adresie (bez logowania: aplikacje kalendarza
- * nie mają naszych ciasteczek). Przekazuje żądanie do Django /api/calendar/<token>/.
- */
+/** Publiczna subskrypcja kalendarza (.ics) dla Apple Calendar, Google i Outlooka */
 
 import { NextResponse } from "next/server";
 import { apiFetchRaw } from "@/lib/core/api";
@@ -20,7 +16,7 @@ export async function GET(request: Request, context: Ctx) {
   }
   const host = requestHostFromHeaders(request.headers);
   try {
-    // Token w ścieżce jest autoryzacją; nagłówek Authorization nie jest potrzebny.
+    // token w ścieżce jest zabezpieczeniem, więc nagłówek Authorization nie jest potrzebny
     const upstream = await apiFetchRaw(host, `/api/calendar/${token}/`, "");
     if (!upstream.ok) {
       return NextResponse.json(

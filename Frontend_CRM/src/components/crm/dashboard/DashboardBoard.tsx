@@ -1,6 +1,4 @@
-/**
- * Pulpit: drag & drop, stałe rozmiary widżetów z katalogu.
- */
+/** Pulpit: przeciąganie widżetów i stałe rozmiary z katalogu */
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

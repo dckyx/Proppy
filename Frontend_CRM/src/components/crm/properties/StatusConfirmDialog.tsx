@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Potwierdzenie zmiany statusu oferty. Dotyczy statusów kończących sprzedaż
- * lub wyłączających ofertę z obiegu, żeby nie kliknąć ich przez przypadek.
- */
+/** Potwierdzenie zmiany statusu oferty (dla statusów, które kończą sprzedaż albo wyłączają ofertę) */
 
 import { Modal, buttonClass } from "@/components/crm/ui";
 import { STATUS_LABELS } from "@/lib/crm/property-labels";
@@ -30,9 +27,7 @@ const HINT: Record<string, string> = {
 };
 
 type Props = {
-  /** Status docelowy; null = okno zamknięte. */
   next: string | null;
-  /** Nazwa oferty (opcjonalnie, do treści pytania). */
   title?: string;
   busy?: boolean;
   onConfirm: () => void;

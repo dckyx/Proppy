@@ -1,9 +1,4 @@
-"""E-mail do klienta o umówionym spotkaniu (oględziny, spotkanie): HTML + wersja tekstowa.
-
-Wysyłany tylko na prośbę agenta (przy zapisie spotkania albo przyciskiem), nigdy
-automatycznie. Zawiera termin, krótki opis oferty z linkiem do strony biura i dane
-kontaktowe agenta; do wiadomości dołączony jest plik .ics.
-"""
+"""E-mail do klienta o umówionym spotkaniu (oględziny, spotkanie), w wersji HTML i tekstowej."""
 
 from __future__ import annotations
 
@@ -43,10 +38,7 @@ WEEKDAYS = [
 
 
 def site_base_url(request) -> str:
-    """Adres strony biura (bez /crm), np. https://biuro.domena.pl lub http://x.localhost:3000.
-
-    Jeśli biuro ma własną domenę, linki dla klientów prowadzą na nią.
-    """
+    """Zwraca adres strony biura (bez /crm), np. https://biuro.domena.pl."""
     tenant = getattr(connection, "tenant", None)
     if tenant is not None and getattr(tenant, "pk", None):
         from apps.public.agencies.domains import canonical_domain
@@ -116,7 +108,7 @@ def _row(label: str, value: str) -> str:
 
 
 def render(appt, kind: str, base_url: str) -> tuple[str, str, str]:
-    """Zwraca (temat, tekst, html)."""
+    """Zwraca temat, tekst i html wiadomości."""
     agency = getattr(connection.tenant, "name", "") or "Biuro nieruchomości"
     color = _color()
     day, hours = _when_parts(appt)
@@ -137,7 +129,6 @@ def render(appt, kind: str, base_url: str) -> tuple[str, str, str]:
     subject = f"{prefix}{what}, {day.split(', ', 1)[1]} {hours}"
     offer_url = public_offer_url(base_url, prop) if prop else ""
 
-    # --- tekst ---
     text = [greeting, "", f"{headline} ({kind_label.lower()}).", ""]
     text += [f"Termin: {day}, {hours}"]
     if place:
@@ -159,7 +150,6 @@ def render(appt, kind: str, base_url: str) -> tuple[str, str, str]:
         agency,
     ]
 
-    # --- HTML ---
     when_rows = _row("Termin", f"{day}, {hours}") + (
         _row("Miejsce", place) if place else ""
     )
@@ -213,7 +203,7 @@ skontaktuj się z opiekunem.</p>
 
 
 def send_client_email(appt, kind: str, base_url: str) -> bool:
-    """Wysyła e-mail do klienta spotkania. Zwraca True, gdy wiadomość wyszła."""
+    """Wysyła e-mail do klienta spotkania i zwraca True, jeśli wiadomość wyszła."""
     client = appt.client
     target = (getattr(client, "email", "") or "").strip()
     office_email = (getattr(connection.tenant, "email", "") or "").strip()

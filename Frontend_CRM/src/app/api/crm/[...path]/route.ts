@@ -1,6 +1,4 @@
-/**
- * Proxy BFF do Django /api/crm/* — token JWT z ciasteczek, bez wystawiania go w przeglądarce.
- */
+/** Pośrednik do Django /api/crm/*, który dokłada token JWT z ciasteczek */
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -36,7 +34,7 @@ async function maybeRevalidatePublic(
   await revalidatePublicListings(host, { slug, id });
 }
 
-/** Segment ścieżki nie może wychodzić poza /api/crm/ (np. "..", "%2e%2e", ukośniki). */
+/** Segment ścieżki nie może wychodzić poza /api/crm/ */
 function isSafeSegment(segment: string): boolean {
   return (
     segment !== "" &&
@@ -46,7 +44,7 @@ function isSafeSegment(segment: string): boolean {
   );
 }
 
-/** Żądania zmieniające dane muszą pochodzić z tej samej witryny (ochrona CSRF). */
+/** Żądania zmieniające dane muszą pochodzić z tej samej strony (ochrona przed CSRF) */
 function isSameOrigin(request: Request, host: string): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true; // narzędzia bez przeglądarki; ciasteczko jest i tak SameSite=Lax
@@ -106,7 +104,7 @@ async function proxy(request: Request, context: RouteContext) {
     }
   }
 
-  // Plik kalendarza (.ics) przekazujemy bez parsowania JSON.
+  // plik kalendarza (.ics) przekazujemy bez czytania jako JSON
   if (
     method === "GET" &&
     segments.length === 3 &&
@@ -134,7 +132,7 @@ async function proxy(request: Request, context: RouteContext) {
     }
   }
 
-  // Cały kalendarz jako plik .ics (opcjonalnie ?agent=<id>|all).
+  // cały kalendarz jako plik .ics (opcjonalnie ?agent=<id> albo all)
   if (
     method === "GET" &&
     segments.length === 2 &&

@@ -1,4 +1,4 @@
-"""Trasy API platformy SaaS (signup / lista biur)."""
+"""Trasy API platformy SaaS (rejestracja i lista biur)."""
 
 from django.urls import path
 

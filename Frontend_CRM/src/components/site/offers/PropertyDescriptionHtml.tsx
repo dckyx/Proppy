@@ -1,6 +1,4 @@
-/**
- * Bezpieczne wyświetlenie sformatowanego opisu oferty na stronie publicznej.
- */
+/** Bezpieczne pokazanie sformatowanego opisu oferty na stronie publicznej */
 
 import {
   descriptionToEditorHtml,
@@ -27,7 +25,7 @@ export function PropertyDescriptionHtml({
     );
   }
 
-  // Stare oferty (zwykły tekst) zostawiamy z zachowaniem enterów.
+  // stare oferty (zwykły tekst) zostawiamy z zachowaniem enterów
   if (!looksLikeHtml(raw)) {
     return (
       <p

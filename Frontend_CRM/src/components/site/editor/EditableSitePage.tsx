@@ -1,9 +1,4 @@
-/**
- * Wspólny wrapper stron publicznych edytowanych modułami.
- *
- * Przy ?edit=1 ładuje SitePreviewClient (iframe edytora CRM),
- * inaczej — zwykły render SSR.
- */
+/** Wspólna obudowa stron publicznych edytowanych modułami (przy ?edit=1 ładuje podgląd edytora) */
 import {
   SiteModulesRenderer,
   type ListingData,
@@ -25,7 +20,7 @@ import { getAgency, getProperties, getTeam } from "@/lib/site/tenant";
 
 type RawSearchParams = { [key: string]: string | string[] | undefined };
 
-/** Filtry ofert z query (?property_type=flat&city=...). */
+/** Filtry ofert z adresu (?property_type=flat&city=...) */
 function toFilters(raw: RawSearchParams): PropertyFilters {
   const qs = new URLSearchParams();
   for (const [key, value] of Object.entries(raw)) {
@@ -35,10 +30,7 @@ function toFilters(raw: RawSearchParams): PropertyFilters {
   return filtersFromSearchParams(qs);
 }
 
-/**
- * Katalog ofert (status=all) + filtrowanie po stronie serwera pod SSR.
- * Na kliencie ta sama lista filtruje się na żywo bez przeładowania.
- */
+/** Katalog ofert (status=all) i filtrowanie po stronie serwera */
 async function loadListingData(
   page: SitePageKey,
   sp: RawSearchParams,
@@ -48,7 +40,7 @@ async function loadListingData(
     return { properties: await getProperties({ status: "active" }) };
   }
   const filters: PropertyFilters = editing ? {} : toFilters(sp);
-  // Publicznie tylko aktywne — bez filtra statusu w UI.
+  // publicznie pokazujemy tylko aktywne oferty
   const catalog = await getProperties({ status: "active" });
   const mapArea: OffersMapArea | null =
     !editing && hasMapArea(filters)
@@ -99,7 +91,7 @@ export async function renderEditableSitePage({
     tenant.agency.name,
   );
   const modules = layout.pages[page];
-  // Zespół pobieramy tylko, gdy strona ma moduł „Zespół” (w edytorze zawsze: można go dodać na żywo).
+  // zespół pobieramy tylko wtedy, gdy strona ma moduł "Zespół" (w edytorze zawsze)
   const team =
     editing || modules.some((m) => m.type === "team") ? await getTeam() : [];
 

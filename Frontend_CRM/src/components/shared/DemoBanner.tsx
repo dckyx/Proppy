@@ -1,4 +1,4 @@
-/** Pasek informujący, że biuro jest wersją demonstracyjną z danymi testowymi. */
+/** Pasek informujący, że biuro jest wersją demo z danymi testowymi */
 export function DemoBanner({ show }: { show?: boolean }) {
   if (!show) return null;
   return (

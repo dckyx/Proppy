@@ -1,4 +1,4 @@
-"""Eksport ofert do portali: lista, synchronizacja i szczegóły."""
+"""Widoki eksportu ofert do portali: lista, synchronizacja i szczegóły."""
 
 from __future__ import annotations
 
@@ -12,17 +12,22 @@ from apps.tenant.operations.exports.serializers import (
 )
 from apps.tenant.operations.models import PropertyExport
 from apps.tenant.operations.valuation.views import _get_property
-from apps.tenant.users.permissions import CrmAuthMixin
+from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
+
+NOT_ADMIN = {"detail": "Eksport na portale jest dostępny tylko dla administratora."}
+NOT_ACTIVE = {"detail": "Na portale można wysłać tylko aktywne oferty."}
 
 
 
 class PropertyExportsView(CrmAuthMixin, APIView):
     """
-    GET  — badge'e statusów portalowych.
-    POST — upewnij się, że placeholdery Otodom/OLX/Gratka istnieją.
+    GET  - statusy portali (plakietki).
+    POST - upewnia się, że wpisy Otodom/OLX/Gratka istnieją.
     """
 
     def get(self, request, pk):
+        if not user_is_admin(request.user):
+            return Response(NOT_ADMIN, status=403)
         prop = _get_property(pk)
         if not prop:
             return Response({"detail": "Nie znaleziono oferty."}, status=404)
@@ -35,9 +40,13 @@ class PropertyExportsView(CrmAuthMixin, APIView):
         )
 
     def post(self, request, pk):
+        if not user_is_admin(request.user):
+            return Response(NOT_ADMIN, status=403)
         prop = _get_property(pk)
         if not prop:
             return Response({"detail": "Nie znaleziono oferty."}, status=404)
+        if prop.status != "active":
+            return Response(NOT_ACTIVE, status=400)
 
         portals = request.data.get("portals") or list(DEFAULT_PORTALS)
         created = []
@@ -65,12 +74,16 @@ class PropertyExportsView(CrmAuthMixin, APIView):
 
 
 class PropertyExportSyncView(CrmAuthMixin, APIView):
-    """POST — synchronizacja z portalem. Brak integracji z API portali: nic nie zmienia."""
+    """POST robi synchronizację z portalem. Nie mamy integracji z API portali, więc nic nie zmienia."""
 
     def post(self, request, pk, export_id):
+        if not user_is_admin(request.user):
+            return Response(NOT_ADMIN, status=403)
         prop = _get_property(pk)
         if not prop:
             return Response({"detail": "Nie znaleziono oferty."}, status=404)
+        if prop.status != "active":
+            return Response(NOT_ACTIVE, status=400)
         row = PropertyExport.objects.filter(pk=export_id, property=prop).first()
         if not row:
             return Response({"detail": "Nie znaleziono eksportu."}, status=404)
@@ -86,9 +99,11 @@ class PropertyExportSyncView(CrmAuthMixin, APIView):
 
 
 class PropertyExportDetailView(CrmAuthMixin, APIView):
-    """PATCH statusu (np. disabled) / GET."""
+    """PATCH zmienia status (np. disabled), a GET go zwraca."""
 
     def get(self, request, pk, export_id):
+        if not user_is_admin(request.user):
+            return Response(NOT_ADMIN, status=403)
         prop = _get_property(pk)
         if not prop:
             return Response({"detail": "Nie znaleziono oferty."}, status=404)
@@ -98,6 +113,8 @@ class PropertyExportDetailView(CrmAuthMixin, APIView):
         return Response(PropertyExportSerializer(row).data)
 
     def patch(self, request, pk, export_id):
+        if not user_is_admin(request.user):
+            return Response(NOT_ADMIN, status=403)
         prop = _get_property(pk)
         if not prop:
             return Response({"detail": "Nie znaleziono oferty."}, status=404)
@@ -106,7 +123,7 @@ class PropertyExportDetailView(CrmAuthMixin, APIView):
             return Response({"detail": "Nie znaleziono eksportu."}, status=404)
         serializer = PropertyExportSerializer(row, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        # Tylko status z requestu (portal read-only przez source)
+        # bierzemy tylko status z żądania (portal jest tylko do odczytu)
         status_val = serializer.validated_data.get("status")
         if status_val:
             row.status = status_val

@@ -1,6 +1,4 @@
-/**
- * Typy układu strony publicznej: moduły, style i strony.
- */
+/** Typy układu strony publicznej: moduły, style i strony */
 
 import type { LocalizedString } from "@/lib/site/localized";
 
@@ -13,7 +11,7 @@ export type SiteModuleType =
   | "cta"
   | "contact"
   | "team"
-  // Moduły strony ofert (działają na danych z wyszukiwarki)
+  // moduły strony ofert (działają na danych z wyszukiwarki)
   | "listings"
   | "filters"
   | "map";
@@ -23,11 +21,7 @@ export type ModuleBackground = "none" | "soft" | "primary" | "accent" | "dark";
 export type ModulePadding = "none" | "sm" | "md" | "lg";
 export type ModuleAlign = "left" | "center";
 export type ModuleWidth = "narrow" | "normal" | "full";
-/**
- * Rozmiar modułu. Każdy typ ma własny wygląd dla każdego rozmiaru
- * (np. oferty: mały = lista, średni = siatka kart, duży = duże karty),
- * a nie tylko przeskalowanie — patrz SIZE_HINTS i renderer.
- */
+/** Rozmiar modułu */
 export type ModuleSize = "small" | "medium" | "large";
 
 export type ModuleStyle = {
@@ -40,7 +34,7 @@ export type ModuleStyle = {
   border?: boolean;
 };
 
-/** Opcje stylu — używane w inspektorze (etykiety po polsku). */
+/** Opcje stylu */
 export const STYLE_OPTIONS = {
   size: [
     { value: "small", label: "Mały" },
@@ -152,7 +146,7 @@ export type ContactModule = SiteModuleBase & {
   };
 };
 
-/** Wyniki wyszukiwania ofert (lista z filtrów w adresie URL). */
+/** Wyniki wyszukiwania ofert (lista z filtrów w adresie URL) */
 export type ListingsModule = SiteModuleBase & {
   type: "listings";
   props: {
@@ -164,7 +158,7 @@ export type ListingsModule = SiteModuleBase & {
   };
 };
 
-/** Formularz filtrów (typ, transakcja, miasto, cena). */
+/** Formularz filtrów (typ, transakcja, miasto, cena) */
 export type FiltersModule = SiteModuleBase & {
   type: "filters";
   props: {
@@ -173,8 +167,8 @@ export type FiltersModule = SiteModuleBase & {
   };
 };
 
-/** Mapa ofert z wyborem obszaru wyszukiwania. */
-/** Karty zespołu biura (osoby z konta CRM, bez SUPERUSER). */
+/** Mapa ofert z wyborem obszaru wyszukiwania */
+/** Karty zespołu biura (osoby z konta CRM, bez SUPERUSER) */
 export type TeamModule = SiteModuleBase & {
   type: "team";
   props: {
@@ -204,7 +198,7 @@ export type SiteModule =
   | FiltersModule
   | MapModule;
 
-/** Klucze edytowalnych stron (karta pojedynczej oferty zostaje „aplikacyjna”). */
+/** Klucze stron do edycji (karta pojedynczej oferty zostaje "aplikacyjna") */
 export type SitePageKey =
   "home" | "offers" | "about" | "team" | "contact" | "privacy";
 
@@ -212,8 +206,7 @@ export type SitePages = Record<SitePageKey, SiteModule[]>;
 
 export type SiteLayout = {
   pages: SitePages;
-  /** Alias wstecznej kompatybilności — to samo co pages.home. */
   homepage?: SiteModule[];
 };
 
-/** Limit modułów na jedną stronę — ten sam co w walidacji backendu. */
+/** Limit modułów na jedną stronę */

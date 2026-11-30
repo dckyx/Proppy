@@ -1,6 +1,4 @@
-/**
- * Granica błędów React — łapie awarie renderu w segmencie UI.
- */
+/** Łapie błędy przy wyświetlaniu fragmentu interfejsu (React) */
 "use client";
 
 import { Component, type ErrorInfo, type ReactNode } from "react";

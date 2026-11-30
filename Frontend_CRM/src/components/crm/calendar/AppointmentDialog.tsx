@@ -1,12 +1,4 @@
-/**
- * Okno spotkania w kalendarzu. Wymagane pola zależą od rodzaju spotkania:
- *  - oględziny: klient + nieruchomość,
- *  - spotkanie: klient, osoba spoza bazy i/lub inni agenci,
- *  - telefon: klient albo osoba spoza bazy (z linkiem do ogłoszenia),
- *  - pozyskowe: adres, link do oferty, dane kontaktowe,
- *  - inne: dowolne wydarzenie.
- * Opis jest dostępny dla każdego rodzaju.
- */
+/** Okno spotkania w kalendarzu. Wymagane pola zależą od rodzaju spotkania */
 "use client";
 
 import { useEffect, useMemo, useState, type ComponentType } from "react";
@@ -61,12 +53,10 @@ type TypeMeta = {
   label: string;
   hint: string;
   icon: IconType;
-  /** Które sekcje formularza pokazać dla tego rodzaju. */
   contact: boolean;
   agents: boolean;
   property: false | "required" | "optional";
   link: boolean;
-  /** Etykieta pola adresu; brak = bez adresu. */
   address?: string;
 };
 
@@ -166,7 +156,7 @@ export function AppointmentDialog({
   const confirm = useConfirm();
   const { user } = useCurrentUser();
   const editing = appointment !== null;
-  // Zaproszony agent może spotkanie oglądać i dodać do kalendarza, ale nie zmieniać.
+  // zaproszony agent może spotkanie oglądać i dodać do kalendarza, ale nie może go zmieniać
   const readOnly = editing && appointment.agent !== user?.id;
 
   const [type, setType] = useState<MeetingType>(
@@ -197,7 +187,7 @@ export function AppointmentDialog({
   const [offerUrl, setOfferUrl] = useState(appointment?.external_offer_url ?? "");
   const [description, setDescription] = useState(appointment?.description ?? "");
   const [notifyClient, setNotifyClient] = useState(false);
-  // Zwinięte, dopóki nie są potrzebne (albo nie mają już zapisanej treści)
+  // te sekcje są zwinięte, dopóki nie są potrzebne (albo nie mają zapisanej treści)
   const [contactOpen, setContactOpen] = useState(
     Boolean(
       appointment?.contact_name ||
@@ -235,7 +225,7 @@ export function AppointmentDialog({
   );
 
   function changeStart(next: string) {
-    // Zmiana początku przesuwa koniec, żeby czas trwania został ten sam.
+    // zmiana początku przesuwa koniec, żeby spotkanie trwało tyle samo
     const keep = duration && duration > 0 ? duration : 60;
     setStart(next);
     if (next) setEnd(addMinutes(next, keep));

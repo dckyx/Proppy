@@ -1,13 +1,13 @@
 """
-Logowanie administratora platformy: wyłącznie passkey (WebAuthn), bez haseł.
+Logowanie administratora platformy: tylko passkey (WebAuthn), bez samych haseł.
 
-- Dwa składniki: login + hasło (hash w `PlatformAdmin`) oraz odcisk palca / biometria urządzenia
-  (WebAuthn z wymaganą weryfikacją użytkownika, klucze w `PlatformPasskey`). Odcisk palca
+- Dwa składniki: login i hasło (hash w `PlatformAdmin`) oraz odcisk palca / biometria urządzenia
+  (WebAuthn z weryfikacją użytkownika, klucze w `PlatformPasskey`). Odcisk palca
   nie opuszcza urządzenia - serwer dostaje tylko podpis.
-- Jedno konto zakłada polecenie `python manage.py create_platform_admin` na serwerze (nie ma
+- Konto zakłada polecenie `python manage.py create_platform_admin` na serwerze (nie ma
   kreatora w przeglądarce). Pierwszy odcisk palca zapisuje się przy pierwszym logowaniu, kolejne
-  (np. drugie urządzenie) - po zalogowaniu. Utrata odcisku: `create_platform_admin --reset-fingerprints`.
-- Sesja to krótkotrwały podpisany token (JWT) przekazywany przez BFF w ciasteczku httpOnly.
+  (np. drugie urządzenie) - po zalogowaniu. Gdy stracisz odcisk: `create_platform_admin --reset-fingerprints`.
+- Sesja to krótki podpisany token (JWT), który serwer Next.js trzyma w ciasteczku httpOnly.
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ AUDIENCE = "platform-admin"
 CHALLENGE_TTL = 120  # sekundy na dokończenie operacji w przeglądarce
 
 
-# --- konfiguracja ---------------------------------------------------------
 
 def rp_id() -> str:
     return getattr(settings, "PLATFORM_RP_ID", "localhost")
@@ -39,7 +38,6 @@ def session_seconds() -> int:
     return int(getattr(settings, "PLATFORM_SESSION_MINUTES", 30)) * 60
 
 
-# --- wyzwania (jednorazowe) -------------------------------------------------
 
 def store_challenge(challenge: bytes, purpose: str, extra: dict | None = None) -> str:
     ticket = secrets.token_urlsafe(24)
@@ -70,7 +68,6 @@ def password_error(raw: str) -> str | None:
     return None
 
 
-# --- sesja ------------------------------------------------------------------
 
 def issue_session() -> tuple[str, int]:
     now = int(time.time())

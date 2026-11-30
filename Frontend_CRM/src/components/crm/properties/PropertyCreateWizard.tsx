@@ -1,10 +1,6 @@
 "use client";
 
-/**
- * Nowa oferta krok po kroku (jak w portalach): rodzaj nieruchomości, transakcja,
- * właściciel, tytuł, lokalizacja. Powstaje szkic; resztę (opis, cena, parametry,
- * zdjęcia) uzupełnia się na karcie oferty, a potem zmienia status na „Aktywna”.
- */
+/** Nowa oferta krok po kroku (jak w portalach): rodzaj nieruchomości, transakcja, właściciel, tytuł i lokalizacja. Powstaje szkic */
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -39,7 +35,12 @@ const PROPERTY_TYPES: {
   hint: string;
   icon: LucideIcon;
 }[] = [
-  { value: "flat", label: "Mieszkanie", hint: "Lokale mieszkalne", icon: Building2 },
+  {
+    value: "flat",
+    label: "Mieszkanie",
+    hint: "Lokale mieszkalne",
+    icon: Building2,
+  },
   { value: "house", label: "Dom", hint: "Domy i bliźniaki", icon: Home },
   { value: "plot", label: "Działka", hint: "Grunty i działki", icon: Layers },
 ];
@@ -50,15 +51,23 @@ const TRANSACTIONS: {
   hint: string;
   icon: LucideIcon;
 }[] = [
-  { value: "sale", label: "Sprzedaż", hint: "Na własność", icon: ShoppingBag },
-  { value: "rent", label: "Wynajem", hint: "Najem lokalu lub domu", icon: KeyRound },
-  { value: "lease", label: "Dzierżawa", hint: "Np. grunty rolne", icon: Sprout },
+  { value: "sale", label: "Sprzedaż", hint: "", icon: ShoppingBag },
+  {
+    value: "rent",
+    label: "Wynajem",
+    hint: "",
+    icon: KeyRound,
+  },
+  {
+    value: "lease",
+    label: "Dzierżawa",
+    hint: "",
+    icon: Sprout,
+  },
 ];
 
 type PropertyCreateWizardProps = {
-  /** Właściciel ustalony z góry (np. kreator nowego klienta) — wtedy bez wyboru właściciela. */
   ownerId?: number | null;
-  /** Gdy podane — zamiast przejścia do edycji oferty wywołuje callback. */
   onCreated?: (property: CrmPropertyDetail) => void;
 };
 
@@ -136,7 +145,7 @@ export function PropertyCreateWizard({
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(0);
 
-  // Właściciel ustalony z góry (kreator klienta) = krok właściciela pomijamy.
+  // właściciel jest ustalony z góry (kreator klienta), więc pomijamy krok z właścicielem
   const steps = useMemo<StepId[]>(
     () =>
       ownerId
@@ -216,16 +225,11 @@ export function PropertyCreateWizard({
         ))}
       </ol>
 
-      <p className="rounded-agency border border-primary/10 bg-primary/[0.04] px-4 py-3 text-sm text-foreground/70">
-        Podaj tylko podstawy. Opis, cenę, parametry i zdjęcia uzupełnisz po
-        utworzeniu, w szkicu oferty.
-      </p>
-
       <div className="min-h-[14rem] space-y-4">
         {current === "type" && (
           <>
             <h2 className="text-base font-semibold text-foreground">
-              Jaką nieruchomość dodajesz?
+              Określ typ nieruchomości
             </h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {PROPERTY_TYPES.map((t) => (
@@ -245,7 +249,7 @@ export function PropertyCreateWizard({
         {current === "transaction" && (
           <>
             <h2 className="text-base font-semibold text-foreground">
-              Jaki jest rodzaj transakcji?
+              Rodzaj transakcji
             </h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {TRANSACTIONS.map((t) => (
@@ -265,7 +269,7 @@ export function PropertyCreateWizard({
         {current === "owner" && (
           <>
             <h2 className="text-base font-semibold text-foreground">
-              Kto jest właścicielem oferty?
+              Dane właściciela nieruchomości
             </h2>
             <OwnerPicker
               value={owner}
@@ -278,7 +282,7 @@ export function PropertyCreateWizard({
         {current === "title" && (
           <>
             <h2 className="text-base font-semibold text-foreground">
-              Jak nazwać ofertę?
+              Nadaj tytuł oferty
             </h2>
             <FormField label="Tytuł oferty">
               <input
@@ -295,7 +299,7 @@ export function PropertyCreateWizard({
         {current === "location" && (
           <>
             <h2 className="text-base font-semibold text-foreground">
-              Gdzie leży nieruchomość?
+              Podaj adres nieruchomości
             </h2>
             <PropertyLocationEditor value={location} onChange={setLocation} />
           </>

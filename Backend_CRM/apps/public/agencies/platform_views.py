@@ -16,7 +16,7 @@ def _is_platform_superuser(user) -> bool:
 @login_required
 @user_passes_test(_is_platform_superuser)
 def enter_tenant(request, schema_name: str):
-    """Superużytkownik platformy — sesja na schemacie tenanta biura."""
+    """Widok wejścia superużytkownika platformy do bazy wybranego biura."""
     connection.set_schema_to_public()
     agency = get_object_or_404(Agency, schema_name=schema_name)
 
@@ -40,7 +40,7 @@ def enter_tenant(request, schema_name: str):
 @login_required
 @user_passes_test(_is_platform_superuser)
 def exit_tenant(request):
-    """Wyjście ze schematu tenanta — powrót do publicznego admina SaaS."""
+    """Widok wyjścia z bazy biura i powrotu do publicznego admina."""
     previous = request.session.pop(SESSION_KEY, None)
     connection.set_schema_to_public()
     if previous:

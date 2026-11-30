@@ -1,4 +1,4 @@
-/** Dziennik zdarzeń panelu: logowania i zmiany z filtrem kategorii. */
+/** Dziennik zdarzeń panelu: logowania i zmiany z filtrem kategorii */
 "use client";
 
 import { RefreshCw, ScrollText } from "lucide-react";

@@ -1,7 +1,4 @@
-/**
- * Polityka cookies: krótka, tylko konkrety. Lista tego, co faktycznie działa w kodzie,
- * wspólna dla platformy (Proppy) i stron biur.
- */
+/** Polityka cookies: krótka, tylko konkrety */
 import type { ReactNode } from "react";
 import { OpenCookieSettings } from "@/components/legal/OpenCookieSettings";
 import { copy, type Locale } from "@/lib/i18n";
@@ -37,9 +34,7 @@ export function CookiePolicy({
   controller: CookieController;
   variant: "saas" | "site";
   privacyHref: string;
-  /** Strony biur pokazują mapy ofert (OpenStreetMap). */
   maps: boolean;
-  /** Platforma: motyw i logowanie do CRM, Clarity. */
   platform: boolean;
 }) {
   const k = SKIN[variant];

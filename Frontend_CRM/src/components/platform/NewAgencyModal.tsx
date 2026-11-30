@@ -1,4 +1,4 @@
-/** Kreator nowego biura (okno): dane, adres techniczny z live-sprawdzeniem, własna domena, administrator. */
+/** Kreator nowego biura (okno): dane, adres techniczny, własna domena i administrator */
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
@@ -51,12 +51,12 @@ export function NewAgencyModal({
   const set = (key: keyof NewAgency) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  // Adres techniczny podpowiadany z nazwy, dopóki ktoś nie wpisze własnego.
+  // adres techniczny podpowiadamy z nazwy, dopóki ktoś nie wpisze własnego
   useEffect(() => {
     if (!slugTouched) setForm((f) => ({ ...f, slug: slugify(f.name) }));
   }, [form.name, slugTouched]);
 
-  // Sprawdzenie dostępności adresu (z opóźnieniem).
+  // sprawdzamy, czy adres jest wolny (z opóźnieniem)
   useEffect(() => {
     if (!form.slug) return;
     let cancelled = false;

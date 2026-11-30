@@ -97,11 +97,11 @@ export function PropertyDescriptionEditor({
         block: rawBlock || "p",
       });
     } catch {
-      /* queryCommand* może rzucić w nietypowym zaznaczeniu */
+      /* queryCommand może rzucić błąd przy nietypowym zaznaczeniu */
     }
   }, []);
 
-  // Synchronizacja wartości przychodzącej z API (pierwsze wczytanie / reset po zapisie).
+  //  wartość z API (pierwsze wczytanie albo reset po zapisie)
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
@@ -362,7 +362,6 @@ export function PropertyDescriptionEditor({
       </div>
 
       <div className="flex items-center justify-between border-t border-primary/10 bg-primary/[0.02] px-3 py-1.5 text-[11px] text-foreground/50">
-        <span>Obsługiwane skróty: Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Z</span>
         <span
           className={[
             "tabular-nums",

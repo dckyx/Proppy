@@ -1,6 +1,4 @@
-/**
- * Transakcje z rejestru RCN wokół punktu na mapie (narzędzie „Ceny transakcyjne”).
- */
+/** Transakcje z rejestru RCN wokół punktu na mapie */
 import { crmFetch } from "@/lib/crm/http";
 
 export type TransactionType = "flat" | "house" | "plot";
@@ -9,15 +7,11 @@ export type CrmTransaction = {
   date: string | null;
   address: string | null;
   price: number;
-  /** Powierzchnia użytkowa; domy bywają w RCN bez niej (wtedy tylko działka). */
   area: number | null;
-  /** Powierzchnia działki w m² (domy i działki). */
   plot_area: number | null;
   price_m2: number | null;
-  /** Tylko mieszkania: „Parter” albo numer kondygnacji. */
   floor: string | null;
   rooms: number | null;
-  /** „rynekPierwotny” / „rynekWtorny” (nazwy z rejestru). */
   market: string | null;
   distance_m: number | null;
   position: { lat: number; lng: number } | null;

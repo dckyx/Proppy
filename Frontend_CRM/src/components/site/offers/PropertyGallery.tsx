@@ -1,10 +1,6 @@
 "use client";
 
-/**
- * Galeria oferty publicznej + niezależny lightbox (strzałki / Esc).
- * Stan miniatur i podglądu są osobne — przełączanie w lightboxie
- * nie zmienia zdjęcia na stronie i odwrotnie.
- */
+/** Galeria oferty publicznej z niezależnym powiększeniem (strzałki i Esc) */
 
 import {
   useCallback,
@@ -31,7 +27,7 @@ function sortGallery(items: PropertyGalleryItem[]) {
 export function PropertyGallery({ items, title }: PropertyGalleryProps) {
   const sorted = sortGallery(items);
   const [active, setActive] = useState(0);
-  /** null = zamknięty; liczba = indeks w lightboxie (niezależny od `active`) */
+  /** null oznacza zamknięte, a liczba to numer zdjęcia w powiększeniu */
   const [lightbox, setLightbox] = useState<number | null>(null);
 
   const current = sorted[active] ?? sorted[0];

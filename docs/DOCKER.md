@@ -1,41 +1,46 @@
-# Docker — pełny stack DEV (bez MinIO)
+# Uruchomienie lokalne (Docker)
 
-## Uruchomienie
+## Start
 
 ```bash
-cd /path/to/Inżynierka
 cp .env.docker.example .env   # opcjonalnie
 docker compose up --build
 ```
 
-| Usługa | URL |
+Po uruchomieniu:
+
+| Co | Adres |
 |---|---|
-| SaaS / CRM (Next **dev**) | http://localhost:3000 |
-| Tenant WWW/CRM | http://biuro.localhost:3000 |
-| Django API (**runserver**) | http://localhost:8000 |
-| PostGIS (host) | localhost:5433 |
-| Redis (host) | localhost:6379 |
+| Platforma i panel CRM (Next.js) | http://localhost:3000 |
+| Biuro demo | http://biuro.localhost:3000 |
+| API (Django) | http://localhost:8000 |
+| PostgreSQL (PostGIS) | localhost:5433 |
+| Redis | localhost:6379 |
 
-Hot reload: kod `Backend_CRM/` i `Frontend_CRM/` jest montowany z hosta — **nie trzeba przebudowywać** po każdej zmianie UI/API.
+Przy pierwszym starcie migracje wykonują się same. Dane demo można załadować komendą:
 
-Pierwszy start migruje schematy. Signup: http://localhost:3000/saas/signup
+```bash
+docker compose exec backend python manage.py seed_demo_tenant
+```
+
+Kod z katalogów `Backend_CRM/` i `Frontend_CRM/` jest podpięty jako wolumen, więc zmiany widać od razu, bez przebudowywania obrazów.
 
 ## Serwisy
 
-- `db` — PostGIS
-- `redis` — broker Celery
-- `backend` — `manage.py runserver` + volume `./Backend_CRM`
-- `celery` — worker (`ALWAYS_EAGER=0`) + ten sam volume
-- `frontend` — `npm run dev` (`Dockerfile.dev`) + volume `./Frontend_CRM`
+- `db` - baza PostgreSQL z PostGIS,
+- `redis` - kolejka dla Celery,
+- `backend` - Django (`manage.py runserver`),
+- `celery` - zadania w tle (np. wyceny),
+- `frontend` - Next.js w trybie deweloperskim.
 
-Media: volume `media_data` (backend + celery).
+Pliki (zdjęcia, dokumenty) trafiają do wolumenu `media_data`.
 
-### Opcjonalnie: AWS S3
+## AWS S3 (opcjonalnie)
 
-Kod (`storage.py`) sam przełącza się na S3, gdy w `.env` są ustawione:
+Jeśli w pliku `.env` ustawisz poniższe zmienne, pliki będą zapisywane w S3 zamiast na dysku:
 
 ```bash
-AWS_STORAGE_BUCKET_NAME=proppy-crm-media
+AWS_STORAGE_BUCKET_NAME=nazwa-bucketa
 AWS_S3_REGION_NAME=eu-central-1
 AWS_ACCESS_KEY_ID=...
 AWS_SECRET_ACCESS_KEY=...
@@ -43,6 +48,6 @@ AWS_S3_PRIVATE=true
 AWS_S3_SSE=AES256
 ```
 
-Compose przekazuje je do `backend` i `celery`. Bucket: prywatny + Block Public Access; API wystawia presigned URL.
+Bucket powinien być prywatny, a pliki są udostępniane przez tymczasowe linki.
 
-Wdrożenie na serwer (Cloudflare Tunnel): zob. [`DEPLOY.md`](DEPLOY.md).
+Do wdrożenia na serwer służy `docker-compose.prod.yml` (patrz README).

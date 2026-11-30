@@ -1,4 +1,4 @@
-"""Wymagania klienta: kilka obszarów na mapie (punkt + promień) i matching po nich."""
+"""Testy wymagań klienta: kilka obszarów na mapie (punkt i promień)."""
 
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
@@ -9,7 +9,7 @@ from apps.tenant.crm.matching import run_matching_for_client
 from apps.tenant.crm.models import Client, ClientRequirement
 from apps.tenant.properties.models import Property, PropertyLocation
 
-# Białystok i Warszawa: dwa odległe obszary
+# Białystok i Warszawa to dwa odległe obszary
 BIALYSTOK = (53.1325, 23.1688)
 WARSZAWA = (52.2297, 21.0122)
 KRAKOW = (50.0647, 19.9450)

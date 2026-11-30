@@ -1,9 +1,4 @@
-/**
- * Klient HTTP do Django (API tenanta).
- *
- * Wysyła Host tenanta w nagłówkach, żeby django-tenants
- * wiedział, którego biura dotyczy żądanie.
- */
+/** Klient HTTP do Django (API biura) */
 
 import {
   API_INTERNAL_URL,
@@ -30,23 +25,18 @@ type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 type ApiRequestOptions = {
   method?: ApiMethod;
-  /** Treść: obiekt → JSON, albo FormData (upload). */
   body?: unknown;
-  /** Domyślnie true — dołącza JWT z ciasteczka (jeśli jest). */
   auth?: boolean;
-  /** Jawny token (np. zaraz po logowaniu). */
   token?: string | null;
-  /** Cache Next.js (RSC). false = zawsze świeże dane. */
   revalidate?: number | false;
   tags?: string[];
   searchParams?: Record<string, string | number | boolean | null | undefined>;
   headers?: Record<string, string>;
 };
 
-/** Origin Django dla hosta frontu (biuro-a.localhost:3000 → :8000). */
+/** Adres Django dla hosta frontendu (biuro-a.localhost:3000 daje :8000) */
 function apiOrigin(tenantHost: string): string {
-  // Docker / API_INTERNAL_URL: trzymaj hostname serwisu (backend),
-  // schemat tenanta wybiera middleware po X-Tenant-Host.
+  // docker / API_INTERNAL_URL: zostawiamy nazwę hosta serwisu (backend)
   if (process.env.API_INTERNAL_URL || process.env.DJANGO_API_URL) {
     return new URL(API_INTERNAL_URL).origin;
   }
@@ -79,7 +69,7 @@ function buildUrl(
   return query ? `${base}?${query}` : base;
 }
 
-/** Odczyt JWT z httpOnly cookie (tylko po stronie serwera). */
+/** Odczyt JWT z ciasteczka httpOnly (tylko po stronie serwera) */
 async function readAccessToken(): Promise<string | null> {
   try {
     const { cookies } = await import("next/headers");
@@ -99,10 +89,7 @@ async function resolveToken(
   return readAccessToken();
 }
 
-/**
- * Surowa odpowiedź Django (np. plik PDF) — bez parsowania JSON.
- * Używane przez trasy, które przekazują pliki do przeglądarki.
- */
+/** Surowa odpowiedź Django */
 export async function apiFetchRaw(
   tenantHost: string,
   path: string,
@@ -120,7 +107,7 @@ export async function apiFetchRaw(
   });
 }
 
-/** Główne zapytanie do API tenanta. */
+/** Główne zapytanie do API biura */
 export async function apiRequest<T>(
   tenantHost: string,
   path: string,
@@ -163,7 +150,7 @@ export async function apiRequest<T>(
     }
   }
 
-  // POST/PATCH nie mogą brać starego GET z cache Next (ten sam URL).
+  // POST i PATCH nie mogą brać starego GET z cache Next (ten sam adres)
   const isMutation = method !== "GET";
   const cacheInit: RequestInit & {
     next?: { revalidate?: number | false; tags?: string[] };

@@ -9,7 +9,7 @@ import { ProppyLogo } from "@/components/brand/ProppyLogo";
 import { ThemeToggle } from "@/components/saas/ThemeToggle";
 import { useLocale } from "@/lib/i18n";
 
-/** Pływający pasek nawigacji (szkło + rozmycie), zajmuje 72 px w układzie. */
+/** Pływający pasek nawigacji (szkło i rozmycie), zajmuje 72 px w układzie */
 export function SaasHeader() {
   const { t } = useLocale();
   const pathname = usePathname();

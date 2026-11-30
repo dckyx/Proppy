@@ -1,6 +1,4 @@
-/**
- * Pulpit: grafik tygodnia agentów.
- */
+/** Pulpit: grafik tygodnia agentów */
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";

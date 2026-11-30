@@ -1,19 +1,13 @@
-/**
- * Przełącznik (role="switch"). Kolory przez klasy, żeby pasował do panelu CRM,
- * strony biura i strony platformy; domyślnie kolor główny biura.
- */
+/** Przełącznik (role="switch") */
 "use client";
 
 type SwitchProps = {
   checked: boolean;
   onChange: (next: boolean) => void;
-  /** Nazwa dla czytników ekranu (gdy etykieta nie jest obok). */
   label?: string;
   disabled?: boolean;
   size?: "sm" | "md";
-  /** Tło włączonego przełącznika. */
   onClass?: string;
-  /** Tło wyłączonego przełącznika. */
   offClass?: string;
   className?: string;
 };

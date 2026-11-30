@@ -17,7 +17,7 @@ def validate_tenant_domain(value: str) -> None:
         )
     if value in {"localhost", "127.0.0.1"}:
         return
-    # Lokalnie: hostname typu {slug}.localhost (albo domena z kropką)
+    # lokalnie host wygląda tak: {slug}.localhost (albo domena z kropką)
     if value.endswith(".localhost") or "." in value:
         return
     raise ValidationError(

@@ -1,11 +1,4 @@
-/**
- * Tekst edytowalny bezpośrednio na stronie (tryb edytora).
- *
- * Poza edytorem renderuje zwykły element z tekstem. W podglądzie edytora
- * (gdy jest EditableTextContext) element dostaje contentEditable, a po
- * wyjściu z pola (blur) zgłasza nową wartość do edytora — w wersji
- * językowej wskazanej przez contentLocale (PL lub EN).
- */
+/** Tekst edytowalny bezpośrednio na stronie (tryb edytora) */
 "use client";
 
 import {
@@ -18,14 +11,12 @@ import {
 import type { Locale } from "@/lib/i18n";
 
 type EditableTextContextValue = {
-  /** Zapis tekstu w konkretnym języku (PL/EN). */
   onCommit: (
     moduleId: string,
     field: string,
     value: string,
     locale: Locale,
   ) => void;
-  /** Język treści edytowanej w podglądzie. */
   contentLocale: Locale;
 };
 
@@ -34,13 +25,11 @@ export const EditableTextContext =
 
 type EditableTextProps = {
   moduleId: string;
-  /** Ścieżka pola w props, np. "headline" albo "items.0.value". */
   field: string;
   value: string | undefined;
   as?: ElementType;
   className?: string;
   multiline?: boolean;
-  /** Tekst pokazywany w edytorze, gdy pole jest puste. */
   placeholder?: string;
 };
 

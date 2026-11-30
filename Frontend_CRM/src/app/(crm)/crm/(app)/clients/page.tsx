@@ -1,6 +1,4 @@
-/**
- * Lista klientów CRM — filtry, tabela, przejście do edycji.
- */
+/** Lista klientów CRM: filtry, tabela i przejście do edycji */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -45,7 +43,7 @@ import {
 } from "@/lib/crm/client-labels";
 import type { ClientStatus } from "@/types";
 
-/** Kolor kropki przy statusie: ten sam, co w znaczniku w tabeli. */
+/** Kolor kropki przy statusie (taki sam jak w znaczniku w tabeli) */
 const STATUS_DOT: Record<ClientStatus, string> = {
   lead: "bg-sky-500",
   active: "bg-emerald-500",
@@ -78,7 +76,7 @@ export default function CrmClientsPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [role, setRole] = useState("");
-  // Agent domyślnie widzi swoich klientów (może zdjąć filtr i przeglądać pozostałych).
+  // agent domyślnie widzi swoich klientów, ale może zdjąć filtr
   const defaultAgentId = !isAdmin && user ? String(user.id) : "";
   const [agentId, setAgentId] = useState(defaultAgentId);
 
@@ -138,7 +136,7 @@ export default function CrmClientsPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Klienci"
-        description="Kupujący, sprzedający i ich wymagania. Domyślnie widzisz swoich, resztę możesz przeglądać."
+        description="Kupujący i sprzedający"
         icon={Users}
         actions={addButton}
       />
@@ -155,7 +153,6 @@ export default function CrmClientsPage() {
           onChange={setQ}
           placeholder="Imię, nazwisko, e-mail, telefon…"
         />
-        {/* Osobny wiersz: wyszukiwarka u góry, filtry pod nią, rozdzielone liniami. */}
         <div className="flex basis-full flex-wrap items-start gap-x-8 gap-y-4 border-t border-primary/8 pt-4">
           <FilterGroup label="Rola">
             <SegmentedControl

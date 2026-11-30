@@ -1,6 +1,4 @@
-/**
- * API wyceny i eksportów portalowych (/api/crm/...).
- */
+/** API wyceny i eksportów do portali (/api/crm/...) */
 
 import type { JobStatus, PortalExportStatus } from "@/types/ops";
 import { crmFetch } from "@/lib/crm/http";
@@ -20,11 +18,8 @@ export type CrmValuation = {
   job_status: JobStatus | string;
   pdf_url: string;
   error_message: string;
-  /** Podobne transakcje RCN (najbardziej zbliżone metrażem, położeniem i datą). */
   comparables: CrmComparable[];
-  /** Ile nierealnych transakcji odrzucono przed policzeniem statystyk. */
   outliers_removed: number;
-  /** Cena ofertowa za m² — do porównania z medianą rynkową. */
   offer_price_per_m2: number | null;
 };
 

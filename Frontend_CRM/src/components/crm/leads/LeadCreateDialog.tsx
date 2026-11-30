@@ -1,7 +1,4 @@
-/**
- * Ręczne dodanie leada, np. gdy klient zadzwonił do biura albo wszedł z ulicy.
- * Lead trafia do skrzynki jak zgłoszenie ze strony (status „Nowy”).
- */
+/** Ręczne dodanie leada, np. gdy klient zadzwonił do biura albo wszedł z ulicy */
 "use client";
 
 import { useState } from "react";
@@ -74,7 +71,6 @@ export function LeadCreateDialog({
   return (
     <Modal
       title="Nowy lead"
-      subtitle="Zapytanie przyjęte poza stroną biura, np. telefon od klienta."
       onClose={onClose}
       footer={
         <>

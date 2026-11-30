@@ -1,14 +1,9 @@
-/**
- * Logo Proppy w wariancie pasującym do motywu: jasny motyw dostaje wersję granatową,
- * ciemny wersję jasnoniebieską (pliki w public/brand). `variant="mark"` to sama ikona „P”.
- */
+/** Logo Proppy dopasowane do motywu: w jasnym jest granatowe, a w ciemnym jasnoniebieskie */
 /* eslint-disable @next/next/no-img-element */
 
 type Props = {
   variant?: "full" | "mark";
-  /** Klasy wysokości/szerokości, np. "h-7". */
   className?: string;
-  /** Wymuś wariant niezależnie od motywu (np. na zawsze ciemnym tle). */
   force?: "light" | "dark";
   alt?: string;
 };

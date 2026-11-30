@@ -1,4 +1,4 @@
-/** Zakładka biura demo: dane dostępowe, przywrócenie danych i przekazanie biura klientowi. */
+/** Zakładka biura demo: dane dostępowe, przywrócenie danych i przekazanie biura klientowi */
 "use client";
 
 import { ArrowRightCircle, KeyRound, RotateCcw } from "lucide-react";
@@ -156,7 +156,7 @@ export function DemoTab({
         onClose={() => setConverting(false)}
         onDone={setConverted}
         onFinished={async () => {
-          // Dane biura odświeżamy dopiero po zamknięciu okna wyniku (inaczej zakładka Demo znika wcześniej).
+          // dane biura odświeżamy dopiero po zamknięciu okna z wynikiem
           if (converted) {
             upsert(converted.agency);
             await reload();

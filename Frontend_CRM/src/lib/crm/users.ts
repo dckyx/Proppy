@@ -1,33 +1,26 @@
-/**
- * API zespołu / użytkowników CRM (/api/crm/users/...).
- */
+/** API zespołu i użytkowników CRM (/api/crm/users/...) */
 
 import type { User, UserRole } from "@/types/user";
 import { crmFetch } from "@/lib/crm/http";
 
-/** Pola widoczne dla każdego członka zespołu. */
+/** Pola widoczne dla każdego członka zespołu */
 export type TeamUserPublic = Pick<
   User,
   "id" | "first_name" | "last_name" | "email" | "phone" | "photo_url" | "role"
 > & {
-  /** Stanowisko widoczne na stronie „Nasz zespół”. */
   position?: string;
 };
 
-/** Pełny rekord dla administratora. */
+/** Pełny rekord dla administratora */
 export type TeamUser = TeamUserPublic & {
   username?: string;
-  /** Właściciel biura: jego konta nie da się zdegradować ani usunąć. */
   is_owner?: boolean;
   is_active?: boolean;
   date_joined?: string;
   deleted_at?: string | null;
-  /** Prywatny adres, na który trafiają dane logowania i przypomnienia hasła. */
   personal_email?: string;
   must_change_password?: boolean;
-  /** Odpowiedź na utworzenie konta: czy wiadomość z danymi logowania wyszła. */
   email_sent?: boolean;
-  /** Tylko gdy wiadomość nie wyszła: hasło do przekazania ręcznie. */
   temporary_password?: string;
 };
 
@@ -87,7 +80,6 @@ export function updateTeamUser(
     personal_email: string;
     email_notify_appointments: boolean;
     email_notify_leads: boolean;
-    /** Wymagane przy zmianie własnego prywatnego e-maila. */
     current_password: string;
   }>,
 ) {

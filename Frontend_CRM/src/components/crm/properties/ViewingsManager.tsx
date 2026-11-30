@@ -1,7 +1,4 @@
-/**
- * Dziennik oględzin oferty: kto, kiedy, opinia i propozycja ceny.
- * Każdy wpis ma swój termin w kalendarzu agenta.
- */
+/** Dziennik oględzin oferty: kto, kiedy, opinia i propozycja ceny */
 "use client";
 
 import { useEffect, useState } from "react";

@@ -1,6 +1,6 @@
 "use client";
 
-/** Galeria zdjęć oferty: upload, główne zdjęcie, kolejność, usuwanie. */
+/** Galeria zdjęć oferty: wgrywanie, zdjęcie główne, kolejność i usuwanie */
 
 import { useRef, useState } from "react";
 import {
@@ -46,7 +46,7 @@ type GalleryManagerProps = {
   onChange: (items: CrmPropertyDetail["gallery"]) => void;
 };
 
-/** Ile zdjęć widać w zwiniętej galerii. */
+/** Ile zdjęć widać w zwiniętej galerii */
 const COLLAPSED_COUNT = 6;
 
 type GalleryItem = CrmPropertyDetail["gallery"][number];
@@ -153,7 +153,7 @@ export function GalleryManager({
   async function onUpload(files: FileList | null) {
     if (!files?.length) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      error("Offline", "Brak sieci. Dodawanie zdjęć wymaga połączenia.");
+      error("Offline", "Brak sieci. Nie można wgrać zdjęć.");
       return;
     }
     setBusy(true);
@@ -184,7 +184,7 @@ export function GalleryManager({
     setBusy(true);
     try {
       await patchGalleryItem(propertyId, id, { is_main: true });
-      // Zdjęcie główne zawsze wędruje na początek galerii.
+      // zdjęcie główne zawsze idzie na początek galerii
       const picked = items.find((g) => g.id === id);
       onChange(
         picked
@@ -227,7 +227,7 @@ export function GalleryManager({
     const to = items.findIndex((g) => g.id === over.id);
     if (from < 0 || to < 0) return;
     const previous = items;
-    // Pierwsze zdjęcie w kolejności jest zawsze głównym.
+    // pierwsze zdjęcie w kolejności jest zawsze głównym
     const next = arrayMove(items, from, to).map((g, i) => ({
       ...g,
       is_main: i === 0,
@@ -254,7 +254,7 @@ export function GalleryManager({
   return (
     <SectionCard
       title="Galeria zdjęć"
-      subtitle="Przeciągnij zdjęcia, aby zmienić kolejność. Zdjęcie główne jest zawsze pierwsze, więc przeciągnięcie zdjęcia na początek ustawia je jako główne."
+      subtitle="Przeciągnij zdjęcia, aby zmienić kolejność."
       action={
         <div>
           <input
@@ -315,9 +315,8 @@ export function GalleryManager({
               Oferta nie ma jeszcze zdjęć
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-foreground/55">
-              Dobre zdjęcia to podstawa oferty. Dodaj je teraz lub przeciągnij
-              pliki tutaj. Pierwsze dodane zostanie zdjęciem głównym, a
-              kolejność zmienisz potem przeciąganiem.
+              To zdjęcie głównie wizualizuje Twoją ofertę. Przeciągnij pliki
+              tutaj lub dodaj zdjęcia przyciskiem poniżej.
             </p>
           </div>
           <button

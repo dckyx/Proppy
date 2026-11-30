@@ -19,11 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CrmLoginPage() {
-  // Layout CRM już robi notFound() gdy brak tenanta.
+  // layout CRM już robi notFound(), gdy nie ma biura
   const bootstrap = (await getTenantBootstrap())!;
 
-  // Już zalogowany: zostajemy przy bieżącym użytkowniku zamiast pokazywać
-  // formularz. Martwy token albo niedostępne API → zwykły formularz logowania.
+  // jeśli ktoś już jest zalogowany, zostajemy przy nim zamiast pokazywać formularz
   const user = await getCurrentUser().catch(() => null);
   if (user) {
     redirect(

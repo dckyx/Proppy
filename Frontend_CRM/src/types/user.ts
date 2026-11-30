@@ -14,7 +14,6 @@ export type User = SoftDelete &
     is_active: boolean;
     is_superuser?: boolean;
     username?: string;
-    /** Hasło tymczasowe: do czasu ustawienia własnego CRM jest zablokowany. */
     must_change_password?: boolean;
   };
 

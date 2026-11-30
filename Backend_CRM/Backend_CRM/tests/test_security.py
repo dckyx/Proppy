@@ -1,9 +1,4 @@
-"""
-Testy bezpieczeństwa:
-- macierz uprawnień: każdy endpoint /api/crm/ odrzuca żądania bez logowania,
-- akcje administracyjne są niedostępne dla zwykłego agenta,
-- czyszczenie HTML opisu, weryfikacja zawartości plików, adres klienta w limitach żądań.
-"""
+"""Testy bezpieczeństwa: uprawnienia endpointów, akcje admina, czyszczenie HTML i adres klienta w limitach."""
 
 import re
 
@@ -32,7 +27,7 @@ def _routes(patterns, prefix=""):
 
 
 def _concrete(route: str) -> str:
-    """Zamienia parametry trasy (<int:pk>, <str:x>) na przykładowe wartości."""
+    """Zamienia parametry trasy (np. <int:pk>) na przykładowe wartości, żeby dało się ją wywołać w teście."""
     route = re.sub(r"<int:[^>]+>", "1", route)
     route = re.sub(r"<(?:str|slug):[^>]+>", "x", route)
     route = re.sub(r"<[^>]+>", "1", route)
@@ -60,7 +55,7 @@ class PermissionMatrixTests(TenantTestCase):
 
 
     def test_every_crm_endpoint_requires_login(self):
-        """Bez tokenu żaden endpoint CRM nie może zwrócić nic poza 401/403."""
+        """Test sprawdza, że bez tokenu żaden endpoint CRM nie zwraca nic poza 401 albo 403."""
         bad = []
         for path in crm_paths():
             for method in METHODS:
@@ -71,7 +66,7 @@ class PermissionMatrixTests(TenantTestCase):
 
 
     def test_regular_agent_cannot_use_admin_actions(self):
-        """Akcje administracyjne: agent dostaje 403, admin przechodzi dalej."""
+        """Test sprawdza akcje administracyjne: agent dostaje 403, a admin przechodzi dalej."""
         admin_only = [
             ("post", "/api/crm/users/invite/"),
             ("patch", "/api/crm/agency/settings/"),
@@ -88,7 +83,7 @@ class PermissionMatrixTests(TenantTestCase):
         self.assertEqual(problems, [], "\n".join(problems))
 
     def test_token_issued_before_password_change_stops_working(self):
-        """Zmiana hasła unieważnia wcześniej wydane tokeny (także w widokach CRM)."""
+        """Test sprawdza, że zmiana hasła unieważnia wcześniej wydane tokeny (też w widokach CRM)."""
         token = f"Bearer {tokens_for(self.agent).access_token}"
         before = self.c.get("/api/crm/agents/", HTTP_AUTHORIZATION=token)
         self.assertEqual(before.status_code, 200)
@@ -110,7 +105,7 @@ class PermissionMatrixTests(TenantTestCase):
         self.assertEqual(other.role, "user")
 
 
-# Trasy panelu platformy dostępne bez sesji administratora (logowanie, rejestracja klucza)
+# trasy panelu platformy, które są dostępne bez sesji admina (logowanie, rejestracja klucza)
 PLATFORM_PUBLIC = {
     "/api/platform/admin/login/start/",
     "/api/platform/admin/login/enroll/",
@@ -119,7 +114,7 @@ PLATFORM_PUBLIC = {
 
 
 class PlatformAdminMatrixTests(TestCase):
-    """Wszystkie trasy /api/platform/admin/ poza logowaniem wymagają sesji administratora platformy."""
+    """Test sprawdza, że wszystkie trasy /api/platform/admin/ poza logowaniem wymagają sesji admina."""
 
     def test_every_platform_admin_endpoint_requires_session(self):
         resolver = get_resolver("Backend_CRM.urls_public")

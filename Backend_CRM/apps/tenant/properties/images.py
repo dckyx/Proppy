@@ -1,15 +1,4 @@
-"""
-Obróbka zdjęć galerii przy wgrywaniu.
-
-1. Normalizacja do standardowego zakresu dynamicznego (SDR, sRGB). Zdjęcia HDR
-   (np. „Ultra HDR” JPEG z telefonów, z dołączoną mapą jasności) na ekranach HDR
-   świecą jaśniej niż reszta strony. Zapisujemy je od nowa jako zwykły 8-bitowy
-   obraz sRGB — mapa HDR, szeroki gamut i metadane EXIF (w tym GPS) znikają.
-2. Optymalizacja rozmiaru. Zdjęcia z telefonu mają po kilka MB, a na stronie
-   pokazują się w kilkuset pikselach. Oryginał ograniczamy do 2400 px, a do tego
-   generujemy lekkie warianty WebP (480 / 960 / 1600 px), z których korzysta
-   przeglądarka dzięki `srcset`.
-"""
+"""Obróbka zdjęć z galerii przy wgrywaniu: zamiana na SDR/sRGB i mniejsze warianty WebP."""
 
 from __future__ import annotations
 
@@ -21,7 +10,7 @@ from PIL import Image, ImageCms, ImageOps
 
 logger = logging.getLogger(__name__)
 
-# Format wykryty przez Pillow -> typ MIME. Inne formaty (np. GIF) zostają bez zmian.
+# format rozpoznany przez Pillow i odpowiadający mu typ MIME
 FORMAT_TO_MIME = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 
 VARIANT_WIDTHS = (480, 960, 1600)  # szerokości wariantów WebP w pikselach
@@ -34,12 +23,12 @@ VARIANT_WEBP_QUALITY = 80
 class OptimizedImage:
     content: bytes
     mime: str
-    # szerokość -> bajty WebP; pusta, gdy zdjęcia nie da się przetworzyć (np. GIF)
+    # słownik: szerokość -> bajty WebP
     variants: dict[int, bytes] = field(default_factory=dict)
 
 
 def _to_srgb(img: Image.Image) -> Image.Image:
-    """Przelicza kolory z wbudowanego profilu ICC (np. Display P3) na sRGB."""
+    """Zamienia kolory z wbudowanego profilu ICC (np. Display P3) na sRGB."""
     icc = img.info.get("icc_profile")
     if not icc:
         return img
@@ -56,15 +45,14 @@ def _to_srgb(img: Image.Image) -> Image.Image:
 
 
 def _load_standard(content: bytes) -> tuple[Image.Image, str] | None:
-    """Wczytuje zdjęcie jako obraz SDR/sRGB. None, gdy to nie jest obsługiwany obraz."""
+    """Wczytuje zdjęcie jako SDR/sRGB, a gdy to nie jest obsługiwany obraz, zwraca None."""
     try:
         img = Image.open(BytesIO(content))
         fmt = img.format
         img.load()
     except Exception:  # noqa: BLE001 — walidację typu robi wywołujący
         return None
-    # MPO to JPEG z kilkoma obrazami w jednym pliku — tak zapisują HDR telefony
-    # (obraz główny + mapa jasności). Pillow wczytuje obraz główny, więc to zwykły JPEG.
+    # MPO to JPEG z kilkoma obrazami w jednym pliku, tak telefony zapisują HDR
     if fmt == "MPO":
         fmt = "JPEG"
     if fmt not in FORMAT_TO_MIME:
@@ -72,7 +60,7 @@ def _load_standard(content: bytes) -> tuple[Image.Image, str] | None:
 
     img = ImageOps.exif_transpose(img)  # obrót wg EXIF, zanim metadane znikną
     img = _to_srgb(img)
-    # 16-bitowe / zmiennoprzecinkowe obrazy -> zwykły 8-bitowy RGB.
+    # obrazy 16-bitowe i zmiennoprzecinkowe zamieniamy na zwykły 8-bitowy RGB
     if img.mode not in ("RGB", "RGBA", "L", "LA", "P"):
         img = img.convert("RGB")
     return img, fmt
@@ -92,7 +80,7 @@ def _encode_original(img: Image.Image, fmt: str) -> bytes:
 
 
 def _make_variants(img: Image.Image) -> dict[int, bytes]:
-    """Warianty WebP o zadanych szerokościach; nigdy nie powiększamy zdjęcia."""
+    """Robi warianty WebP o podanych szerokościach (zdjęcia nigdy nie powiększamy)."""
     variants: dict[int, bytes] = {}
     for width in VARIANT_WIDTHS:
         if width >= img.width:
@@ -108,10 +96,7 @@ def _make_variants(img: Image.Image) -> dict[int, bytes]:
 
 
 def optimize_gallery_image(content: bytes, mime: str) -> OptimizedImage:
-    """
-    Zdjęcie wgrywane do galerii: SDR/sRGB, oryginał do 2400 px i warianty WebP.
-    Pliki, których nie da się odczytać jako obraz (lub GIF-y), wracają bez zmian.
-    """
+    """Przetwarza zdjęcie wgrywane do galerii: SDR/sRGB, oryginał do 2400 px i warianty WebP."""
     loaded = _load_standard(content)
     if loaded is None:
         return OptimizedImage(content=content, mime=mime)
@@ -128,6 +113,6 @@ def optimize_gallery_image(content: bytes, mime: str) -> OptimizedImage:
 
 
 def build_variants(content: bytes) -> dict[int, bytes]:
-    """Te same warianty WebP dla istniejącego zdjęcia (oryginału nie przepisujemy)."""
+    """Robi te same warianty WebP dla istniejącego zdjęcia (oryginału nie nadpisujemy)."""
     loaded = _load_standard(content)
     return _make_variants(loaded[0]) if loaded else {}

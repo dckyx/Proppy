@@ -1,6 +1,4 @@
-/**
- * Klient API platformy SaaS (formularz kontaktowy, adresy biur) przez BFF Next.
- */
+/** Klient API platformy SaaS */
 
 import { ROOT_DOMAIN } from "@/lib/core/config";
 
@@ -62,7 +60,7 @@ export async function sendContact(body: {
   }
 }
 
-/** Adres biura: lokalnie http z portem frontendu, własna domena - https. */
+/** Adres biura: lokalnie http z portem frontendu, a przy własnej domenie https */
 function tenantUrl(primaryDomain: string | null, slug: string, path: string) {
   const host = primaryDomain || `${slug}.localhost`;
   if (host === "localhost" || host.endsWith(".localhost")) {
@@ -80,7 +78,7 @@ export function tenantSiteUrl(primaryDomain: string | null, slug: string) {
   return tenantUrl(primaryDomain, slug, "/");
 }
 
-/** Strona główna platformy (Proppy CRM): lokalnie http z portem, w produkcji https. */
+/** Strona główna platformy (Proppy CRM): lokalnie http z portem */
 export function platformHomeUrl() {
   const host = ROOT_DOMAIN;
   const hostname = host.split(":")[0];

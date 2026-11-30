@@ -1,6 +1,4 @@
-/**
- * Opis pól treści modułów (formularz w inspektorze edytora).
- */
+/** Opis pól treści modułów (formularz w ustawieniach edytora) */
 
 import { SiteModuleType } from "./model";
 
@@ -12,7 +10,6 @@ export type ModuleField = {
   key: string;
   label: string;
   kind: FieldKind;
-  /** Pole tekstowe z wersją PL i EN w edytorze. */
   localized?: boolean;
   min?: number;
   max?: number;

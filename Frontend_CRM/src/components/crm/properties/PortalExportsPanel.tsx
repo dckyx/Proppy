@@ -1,6 +1,4 @@
-/**
- * Badge'e statusu synchronizacji z portalami (Otodom / OLX / Gratka).
- */
+/** Plakietki statusu synchronizacji z portalami (Otodom, OLX, Gratka) */
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -119,7 +117,6 @@ export function PortalExportsPanel({ propertyId }: PortalExportsPanelProps) {
   return (
     <SectionCard
       title="Portale ogłoszeniowe"
-      subtitle="Statusy Otodom / OLX / Gratka (bez połączenia z API portali)."
       action={
         <button
           type="button"

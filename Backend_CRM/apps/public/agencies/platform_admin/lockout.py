@@ -1,8 +1,4 @@
-"""Blokada logowania do panelu platformy: 3 nieudane próby = brak dostępu na 15 minut.
-
-Próby liczymy osobno dla adresu IP i dla loginu, a blokada któregokolwiek z nich odrzuca
-logowanie (także z poprawnym hasłem). Udane logowanie zeruje liczniki.
-"""
+"""Blokada logowania do panelu platformy: po 3 nieudanych próbach nie da się zalogować przez 15 minut."""
 
 from __future__ import annotations
 
@@ -26,7 +22,7 @@ def _keys(request, username: str) -> list[str]:
 
 
 def locked_response(request, username: str = "") -> Response | None:
-    """Odpowiedź 429, gdy IP albo login jest zablokowany; w przeciwnym razie None."""
+    """Zwraca odpowiedź 429, gdy IP albo login jest zablokowany. W przeciwnym razie zwraca None."""
     until = max((cache.get(f"{k}:until") or 0 for k in _keys(request, username)), default=0)
     remaining = int(until - time.time())
     if remaining <= 0:
@@ -43,7 +39,7 @@ def locked_response(request, username: str = "") -> Response | None:
 
 
 def register_failure(request, username: str = "") -> int:
-    """Zlicza nieudaną próbę. Zwraca liczbę prób, które zostały (0 = właśnie zablokowano)."""
+    """Liczy nieudaną próbę i zwraca, ile prób jeszcze zostało."""
     left = MAX_ATTEMPTS
     for key in _keys(request, username):
         cache.add(key, 0, LOCK_SECONDS)

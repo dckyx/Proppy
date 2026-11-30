@@ -1,9 +1,4 @@
-/**
- * Dwujęzyczne teksty w układzie strony (PL / EN).
- *
- * W JSON zapisujemy { pl, en }. Stary format (goly string) migrujemy
- * przy wczytaniu — obie wersje dostają ten sam tekst.
- */
+/** Dwujęzyczne teksty w układzie strony (PL i EN) */
 import type { Locale } from "@/lib/i18n";
 
 export type LocalizedString = {
@@ -11,7 +6,7 @@ export type LocalizedString = {
   en: string;
 };
 
-/** Skrót do tworzenia pola dwujęzycznego w domyślnych modułach. */
+/** Skrót do tworzenia pola dwujęzycznego w domyślnych modułach */
 export function L(pl: string, en?: string): LocalizedString {
   return { pl, en: en ?? pl };
 }
@@ -25,7 +20,7 @@ function isLocalizedString(value: unknown): value is LocalizedString {
   );
 }
 
-/** String lub obiekt → zawsze { pl, en }. */
+/** Zamienia tekst albo obiekt zawsze na { pl, en } */
 export function toLocalized(value: unknown): LocalizedString {
   if (typeof value === "string") return { pl: value, en: value };
   if (isLocalizedString(value)) {
@@ -37,10 +32,7 @@ export function toLocalized(value: unknown): LocalizedString {
   return { pl: "", en: "" };
 }
 
-/**
- * Tekst dla bieżącego języka. Gdy brak tłumaczenia — druga wersja
- * (lepiej coś pokazać niż pustkę).
- */
+/** Tekst dla bieżącego języka */
 export function resolveLocalized(value: unknown, locale: Locale): string {
   const loc = toLocalized(value);
   const primary = locale === "en" ? loc.en : loc.pl;
@@ -48,7 +40,7 @@ export function resolveLocalized(value: unknown, locale: Locale): string {
   return locale === "en" ? loc.pl : loc.en;
 }
 
-/** Ustawia jedną wersję językową, zachowując drugą. */
+/** Ustawia jedną wersję językową i zostawia drugą bez zmian */
 export function setLocalized(
   value: unknown,
   locale: Locale,

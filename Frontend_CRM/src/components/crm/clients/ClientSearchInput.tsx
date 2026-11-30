@@ -1,9 +1,4 @@
-/**
- * Wybór klienta z wyszukiwarką (imię, nazwisko, e-mail, telefon).
- *
- * `ClientSearchInput` pracuje na obiekcie klienta, `ClientPicker` — na samym id
- * (formularze); nazwę wybranej osoby dociąga sam.
- */
+/** Wybór klienta z wyszukiwarką (imię, nazwisko, e-mail, telefon) */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -15,7 +10,7 @@ import {
 import { getClient } from "@/lib/crm/clients";
 import { listClients, type CrmClientOption } from "@/lib/crm/properties";
 
-/** Minimalne dane klienta potrzebne do wyświetlenia wybranej osoby. */
+/** Minimum danych klienta, żeby pokazać wybraną osobę */
 export type SelectedClient = Pick<
   CrmClientOption,
   "id" | "first_name" | "last_name"
@@ -40,7 +35,6 @@ type PickerPassThrough = Pick<
 type ClientSearchInputProps = PickerPassThrough & {
   selected: SelectedClient | null;
   onSelect: (client: SelectedClient | null) => void;
-  /** Ogranicz podpowiedzi do kupujących albo sprzedających. */
   role?: "buyer" | "seller";
 };
 

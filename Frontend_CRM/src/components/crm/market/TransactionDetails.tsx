@@ -1,4 +1,4 @@
-/** Szczegóły wybranej transakcji z RCN (panel obok mapy, po kliknięciu pinezki lub wiersza). */
+/** Szczegóły wybranej transakcji z RCN (panel obok mapy) */
 "use client";
 
 import { addressText } from "@/components/crm/market/TransactionsTable";

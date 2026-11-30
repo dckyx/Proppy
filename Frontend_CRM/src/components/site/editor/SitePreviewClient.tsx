@@ -1,6 +1,4 @@
-/**
- * Podgląd strony w edytorze (iframe) z edycją na miejscu.
- */
+/** Podgląd strony w edytorze (iframe) z edycją na miejscu */
 "use client";
 
 import {
@@ -36,7 +34,7 @@ import type { AgencyPublicProfile } from "@/types";
 import { EditableModule, scrollModuleIntoView } from "./preview/EditableModule";
 import { DropSlot } from "./preview/PreviewControls";
 
-// Położenie strony (iframe czy nie) nie zmienia się w trakcie życia strony.
+// to, czy strona jest w iframe, nie zmienia się, dopóki strona jest otwarta
 const noopSubscribe = () => () => {};
 
 type SitePreviewClientProps = ListingData & {
@@ -52,13 +50,13 @@ export function SitePreviewClient({
   ...data
 }: SitePreviewClientProps) {
   const { locale: localeFromCtx } = useLocale();
-  // Czy strona jest w iframe edytora — na serwerze zawsze false.
+  // czy strona jest w iframe edytora (na serwerze zawsze false)
   const framed = useSyncExternalStore(
     noopSubscribe,
     () => window.parent !== window,
     () => false,
   );
-  // W edytorze język treści przychodzi ze stanu (przełącznik PL/EN).
+  // w edytorze język treści przychodzi ze stanu (przełącznik PL/EN)
   const [contentLocale, setContentLocale] = useState<Locale>(
     localeProp ?? localeFromCtx ?? DEFAULT_LOCALE,
   );
@@ -66,10 +64,10 @@ export function SitePreviewClient({
   const [modules, setModules] = useState<SiteModule[]>(initialModules);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Stan przeciągania
+  // stan przeciągania
   const [dragActive, setDragActive] = useState(false);
   const [overSlot, setOverSlot] = useState<number | null>(null);
-  // Przenoszony moduł: stan do renderu + ref do odczytu w handlerach zdarzeń.
+  // przenoszony moduł: stan do wyświetlania i ref do odczytu w obsłudze zdarzeń
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const draggingIdRef = useRef<string | null>(null);
   const paletteTypeRef = useRef<SiteModuleType | null>(null);
@@ -82,7 +80,6 @@ export function SitePreviewClient({
     setOverSlot(null);
   }, []);
 
-  /* ---------------- komunikacja z edytorem ---------------- */
 
   useEffect(() => {
     if (!framed) return;
@@ -116,7 +113,6 @@ export function SitePreviewClient({
     return () => window.removeEventListener("message", onMessage);
   }, [framed, resetDrag]);
 
-  /* ---------------- blokada nawigacji + skróty ---------------- */
 
   useEffect(() => {
     if (!framed) return;
@@ -125,7 +121,7 @@ export function SitePreviewClient({
       const link = (e.target as HTMLElement | null)?.closest("a");
       if (!link) return;
       e.preventDefault();
-      // Klik w link do innej edytowalnej strony → przełącz stronę w edytorze.
+      // klik w link do innej edytowalnej strony przełącza stronę w edytorze
       const href = link.getAttribute("href");
       if (!href) return;
       try {
@@ -134,7 +130,7 @@ export function SitePreviewClient({
         const page = pageKeyFromPath(url.pathname);
         if (page) postToEditor({ type: "navigate", page });
       } catch {
-        /* nieprawidłowy href — ignoruj */
+        /* zły href, pomijamy */
       }
     }
     function onSubmitCapture(e: Event) {
@@ -163,7 +159,7 @@ export function SitePreviewClient({
         postToEditor({ type: "select", id: null });
       }
     }
-    // Przeciąganie z palety edytora wchodzi do iframe z zewnątrz.
+    // przeciąganie z listy modułów edytora wchodzi do iframe z zewnątrz
     function onDragEnter(e: DragEvent) {
       const types = Array.from(e.dataTransfer?.types ?? []);
       if (types.includes(DND_NEW_MODULE) || types.includes(DND_MOVE_MODULE)) {
@@ -187,7 +183,6 @@ export function SitePreviewClient({
     };
   }, [framed, resetDrag]);
 
-  /* ---------------- akcje ---------------- */
 
   const select = useCallback((id: string | null) => {
     setSelectedId(id);
@@ -198,7 +193,7 @@ export function SitePreviewClient({
     postToEditor({ type: "action", id, action });
   }, []);
 
-  /** Upuszczenie w szczelinie `slot` (0 = przed pierwszym modułem). */
+  /** Upuszczenie w przerwie `slot` (0 to przed pierwszym modułem) */
   const dropAt = useCallback(
     (slot: number, dataTransfer: DataTransfer | null) => {
       const movedId =
@@ -230,7 +225,7 @@ export function SitePreviewClient({
     [contentLocale],
   );
 
-  // Poza iframe (ktoś otworzył /?edit=1 bezpośrednio) — zwykła strona.
+  // poza iframe (ktoś otworzył /?edit=1 bezpośrednio) to zwykła strona
   if (!framed) {
     return (
       <SiteModulesRenderer

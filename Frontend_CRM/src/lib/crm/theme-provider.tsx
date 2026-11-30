@@ -1,7 +1,4 @@
-/**
- * Provider motywu panelu CRM (jasny/ciemny + kolor akcentu).
- * Preferencje trzymamy w localStorage przeglądarki.
- */
+/** Motyw panelu CRM (jasny albo ciemny i kolor akcentu) */
 
 "use client";
 
@@ -52,7 +49,7 @@ export function CrmThemeProvider({ children }: { children: ReactNode }) {
   });
   const [ready, setReady] = useState(false);
 
-  // Po montażu wczytaj zapisane ustawienia (unika hydracji SSR)
+  // po załadowaniu wczytujemy zapisane ustawienia
   useEffect(() => {
     const stored = parseCrmThemePrefs(
       localStorage.getItem(CRM_THEME_STORAGE_KEY),
@@ -61,7 +58,7 @@ export function CrmThemeProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
 
-  // Zapisuj przy każdej zmianie
+  // zapisujemy przy każdej zmianie
   useEffect(() => {
     if (!ready) return;
     localStorage.setItem(CRM_THEME_STORAGE_KEY, JSON.stringify(prefs));

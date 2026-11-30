@@ -3,10 +3,7 @@ import { ApiError, apiPost } from "@/lib/core/api";
 import { setAuthCookies } from "@/lib/auth/cookies";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 
-/**
- * Wejście administratora platformy do CRM biura: jednorazowy kod z panelu platformy
- * (POST agencies/<id>/enter) wymieniany na sesję ukrytego operatora.
- */
+/** Wejście administratora platformy do CRM biura przez jednorazowy kod z panelu platformy */
 export async function GET(request: Request) {
   const hostHeader = request.headers.get("host") ?? "localhost";
   const proto = request.headers.get("x-forwarded-proto") ?? "http";

@@ -1,11 +1,4 @@
-/**
- * Edytor wymagań klienta: typ, cena, metraż oraz lokalizacja.
- *
- * Lokalizację można zadać na dwa sposoby (jeden, drugi albo oba naraz):
- *  - lista nazwanych miejsc (miasto + opcjonalnie dzielnica),
- *  - kilka obszarów na mapie, każdy z własnym promieniem (suwak, w km).
- * Oferta pasuje, jeśli spełnia którykolwiek z nich.
- */
+/** Edytor wymagań klienta: typ, cena, metraż i lokalizacja */
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -59,7 +52,7 @@ function numOrNull(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Payload pod PUT /clients/:id/requirements/ */
+/** Dane wysyłane do PUT /clients/:id/requirements/ */
 export function requirementsToPayload(form: RequirementsFormState) {
   return {
     property_type: form.property_type || null,
@@ -88,7 +81,7 @@ export function RequirementsEditor({
   const [district, setDistrict] = useState("");
   const [known, setKnown] = useState<Record<string, string[]>>({});
 
-  // Podpowiedzi miast i dzielnic biorą się z ofert biura.
+  // podpowiedzi miast i dzielnic biorą się z ofert biura
   useEffect(() => {
     void listProperties({})
       .then((r) => {
@@ -143,7 +136,7 @@ export function RequirementsEditor({
   }, [value]);
   const [selectedArea, setSelectedArea] = useState<number | null>(null);
 
-  /** Klik na mapie: dodaje obszar, a nazwę miejsca ustala z mapy (miasto · dzielnica). */
+  /** Klik na mapie dodaje obszar, a nazwę miejsca bierze z mapy */
   async function addArea(coords: { lat: number; lng: number }) {
     const index = value.areas.length;
     if (index >= MAX_AREAS) return;
@@ -157,7 +150,7 @@ export function RequirementsEditor({
       if (!res.ok) return;
       const geo = (await res.json()) as { city?: string; district?: string };
       const label = [geo.city, geo.district].filter(Boolean).join(" · ");
-      // Podpowiadamy też miasto i dzielnicę w polach „Lokalizacje” (bez dodawania ich do listy).
+      // podpowiadamy też miasto i dzielnicę w polach "Lokalizacje" (bez dodawania ich do listy)
       setCity((c) => c || geo.city || "");
       setDistrict((d) => d || geo.district || "");
       const latest = latestRef.current;
@@ -168,7 +161,7 @@ export function RequirementsEditor({
         ),
       });
     } catch {
-      /* nazwa miejsca to tylko dodatek: obszar działa bez niej */
+      /* nazwa miejsca to tylko dodatek, obszar działa bez niej */
     }
   }
 

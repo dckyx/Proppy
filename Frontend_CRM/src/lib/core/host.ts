@@ -1,6 +1,4 @@
-/**
- * Rozpoznawanie hosta: SaaS, strona agencji (tenant) lub zarezerwowany slug.
- */
+/** Rozpoznawanie hosta: SaaS, strona biura albo zarezerwowana nazwa */
 
 import { ROOT_DOMAIN } from "@/lib/core/config";
 
@@ -8,13 +6,11 @@ export const TENANT_HEADERS = {
   kind: "x-tenant-kind",
   slug: "x-tenant-slug",
   host: "x-tenant-host",
-  /** "1" gdy host to domena klienta (spoza domeny platformy). */
   custom: "x-tenant-custom",
-  /** Oryginalna ścieżka żądania (ze zapytaniem), do przekierowań kanonicznych. */
   path: "x-site-path",
 } as const;
 
-/** Slugi systemowe (PostGIS itd.) — nie są stronami agencji. */
+/** Nazwy systemowe (PostGIS itd.) */
 const RESERVED = new Set([
   "tiger",
   "tiger_data",
@@ -40,7 +36,7 @@ export type TenantInfo =
   | { kind: "tenant"; host: string; slug: string; custom?: boolean }
   | { kind: "reserved"; host: string; slug: string };
 
-/** Z nagłówka Host: saas | tenant | reserved (używane w middleware). */
+/** Z nagłówka Host zwraca saas, tenant albo reserved (używane w proxy) */
 export function parseHost(
   hostHeader: string,
   rootDomain = ROOT_DOMAIN,
@@ -54,8 +50,7 @@ export function parseHost(
   }
 
   if (!hostname.endsWith(`.${root}`)) {
-    // Adresy techniczne (IP, nazwy kontenerów) to platforma; każda inna domena
-    // z kropką to własna domena biura - Django sam sprawdzi, czy jest przypisana.
+    // adresy techniczne (IP, nazwy kontenerów) traktujemy jak platformę
     const technical = !hostname.includes(".") || /^[\d.]+$/.test(hostname);
     return technical || !/^[a-z0-9.-]+$/.test(hostname)
       ? { kind: "saas", host }

@@ -3,7 +3,7 @@
 #
 #   scripts/build-pi.sh twoja-domena.pl [backend|frontend|all]
 #
-# Wynik w dist-pi/: proppy-images.tar.gz (obrazy) + pliki compose i .env.prod.example.
+# Wynik w dist-pi/: proppy-images.tar.gz (obrazy) i pliki compose oraz .env.prod.example.
 # Wyślij cały katalog na Pi (scp), potem na Pi wykonaj kroki z dist-pi/WDROZENIE.txt.
 set -euo pipefail
 
@@ -17,7 +17,7 @@ if [[ "$WHAT" == "all" || "$WHAT" == "backend" ]]; then
   docker buildx build --platform linux/arm64 --load -t proppy-backend:pi ./Backend_CRM
 fi
 if [[ "$WHAT" == "all" || "$WHAT" == "frontend" ]]; then
-  # NEXT_PUBLIC_* są wbijane w build: zmiana domeny = przebudowa tego obrazu.
+  # NEXT_PUBLIC_* są wbijane przy budowaniu, więc zmiana domeny oznacza przebudowę tego obrazu.
   docker buildx build --platform linux/arm64 --load -t proppy-frontend:pi \
     --build-arg NEXT_PUBLIC_API_URL="https://${DOMAIN}" \
     --build-arg NEXT_PUBLIC_ROOT_DOMAIN="${DOMAIN}" \
@@ -30,7 +30,7 @@ fi
 if [[ "$WHAT" == "all" ]]; then
   echo "Pakowanie obrazów (to chwilę trwa)…"
   docker save proppy-backend:pi proppy-frontend:pi | gzip > "$OUT/proppy-images.tar.gz"
-  cp docker-compose.prod.yml docker-compose.pi.yml docker-compose.pi-images.yml .env.prod.example "$OUT/"
+  cp docker-compose.prod.yml docker-compose.pi.yml docker-compose.pi-images.yml docker-compose.pi-seccomp.yml .env.prod.example "$OUT/"
   cat > "$OUT/WDROZENIE.txt" <<TXT
 Na Raspberry Pi (64-bit, Docker zainstalowany) w katalogu z tymi plikami:
 
@@ -40,10 +40,15 @@ Na Raspberry Pi (64-bit, Docker zainstalowany) w katalogu z tymi plikami:
   docker compose --env-file .env.prod up -d --no-build
   docker compose --env-file .env.prod logs -f backend      # poczekaj na migracje
 
+Jeśli kontenery padają z kodem 159 (dpkg --print-architecture pokazuje armhf, a uname -m aarch64),
+system ma 32-bitowy userland: dodaj plik z wyłączonym seccomp (osłabia izolację; docelowo zainstaluj system 64-bit):
+  export DOCKER_DEFAULT_PLATFORM=linux/arm64
+  export COMPOSE_FILE=\$COMPOSE_FILE:docker-compose.pi-seccomp.yml
+  docker compose --env-file .env.prod up -d --no-build
+
 Konto operatora platformy (potem https://${DOMAIN}/admin):
   docker compose --env-file .env.prod exec backend python manage.py create_platform_admin --username TWOJ_LOGIN
 
-Szczegóły: docs/DEPLOY.md i docs/DEPLOY-PI.md.
 TXT
   ls -lh "$OUT"
 fi

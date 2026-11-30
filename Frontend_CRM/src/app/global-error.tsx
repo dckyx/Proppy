@@ -15,7 +15,7 @@ function readCookieLocale(): Locale {
   return parseLocale(match?.[1]);
 }
 
-/** Awaria root layout — własny html/body (bez LocaleProvider). */
+/** Awaria głównego layoutu */
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   const [locale] = useState(readCookieLocale);
   const t = copy(locale, {

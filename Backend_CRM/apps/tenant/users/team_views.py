@@ -1,4 +1,4 @@
-"""Zespół biura: lista, zaproszenia, edycja kont i zdjęcia profilowe."""
+"""Widoki zespołu biura: lista, zaproszenia, edycja kont i zdjęcia profilowe."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ SUPERUSER_READONLY = {"detail": "Konto SUPERUSER jest tylko do odczytu - jego da
 
 
 def _superuser_locked(user) -> Response | None:
-    """Ukryte konto SUPERUSER (wejście administratora platformy) nie podlega edycji ani usuwaniu."""
+    """Ukryte konto SUPERUSER (wejście administratora platformy) nie może być edytowane ani usuwane."""
     if user is not None and is_platform_superuser(user):
         return Response(SUPERUSER_READONLY, status=status.HTTP_403_FORBIDDEN)
     return None
@@ -94,12 +94,7 @@ DELETE_PLATFORM_ONLY = {
 
 
 def _admin_change_denied(request, user, data) -> Response | None:
-    """
-    Reguły właściciela biura:
-      * konta właściciela nie zmienia nikt inny, a on sam nie może przestać być adminem,
-      * uprawnienia innych administratorów (rola, aktywność, przywracanie) zmienia tylko właściciel,
-      * administratora ustanawia tylko właściciel.
-    """
+    """Zasady dla właściciela biura: konta właściciela nie zmienia nikt inny, a uprawnieniami innych administratorów zarządza tylko on."""
     actor_owner = user_is_owner(request.user)
     own = user.pk == request.user.pk
     if "role" in data and (data["role"] or "").strip() != user.role:
@@ -130,7 +125,7 @@ def _admin_change_denied(request, user, data) -> Response | None:
 
 class TeamInviteSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    # Prywatny adres: tam trafiają dane logowania i przypomnienia hasła
+    # prywatny adres: idą na niego dane logowania i przypomnienia hasła
     personal_email = serializers.EmailField()
     first_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
@@ -140,7 +135,7 @@ class TeamInviteSerializer(serializers.Serializer):
 
 class TeamUserListView(CrmAuthMixin, APIView):
     """
-    GET — każdy zalogowany: publiczne pola; admin: pełne + filtr usuniętych.
+    GET - każdy zalogowany: pola publiczne, admin: pełne i filtr usuniętych.
     """
 
     def get(self, request):
@@ -156,7 +151,7 @@ class TeamUserListView(CrmAuthMixin, APIView):
             "True",
         }
 
-        # Konta operatorów platformy (superużytkownicy) są niewidoczne dla zespołu biura.
+        # konta operatorów platformy (superużytkownicy) są niewidoczne dla zespołu biura
         qs = User.objects.filter(is_superuser=False).order_by(
             "role", "last_name", "first_name", "id"
         )
@@ -187,7 +182,7 @@ class TeamUserListView(CrmAuthMixin, APIView):
 
 
 class TeamInviteView(CrmAuthMixin, APIView):
-    """Tworzy konto agenta z tymczasowym hasłem (zwrócone raz w odpowiedzi)."""
+    """Tworzy konto agenta z hasłem tymczasowym (hasło jest zwrócone tylko raz w odpowiedzi)."""
 
     def post(self, request):
         denied = _require_admin(request)
@@ -238,7 +233,7 @@ class TeamInviteView(CrmAuthMixin, APIView):
         sent = mail.send_account_created(user, password, mail.login_url(request))
         payload = _serialize_user(user, admin=True)
         payload["email_sent"] = sent
-        # Hasło pokazujemy administratorowi tylko, gdy wiadomość nie wyszła.
+        # hasło pokazujemy administratorowi tylko wtedy, gdy wiadomość nie wyszła
         if not sent:
             payload["temporary_password"] = password
         return Response(payload, status=status.HTTP_201_CREATED)
@@ -256,7 +251,7 @@ class TeamUserDetailView(CrmAuthMixin, APIView):
         if locked:
             return locked
 
-        # Agent: tylko własne konto, ograniczony zestaw pól
+        # agent może edytować tylko własne konto i ograniczony zestaw pól
         if not admin:
             if user.pk != request.user.pk:
                 return Response(
@@ -275,8 +270,7 @@ class TeamUserDetailView(CrmAuthMixin, APIView):
         for field in ("first_name", "last_name", "phone"):
             if field in data:
                 setattr(user, field, (data[field] or "").strip())
-        # Stanowisko ustawia wyłącznie administrator (także sobie).
-        # Własne powiadomienia e-mail: właściciel konta lub administrator
+        # stanowisko ustawia tylko administrator (także sobie)
         if admin or user.pk == request.user.pk:
             for flag in ("email_notify_appointments", "email_notify_leads"):
                 if flag in data:
@@ -287,8 +281,7 @@ class TeamUserDetailView(CrmAuthMixin, APIView):
         own = user.pk == request.user.pk
         if (admin or own) and "personal_email" in data:
             personal = (data["personal_email"] or "").strip().lower()
-            # Na ten adres trafiają resety haseł, więc własną zmianę
-            # potwierdzamy hasłem (chroni przed przejęciem przez cudzą sesję).
+            # na ten adres idą resety haseł, więc zmianę trzeba potwierdzić hasłem
             if own and personal != (user.personal_email or "") and not (
                 request.user.check_password(str(data.get("current_password") or ""))
             ):
@@ -337,7 +330,7 @@ class TeamUserDetailView(CrmAuthMixin, APIView):
                     )
                 user.is_active = active
 
-            # Przywrócenie usuniętego (admin)
+            # przywrócenie usuniętego konta (admin)
             if "deleted_at" in data and data["deleted_at"] is None and user.deleted_at:
                 if not _restore_identity(user):
                     return Response(
@@ -355,12 +348,12 @@ class TeamUserDetailView(CrmAuthMixin, APIView):
         return Response(_serialize_user(user, admin=admin))
 
     def delete(self, request, pk):
-        """Konta usuwa superadmin platformy (panel platformy), nie admin biura."""
+        """Konta usuwa superadmin platformy (panel platformy), a nie admin biura."""
         return Response(DELETE_PLATFORM_ONLY, status=status.HTTP_403_FORBIDDEN)
 
 
 class TeamUserPhotoView(CrmAuthMixin, APIView):
-    """POST multipart: upload avatara na S3 (admin: dowolny user; agent: tylko siebie)."""
+    """POST multipart wgrywa avatar na S3 (admin dla dowolnego użytkownika, agent tylko dla siebie)."""
 
     def post(self, request, pk):
         admin = user_is_admin(request.user)

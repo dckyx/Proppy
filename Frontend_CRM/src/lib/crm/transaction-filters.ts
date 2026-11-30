@@ -1,17 +1,12 @@
-/**
- * Filtry listy transakcji (po stronie przeglądarki: dane są już pobrane z RCN).
- */
+/** Filtry listy transakcji (w przeglądarce, bo dane są już pobrane z RCN) */
 import type { CrmTransaction, TransactionType } from "@/lib/crm/transactions";
 
 export type TransactionFilters = {
   areaMin: string;
   areaMax: string;
-  /** Pokoje (mieszkania): "" = dowolnie, "4" = 4 i więcej. */
   rooms: string;
-  /** Piętro (mieszkania): "" | "ground" | "low" (1-3) | "high" (4+). */
   floor: "" | "ground" | "low" | "high";
   market: "" | "primary" | "secondary";
-  /** Najstarsza data w latach wstecz; "" = bez limitu. */
   years: string;
 };
 

@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Mapa Leaflet dla narzędzia „Ceny transakcyjne”: klik ustawia punkt wyszukiwania,
- * okrąg pokazuje promień, a transakcje są kolorowane według ceny za m².
- */
+/** Mapa Leaflet dla narzędzia "Ceny transakcyjne": klik ustawia punkt wyszukiwania, a okrąg pokazuje promień */
 
 import { useEffect, useRef, useState } from "react";
 import { MapClickLock } from "@/components/ui/MapClickLock";
@@ -23,7 +20,7 @@ type TransactionsMapProps = {
 
 const POLAND: [number, number] = [52.069, 19.48];
 
-/** Od zielonego (tanio) do czerwonego (drogo) względem zakresu widocznej próby. */
+/** Kolor od zielonego (tanio) do czerwonego (drogo) w zakresie widocznej próby */
 function colorFor(value: number, lo: number, hi: number): string {
   const t = hi > lo ? Math.min(1, Math.max(0, (value - lo) / (hi - lo))) : 0.5;
   return `hsl(${Math.round(140 - 140 * t)} 70% 42%)`;
@@ -62,6 +59,8 @@ export function TransactionsMap({
     let map: import("leaflet").Map | null = null;
     const markers = markersRef.current;
 
+    let observer: ResizeObserver | null = null;
+
     async function init() {
       const el = containerRef.current;
       if (!el) return;
@@ -82,11 +81,15 @@ export function TransactionsMap({
       mapRef.current = map;
       setReady(true);
       requestAnimationFrame(() => map?.invalidateSize());
+      // przy zmianie rozmiaru (ukryta zakładka, animacja) przeliczamy kafelki, inaczej zostają szare
+      observer = new ResizeObserver(() => map?.invalidateSize());
+      observer.observe(el);
     }
 
     void init();
     return () => {
       cancelled = true;
+      observer?.disconnect();
       map?.remove();
       mapRef.current = null;
       layerRef.current = null;
@@ -96,7 +99,7 @@ export function TransactionsMap({
     };
   }, []);
 
-  // Punkt wyszukiwania i okrąg promienia.
+  // punkt wyszukiwania i okrąg promienia
   useEffect(() => {
     const map = mapRef.current;
     const L = leafletRef.current;
@@ -126,7 +129,7 @@ export function TransactionsMap({
         interactive: false,
       }).addTo(map);
     }
-    // Przybliżenie tylko przy nowym punkcie albo gdy okrąg wychodzi poza widok (suwak nie szarpie mapą).
+    // przybliżamy mapę tylko przy nowym punkcie albo gdy okrąg wychodzi poza widok (suwak nie szarpie mapą)
     const bounds = circleRef.current.getBounds();
     const moved = lastCenterRef.current !== `${center.lat},${center.lng}`;
     lastCenterRef.current = `${center.lat},${center.lng}`;
@@ -135,7 +138,7 @@ export function TransactionsMap({
     }
   }, [center?.lat, center?.lng, radius, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Znaczniki transakcji.
+  // znaczniki transakcji
   useEffect(() => {
     const L = leafletRef.current;
     const layer = layerRef.current;
@@ -143,7 +146,7 @@ export function TransactionsMap({
     layer.clearLayers();
     markersRef.current.clear();
     const located = rows.filter((r) => r.position);
-    // Gdy część transakcji nie ma ceny za m² (domy bez metrażu), kolorujemy po cenie.
+    // gdy część transakcji nie ma ceny za m² (domy bez metrażu), kolorujemy po cenie
     const byM2 = located.every((r) => r.price_m2 != null);
     const metric = (r: CrmTransaction) => (byM2 ? r.price_m2! : r.price);
     const values = located.map(metric).sort((a, b) => a - b);
@@ -166,7 +169,7 @@ export function TransactionsMap({
     }
   }, [rows, ready]);
 
-  // Wyróżnienie zaznaczonej transakcji.
+  // wyróżnienie zaznaczonej transakcji
   useEffect(() => {
     markersRef.current.forEach((marker, row) => {
       const active = row === selected;

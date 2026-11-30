@@ -1,9 +1,4 @@
-/**
- * Pomocnicze funkcje UI ofert na stronie publicznej tenanta.
- *
- * Formatowanie cen/etykiet, główne zdjęcie oraz synchronizacja filtrów z URL
- * (w tym wyszukiwanie obszarem na mapie vs. filtr miasta).
- */
+/** Pomocnicze funkcje do ofert na stronie publicznej biura */
 import { translate, type Locale, DEFAULT_LOCALE, LOCALE_TAG } from "@/lib/i18n";
 import type { PropertyListItem, PropertyType, TransactionType } from "@/types";
 
@@ -12,7 +7,7 @@ export function formatPrice(
   currency: string = "PLN",
   locale: Locale = DEFAULT_LOCALE,
 ): string {
-  // Biuro może ukryć cenę na stronie (API zwraca wtedy null).
+  // biuro może ukryć cenę na stronie (API zwraca wtedy null)
   if (price == null) {
     return locale === "pl" ? "Cena na zapytanie" : "Price on request";
   }
@@ -68,12 +63,12 @@ export type PropertyFilters = {
   radius_km?: string;
 };
 
-/** Czy aktywne jest wyszukiwanie promieniem (współrzędne z mapy). */
+/** Czy aktywne jest wyszukiwanie promieniem (współrzędne z mapy) */
 export function hasMapArea(filters: PropertyFilters): boolean {
   return Boolean(filters.lat && filters.lng);
 }
 
-/** Usuwa parametry obszaru mapy — powrót do wyszukiwania po mieście/tekście. */
+/** Usuwa parametry obszaru mapy */
 export function withoutMapArea(filters: PropertyFilters): PropertyFilters {
   const next = { ...filters };
   delete next.lat;
@@ -82,7 +77,7 @@ export function withoutMapArea(filters: PropertyFilters): PropertyFilters {
   return next;
 }
 
-/** Usuwa filtr miasta — lokalizację określa wyłącznie obszar z mapy. */
+/** Usuwa filtr miasta */
 export function withoutCity(filters: PropertyFilters): PropertyFilters {
   const next = { ...filters };
   delete next.city;
@@ -111,7 +106,7 @@ export function filtersToSearchParams(
   const qs = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === null || value === "") continue;
-    // Status nie jest w publicznym UI — nie zaśmiecaj URL.
+    // status nie jest w publicznym interfejsie
     if (key === "status") continue;
     qs.set(key, String(value));
   }

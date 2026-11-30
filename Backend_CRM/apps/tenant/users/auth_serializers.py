@@ -33,7 +33,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class ChangePasswordSerializer(serializers.Serializer):
-    # Pomijane przy wymuszonej zmianie hasła tymczasowego (must_change_password)
+    # pomijane przy wymuszonej zmianie hasła tymczasowego (must_change_password)
     current_password = serializers.CharField(
         write_only=True, required=False, allow_blank=True, default=""
     )
@@ -41,13 +41,13 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class ForgotPasswordSerializer(serializers.Serializer):
-    """Adres biura (login) lub nazwa użytkownika."""
+    """Pole na adres biura (login) albo nazwę użytkownika."""
 
     login = serializers.CharField(max_length=254)
 
 
 class LoginSerializer(serializers.Serializer):
-    """E-mail lub login + hasło."""
+    """Serializer logowania: e-mail albo login i hasło."""
 
     email = serializers.CharField()
     password = serializers.CharField(write_only=True)

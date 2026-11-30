@@ -1,8 +1,4 @@
-/**
- * Dodawanie spotkania do zewnętrznego kalendarza.
- * Plik .ics otwiera się w Apple Calendar, Kalendarzu Windows/Outlooku i Androidzie
- * (przypomnienie godzinę przed jest w pliku). Google Calendar ma własny link.
- */
+/** Dodawanie spotkania do zewnętrznego kalendarza */
 
 import type { Appointment } from "@/types/crm";
 
@@ -14,7 +10,7 @@ const MEETING_LABEL: Record<string, string> = {
   acquisition: "Spotkanie pozyskowe",
 };
 
-/** Ten sam szablon tytułu co w backendzie: „<Rodzaj>: <oferta> z <klient>”. */
+/** Ten sam szablon tytułu co w backendzie: "<Rodzaj>: <oferta> z <klient>" */
 export function appointmentTitle(appt: Appointment): string {
   const parts = [MEETING_LABEL[appt.meeting_type] ?? "Spotkanie"];
   if (appt.property_title) parts.push(appt.property_title);

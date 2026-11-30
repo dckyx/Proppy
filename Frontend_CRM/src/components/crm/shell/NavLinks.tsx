@@ -1,6 +1,4 @@
-/**
- * Linki menu bocznego CRM (pełne i same ikony) oraz dymek z etykietą.
- */
+/** Linki menu bocznego CRM (pełne i same ikony) oraz dymek z podpisem */
 "use client";
 
 import Link from "next/link";

@@ -1,6 +1,4 @@
-/**
- * Stan i operacje formularza edycji oferty: wczytanie, zapis, status, usunięcie i przywrócenie.
- */
+/** Stan i operacje formularza edycji oferty: wczytanie, zapis, status, usunięcie i przywrócenie */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -218,7 +216,7 @@ export function usePropertyForm(propertyId: number) {
         setProp(fresh);
         hydrate(fresh);
       } catch {
-        /* zostaw stan formularza jeśli dociągnięcie się nie powiedzie */
+        /* jak dociągnięcie się nie uda, zostawiamy stan formularza */
       }
       error(
         "Błąd zapisu",

@@ -1,7 +1,4 @@
-/**
- * Mapa osadzona na stronie oferty. Dopóki użytkownik jej nie kliknie, nakładka blokuje
- * interakcję (przewijanie strony nie „wpada” w mapę); po opuszczeniu mapy blokada wraca.
- */
+/** Mapa osadzona na stronie oferty */
 "use client";
 
 import { MapClickLock } from "@/components/ui/MapClickLock";

@@ -7,7 +7,7 @@ type MetaItemProps = {
   className?: string;
 };
 
-/** Drobna informacja z ikoną (e-mail, telefon, miasto…) pod głównym tytułem rekordu. */
+/** Drobna informacja z ikoną (e-mail, telefon, miasto) pod głównym tytułem rekordu */
 export function MetaItem({
   icon: Icon,
   children,

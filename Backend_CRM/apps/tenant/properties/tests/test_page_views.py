@@ -1,4 +1,4 @@
-"""Licznik wyświetleń oferty (za zgodą analityczną) i filtr ?ids= dla ulubionych."""
+"""Test licznika wyświetleń oferty (tylko za zgodą na analitykę)."""
 
 from django.contrib.auth import get_user_model
 from django_tenants.test.cases import TenantTestCase

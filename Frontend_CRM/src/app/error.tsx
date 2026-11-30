@@ -8,7 +8,7 @@ type ErrorPageProps = {
   reset: () => void;
 };
 
-/** Segment error.tsx — awaria routera App. */
+/** Strona błędu (error.tsx) */
 export default function AppError({ error, reset }: ErrorPageProps) {
   const { locale } = useLocale();
   const t = copy(locale, {

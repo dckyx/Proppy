@@ -4,7 +4,7 @@ import { ApiError, apiPost } from "@/lib/core/api";
 import { AUTH_COOKIES } from "@/lib/core/config";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 
-/** BFF: zmiana hasła zalogowanego użytkownika (także wymuszona po haśle tymczasowym). */
+/** Zmiana hasła zalogowanego użytkownika (też wymuszona po haśle tymczasowym) */
 export async function POST(request: Request) {
   const jar = await cookies();
   const token = jar.get(AUTH_COOKIES.access)?.value;

@@ -1,6 +1,4 @@
-/**
- * Zakładka „Akcje” panelu biura.
- */
+/** Zakładka "Akcje" w panelu biura */
 "use client";
 
 import { ExternalLink } from "lucide-react";
@@ -39,7 +37,7 @@ export function ActionsTab({
           <Button
             variant="primary"
             onClick={async () => {
-              // Kartę otwieramy od razu (kliknięcie), bo po await przeglądarka blokuje wyskakujące okna.
+              // kartę otwieramy od razu (po kliknięciu), bo po await przeglądarka blokuje wyskakujące okna
               const tab = window.open("about:blank", "_blank");
               try {
                 const res = await call<{ url: string }>(

@@ -15,7 +15,7 @@ from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 
 
 def _default_slots_for(agent_id: int) -> list[dict]:
-    """Pon–pt 9:00–17:00 gdy brak zapisanych slotów."""
+    """Domyślne godziny pracy (pon-pt 9:00-17:00), gdy agent nie ma zapisanych godzin."""
     out = []
     for weekday in range(5):
         out.append(
@@ -34,12 +34,12 @@ def _default_slots_for(agent_id: int) -> list[dict]:
 
 
 class DashboardScheduleView(CrmAuthMixin, APIView):
-    """Grafik agentów: godziny pracy + dyżury + spotkania w zakresie dat."""
+    """Grafik agentów: godziny pracy, dyżury i spotkania w podanym zakresie dat."""
 
     def get(self, request):
         admin = user_is_admin(request.user)
         now = timezone.localdate()
-        # Domyślnie bieżący tydzień (pon–niedz)
+        # domyślnie bieżący tydzień (pon-niedz)
         monday = now - timedelta(days=now.weekday())
         sunday = monday + timedelta(days=6)
 
@@ -131,7 +131,7 @@ class DashboardScheduleView(CrmAuthMixin, APIView):
 
 
 class AgentWorkSlotListView(CrmAuthMixin, APIView):
-    """GET/PUT slotów pracy — admin dowolny agent, agent tylko siebie."""
+    """GET i PUT godzin pracy: admin może dla dowolnego agenta, a agent tylko dla siebie."""
 
     def get(self, request, pk: int):
         if not user_is_admin(request.user) and request.user.id != pk:

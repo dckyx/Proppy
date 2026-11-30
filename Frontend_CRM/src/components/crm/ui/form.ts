@@ -1,11 +1,4 @@
-/**
- * Wspólne style pól formularza w panelu CRM.
- *
- * Jedno miejsce zamiast kopii w każdym pliku — dzięki temu wszystkie
- * formularze wyglądają tak samo (heurystyka Nielsena: spójność i standardy).
- *
- * Wysokość min. 40 px ułatwia trafienie palcem na telefonie (prawo Fittsa).
- */
+/** Wspólne style pól formularza w panelu CRM */
 
 export const inputClass = [
   "mt-1 block min-h-10 w-full rounded-md border border-primary/15 bg-background",
@@ -15,9 +8,9 @@ export const inputClass = [
   "disabled:cursor-not-allowed disabled:opacity-50",
 ].join(" ");
 
-/** Etykieta nad polem — mniejsza i spokojniejsza od treści. */
+/** Podpis nad polem, mniejszy i spokojniejszy od treści */
 export const labelTextClass = "text-xs font-medium text-foreground/65";
 
-/** Pole wyboru (checkbox / radio) — jednolity rozmiar i kolor akcentu. */
+/** Pole wyboru (checkbox albo radio) o jednakowym rozmiarze i kolorze akcentu */
 export const checkboxClass =
   "h-4 w-4 shrink-0 rounded border-primary/30 accent-[var(--agency-primary)]";

@@ -1,6 +1,4 @@
-/**
- * Grupowanie zadań według terminu i opis terminu dla użytkownika.
- */
+/** Grupowanie zadań według terminu i opis terminu dla użytkownika */
 
 import type { BadgeTone } from "@/components/crm/ui";
 import { copy, DEFAULT_LOCALE, LOCALE_TAG, type Locale } from "@/lib/i18n";
@@ -25,7 +23,7 @@ const GROUP_LABELS = {
   },
 };
 
-/** Kolejność wyświetlania grup na liście. */
+/** Kolejność grup na liście */
 export function taskGroups(locale: Locale = DEFAULT_LOCALE) {
   const labels = copy(locale, GROUP_LABELS);
   return (["overdue", "today", "upcoming", "nodate", "done"] as const).map(
@@ -33,14 +31,14 @@ export function taskGroups(locale: Locale = DEFAULT_LOCALE) {
   );
 }
 
-/** @deprecated Preferuj taskGroups(locale) */
+/** @deprecated Używaj taskGroups(locale) */
 export const TASK_GROUPS = taskGroups("pl");
 
 function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-/** Różnica w dniach kalendarzowych: 0 = dziś, 1 = jutro, -1 = wczoraj. */
+/** Różnica w dniach kalendarzowych: 0 to dziś, 1 to jutro, -1 to wczoraj */
 function dayDiff(due: Date, now: Date): number {
   const ms = startOfDay(due).getTime() - startOfDay(now).getTime();
   return Math.round(ms / 86_400_000);
@@ -55,7 +53,7 @@ function taskGroupOf(task: CrmTask, now = new Date()): TaskGroupKey {
   return "upcoming";
 }
 
-/** Dzieli zadania na grupy; w obrębie grupy sortuje po terminie rosnąco. */
+/** Dzieli zadania na grupy, a w grupie sortuje je po terminie rosnąco */
 export function groupTasks(tasks: CrmTask[], now = new Date()) {
   const groups: Record<TaskGroupKey, CrmTask[]> = {
     overdue: [],
@@ -82,7 +80,7 @@ const time = (d: Date, locale: Locale) =>
 const day = (d: Date, locale: Locale) =>
   d.toLocaleDateString(LOCALE_TAG[locale], { day: "numeric", month: "short" });
 
-/** Krótki opis terminu (np. „Dziś, 14:00”) i kolor znacznika. */
+/** Krótki opis terminu */
 export function dueLabel(
   task: CrmTask,
   now = new Date(),

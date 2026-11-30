@@ -1,6 +1,4 @@
-/**
- * Zespół biura — admin zarządza innymi; własny profil edytuje się z menu w prawym górnym rogu.
- */
+/** Zespół biura */
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -68,14 +66,13 @@ function TeamSection({
   title: string;
   rows: TeamUser[];
   admin: boolean;
-  /** Zalogowany jest właścicielem biura (zarządza adminami). */
   owner: boolean;
   meId: number | undefined;
   onEdit: (u: TeamUser) => void;
   onToggleActive: (u: TeamUser) => void;
   onRestore: (id: number) => void;
 }) {
-  /** Konta, których zalogowany nie może ruszać: właściciel i (nie będąc właścicielem) administratorzy. */
+  /** Konta, których zalogowany użytkownik nie może ruszać (właściciel i administratorzy) */
   const locked = (r: TeamUser) =>
     Boolean(r.is_owner) || (r.role === "admin" && !owner);
 
@@ -334,8 +331,8 @@ function TeamPanel() {
         title="Zespół"
         description={
           admin
-            ? "Administratorzy i agenci: profile, role, zdjęcia i usunięte konta."
-            : "Członkowie biura. Możesz edytować tylko swój profil."
+            ? "Administratorzy i agenci"
+            : "Członkowie biura"
         }
         icon={Users}
         actions={

@@ -1,10 +1,4 @@
-"""
-Preferencje ofert bieżącego biura (tenanta) dla warstwy tenantowej:
-ustawienia widoczności, znak wodny i logo biura.
-
-Ustawienia leżą w schemacie publicznym (Agency.listing_settings, theme_settings);
-`connection.tenant` to już załadowany obiekt biura, więc nie robimy dodatkowych zapytań.
-"""
+"""Ustawienia ofert bieżącego biura (widoczność, znak wodny i logo)."""
 
 from __future__ import annotations
 
@@ -19,13 +13,13 @@ def current_tenant():
 
 
 def tenant_listing_settings(tenant=None) -> dict:
-    """Pełne ustawienia ofert biura (z domyślnymi wartościami)."""
+    """Zwraca pełne ustawienia ofert biura (z wartościami domyślnymi)."""
     tenant = tenant or current_tenant()
     return with_defaults(getattr(tenant, "listing_settings", None))
 
 
 def tenant_logo_ref(kind: str = "logo", tenant=None) -> str:
-    """Referencja grafiki biura w storage: kind = "logo" | "watermark_image"."""
+    """Zwraca odwołanie do grafiki biura w magazynie plików (kind to logo albo watermark_image)."""
     tenant = tenant or current_tenant()
     theme = getattr(tenant, "theme_settings", None) or {}
     return str(theme.get(f"{kind}_ref") or "")
@@ -37,12 +31,7 @@ def tenant_logo_bytes(kind: str = "logo", tenant=None) -> bytes | None:
 
 
 def watermark_config(tenant=None) -> tuple[dict | None, bytes | None]:
-    """
-    (ustawienia znaku, bajty grafiki) do nakładania na zdjęcia; (None, None) gdy wyłączony.
-
-    Poza żądaniem HTTP (zadania Celery) `connection.tenant` to uproszczony obiekt bez
-    ustawień biura - wtedy trzeba przekazać `tenant` (wczytane Agency) jawnie.
-    """
+    """Zwraca ustawienia znaku i bajty grafiki do nałożenia na zdjęcia."""
     wm = tenant_listing_settings(tenant)["watermark"]
     if not wm["enabled"]:
         return None, None
@@ -54,10 +43,7 @@ def watermark_config(tenant=None) -> tuple[dict | None, bytes | None]:
 
 
 def gallery_image_ref(item, settings: dict | None = None) -> str:
-    """
-    Referencja zdjęcia do pokazania odwiedzającym: kopia ze znakiem (jeśli włączony
-    i istnieje), w przeciwnym razie oryginał. CRM zawsze używa oryginału.
-    """
+    """Zwraca odwołanie do zdjęcia dla odwiedzających, czyli kopię ze znakiem wodnym (jeśli jest)."""
     wm = (settings or tenant_listing_settings())["watermark"]
     if (
         wm["enabled"]
@@ -69,7 +55,7 @@ def gallery_image_ref(item, settings: dict | None = None) -> str:
 
 
 def _fuzzy(coords):
-    """Pin zaokrąglony do ~1 km (poziom dzielnicy)."""
+    """Zaokrągla pinezkę do ok. 1 km (poziom dzielnicy)."""
     if not coords:
         return coords
     lng, lat = coords["coordinates"]
@@ -77,10 +63,7 @@ def _fuzzy(coords):
 
 
 def apply_public_prefs(data: dict, prefs: dict) -> dict:
-    """
-    Nakłada ustawienia widoczności biura na odpowiedź publicznego API.
-    Ukryte dane w ogóle nie opuszczają serwera (a nie tylko są chowane w interfejsie).
-    """
+    """Nakłada ustawienia widoczności biura na odpowiedź publicznego API, więc ukryte dane w ogóle nie wychodzą z serwera."""
     if not prefs["show_price"]:
         data["price"] = None
         data["price_pln_calculated"] = None

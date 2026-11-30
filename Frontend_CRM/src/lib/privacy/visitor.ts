@@ -1,8 +1,4 @@
-/**
- * Anonimowy identyfikator odwiedzającego (cookie własne `proppy_vid`, 1 rok).
- * Tworzymy go WYŁĄCZNIE po zgodzie na cookies analityczne; służy do liczenia
- * unikalnych wyświetleń ofert. Wycofanie zgody usuwa ciasteczko.
- */
+/** Anonimowy identyfikator odwiedzającego (własne cookie `proppy_vid`, ważne 1 rok) */
 "use client";
 
 const COOKIE = "proppy_vid";

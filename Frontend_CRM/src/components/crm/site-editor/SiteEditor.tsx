@@ -1,18 +1,4 @@
-/**
- * Wizualny edytor strony WWW biura z podglądem na żywo.
- *
- * Układ (3 kolumny):
- *   [paleta + warstwy] [iframe z prawdziwą stroną ?edit=1] [inspektor]
- *
- * Można przełączać edytowane strony (główna / o nas / kontakt / prywatność).
- * Motyw jest wspólny dla całego serwisu; moduły są per strona.
- *
- * Przepływ danych:
- *   1. Edytor trzyma dokument { pages, theme } w historii (useReducer).
- *   2. Po każdej zmianie wysyła stan bieżącej strony do iframe.
- *   3. Iframe renderuje stronę tym samym rendererem co strona publiczna.
- *   4. "Opublikuj" zapisuje cały site_layout + theme_settings przez API CRM.
- */
+/** Edytor strony WWW biura z podglądem na żywo */
 "use client";
 
 import {
@@ -89,7 +75,6 @@ type Device = "desktop" | "tablet" | "mobile";
 const DEVICES: {
   id: Device;
   label: string;
-  /** Szerokość „wirtualnego” ekranu, na którym renderuje się strona (px). */
   width: number;
   icon: typeof Monitor;
 }[] = [
@@ -103,7 +88,7 @@ const EMPTY_DOC: EditorDoc = {
   theme: {},
 };
 
-/** Aktualizacja listy modułów jednej strony — bez mutacji pozostałych. */
+/** Zmienia listę modułów jednej strony, nie ruszając pozostałych */
 function mapPageModules(
   doc: EditorDoc,
   page: SitePageKey,
@@ -130,8 +115,7 @@ export function SiteEditor() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<InspectorTab>("content");
   const [device, setDevice] = useState<Device>("desktop");
-  // Podgląd renderuje się na pełnej szerokości ekranu i jest pomniejszany do okna edytora,
-  // dzięki czemu widać więcej strony naraz.
+  // podgląd rysuje się na pełnej szerokości ekranu i jest pomniejszany do okna edytora, dzięki temu widać więcej strony naraz
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
   const [stageWidth, setStageWidth] = useState(0);
   useEffect(() => {
@@ -144,13 +128,12 @@ export function SiteEditor() {
   }, [stageEl]);
   const [previewReady, setPreviewReady] = useState(false);
   const [frameKey, setFrameKey] = useState(0);
-  /** Język treści w podglądzie i przy inline-edycji (niezależny od UI). */
+  /** Język treści w podglądzie i przy edycji na miejscu (niezależny od języka interfejsu) */
   const [contentLocale, setContentLocale] = useState<Locale>("pl");
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const scrollOnNextSyncRef = useRef(false);
-  // Ref bieżącej strony — handlery wiadomości z iframe (w refie) muszą
-  // widzieć aktualny klucz bez odświeżania listenera.
+  // ref bieżącej strony: obsługa wiadomości z iframe musi widzieć aktualny klucz bez odświeżania nasłuchiwania
   const pageRef = useRef(page);
   useEffect(() => {
     pageRef.current = page;
@@ -165,7 +148,6 @@ export function SiteEditor() {
     [doc, savedDoc],
   );
 
-  /* ---------------- wczytanie ustawień ---------------- */
 
   useEffect(() => {
     let cancelled = false;
@@ -194,7 +176,6 @@ export function SiteEditor() {
     };
   }, [error]);
 
-  /* ---------------- operacje na dokumencie ---------------- */
 
   const apply = useCallback(
     (recipe: (d: EditorDoc) => EditorDoc, coalesceKey?: string) => {
@@ -209,7 +190,7 @@ export function SiteEditor() {
     if (id) setTab((t) => (t === "theme" ? "content" : t));
   }, []);
 
-  /** Przełączenie edytowanej strony — przeładowuje iframe na właściwy URL. */
+  /** Przełącza edytowaną stronę i przeładowuje iframe na właściwy adres */
   const switchPage = useCallback((next: SitePageKey) => {
     if (next === pageRef.current) return;
     setPage(next);
@@ -220,7 +201,7 @@ export function SiteEditor() {
 
   const addModule = useCallback(
     (type: SiteModuleType, index?: number) => {
-      // Strona ofert ma własny zestaw modułów (np. mapa tylko tam).
+      // strona ofert ma własny zestaw modułów (np. mapa jest tylko tam)
       if (!isModuleAllowed(pageRef.current, type)) {
         info(
           "Moduł niedostępny",
@@ -330,7 +311,6 @@ export function SiteEditor() {
   const undo = useCallback(() => dispatch({ type: "undo" }), []);
   const redo = useCallback(() => dispatch({ type: "redo" }), []);
 
-  /* ---------------- synchronizacja z podglądem ---------------- */
 
   useEffect(() => {
     if (!previewReady) return;
@@ -369,7 +349,7 @@ export function SiteEditor() {
           selectModule(msg.id, false);
           break;
         case "text": {
-          // Inline edit zapisuje tylko jedną wersję językową (PL lub EN).
+          // edycja na miejscu zapisuje tylko jedną wersję językową (PL albo EN)
           const list = pages[pageRef.current];
           const mod = list.find((m) => m.id === msg.id);
           const parts = msg.field.split(".");
@@ -416,7 +396,6 @@ export function SiteEditor() {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  /* ---------------- skróty klawiszowe ---------------- */
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -452,7 +431,6 @@ export function SiteEditor() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
-  /* ---------------- publikacja ---------------- */
 
   async function publish() {
     setSaving(true);
@@ -484,7 +462,6 @@ export function SiteEditor() {
     setSelectedId(null);
   }
 
-  /* ---------------- render ---------------- */
 
   if (loading) {
     return (
@@ -511,7 +488,6 @@ export function SiteEditor() {
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Język treści — podgląd i inline-edycja */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-agency border border-primary/10 bg-background px-3 py-2">
         <p className="text-xs text-foreground/55">
           Treść strony: wersję polską i angielską każdego tekstu ustawiasz
@@ -547,7 +523,6 @@ export function SiteEditor() {
         </div>
       </div>
 
-      {/* Przełącznik stron */}
       <div
         className="flex flex-wrap gap-1 rounded-agency border border-primary/10 bg-background p-1"
         role="tablist"
@@ -586,7 +561,6 @@ export function SiteEditor() {
         })}
       </div>
 
-      {/* Pasek narzędzi */}
       <div className="flex flex-wrap items-center gap-2 rounded-agency border border-primary/10 bg-background px-2 py-1.5">
         <IconButton
           label="Cofnij (Ctrl+Z)"

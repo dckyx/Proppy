@@ -1,4 +1,4 @@
-"""Własne domeny biur: mapowanie hosta, domena kanoniczna, link w mailu do klienta."""
+"""Testy własnych domen biur: przypisanie hosta, domena główna i link w mailu do klienta."""
 
 from django.core.cache import cache
 from django.test import RequestFactory, SimpleTestCase, override_settings
@@ -19,13 +19,13 @@ class HostHelpersTests(SimpleTestCase):
         self.assertTrue(domains.is_platform_host("BIURO.test.com:3000"))
         self.assertTrue(domains.is_platform_host("test.com"))
         self.assertFalse(domains.is_platform_host("www.moje-biuro.pl"))
-        # sufiks bez kropki to nie subdomena platformy
+        # końcówka bez kropki to nie jest subdomena platformy
         self.assertFalse(domains.is_platform_host("fake-test.com"))
 
 
 class CustomDomainTests(TenantTestCase):
     def setUp(self):
-        # Na TenantTestCase dekorator klasy nie jest stosowany, więc włączamy ręcznie.
+        # w TenantTestCase dekorator klasy nie działa, więc włączamy to ręcznie
         override = override_settings(PLATFORM_TENANT_ROOT=ROOT)
         override.enable()
         self.addCleanup(override.disable)

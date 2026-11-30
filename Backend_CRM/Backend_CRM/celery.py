@@ -1,9 +1,4 @@
-"""
-Celery — zadania asynchroniczne (wycena oferty).
-
-Bez workera Redis: CELERY_TASK_ALWAYS_EAGER=True (domyślnie w DEBUG)
-uruchamia zadania w tym samym procesie — FE nadal polluje status.
-"""
+"""Konfiguracja Celery, czyli zadań wykonywanych w tle (np. wycena oferty)."""
 
 import os
 

@@ -1,7 +1,7 @@
 import { FileText, TriangleAlert } from "@/components/crm/icons";
 import type { CrmContract } from "@/lib/crm/contracts";
 
-/** Link do pliku umowy albo ostrzeżenie, że pliku brakuje. */
+/** Link do pliku umowy albo ostrzeżenie, że pliku brakuje */
 export function ContractFileLink({ contract }: { contract: CrmContract }) {
   if (!contract.file_url) {
     return (

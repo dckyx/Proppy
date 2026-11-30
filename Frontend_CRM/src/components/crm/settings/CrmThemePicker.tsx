@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Wybór motywu panelu CRM: akcent koloru + jasny/ciemny.
- * Ikony: Lucide (Palette, Sun, Moon).
- */
+/** Wybór motywu panelu CRM: kolor akcentu i jasny albo ciemny */
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";

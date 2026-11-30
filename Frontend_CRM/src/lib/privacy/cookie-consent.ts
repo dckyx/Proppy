@@ -1,9 +1,4 @@
-/**
- * Zgody na cookies (opt-in): niezbędne działają zawsze, analityczne i marketingowe
- * tylko po zgodzie. Wybór trzymamy w localStorage; kod, który w przyszłości
- * uruchomi analitykę lub marketing, MUSI sprawdzić `hasConsent(...)` i reagować
- * na `onConsentChange(...)` (wycofanie zgody ma wyłączyć narzędzie).
- */
+/** Zgody na cookies: niezbędne działają zawsze, a analityczne tylko po zgodzie */
 "use client";
 
 import { useSyncExternalStore } from "react";
@@ -13,7 +8,6 @@ export type ConsentCategory = "analytics" | "marketing";
 export type ConsentState = {
   analytics: boolean;
   marketing: boolean;
-  /** Kiedy użytkownik dokonał wyboru (ISO). */
   at: string;
 };
 
@@ -42,7 +36,7 @@ function raw(): string | null {
   }
 }
 
-/** Aktualna zgoda albo null, gdy użytkownik jeszcze nie wybrał. */
+/** Aktualna zgoda albo null, gdy użytkownik jeszcze nie wybrał */
 export function readConsent(): ConsentState | null {
   return parse(raw());
 }
@@ -56,15 +50,15 @@ export function saveConsent(choice: Pick<ConsentState, ConsentCategory>) {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
-    /* tryb prywatny: wybór obowiązuje do końca wizyty tylko w pamięci strony */
+    /* tryb prywatny: wybór obowiązuje do końca wizyty, tylko w pamięci strony */
   }
   if (!choice.analytics) {
-    // Brak zgody analitycznej: usuwamy dane, które zapisaliśmy wcześniej.
+    // brak zgody na analitykę, więc usuwamy dane, które zapisaliśmy wcześniej
     document.cookie = "proppy_vid=; path=/; max-age=0; SameSite=Lax";
     try {
       localStorage.removeItem("proppy_recent");
     } catch {
-      /* ignore */
+      /* pomijamy */
     }
     window.dispatchEvent(new Event("proppy-lists-change"));
   }
@@ -85,7 +79,7 @@ function subscribe(cb: () => void) {
   return onConsentChange(cb);
 }
 
-/** Surowy zapis jako snapshot (string jest stabilny między odczytami). */
+/** Surowy zapis jako stan do odczytu (tekst jest stały między odczytami) */
 export function useStoredConsent(): { ready: boolean; consent: ConsentState | null } {
   const value = useSyncExternalStore(
     subscribe,
@@ -96,7 +90,7 @@ export function useStoredConsent(): { ready: boolean; consent: ConsentState | nu
   return { ready: true, consent: parse(value || null) };
 }
 
-/** Otwiera okno ustawień cookies (np. z linku w polityce). */
+/** Otwiera okno ustawień cookies */
 export function openCookieSettings() {
   window.dispatchEvent(new Event(OPEN_EVENT));
 }

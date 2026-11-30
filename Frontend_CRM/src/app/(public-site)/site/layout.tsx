@@ -28,8 +28,7 @@ export default async function PublicSiteLayout({
   const bootstrap = await getTenantBootstrap();
   if (!bootstrap) notFound();
 
-  // Własna domena: każdy inny adres strony (subdomena platformy, www/bez www)
-  // przekierowuje na kanoniczny, żeby nie mnożyć duplikatów w wyszukiwarkach.
+  // własna domena: każdy inny adres strony przekierowujemy na główny, żeby nie robić duplikatów w wyszukiwarkach
   const canonical = bootstrap.agency.canonical_host;
   const currentHost = bootstrap.host.split(":")[0].toLowerCase();
   if (canonical && currentHost !== canonical.toLowerCase()) {

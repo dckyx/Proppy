@@ -1,6 +1,4 @@
-/**
- * Zapisywanie i czyszczenie tokenów JWT w ciasteczkach httpOnly.
- */
+/** Zapisywanie i czyszczenie tokenów JWT w ciasteczkach httpOnly */
 
 import { NextResponse } from "next/server";
 import { AUTH_COOKIES } from "@/lib/core/config";
@@ -17,7 +15,7 @@ function cookieBase() {
   };
 }
 
-/** Zapis pary tokenów JWT w ciasteczkach httpOnly (dla hosta tenanta). */
+/** Zapis pary tokenów JWT w ciasteczkach httpOnly (dla hosta biura) */
 export function setAuthCookies(
   response: NextResponse,
   tokens: { access: string; refresh: string },

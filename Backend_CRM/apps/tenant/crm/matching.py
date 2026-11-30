@@ -1,4 +1,4 @@
-"""Silnik dopasowań klient ↔ oferty — typ, cena względem budżetu, metraż, lokalizacja."""
+"""Dopasowanie klienta do ofert: typ, cena względem budżetu, metraż i lokalizacja."""
 
 from __future__ import annotations
 
@@ -12,18 +12,20 @@ from django.db.models.functions import Coalesce
 from apps.tenant.crm.models import Client, ClientPropertyMatch, ClientRequirement
 from apps.tenant.properties.models import Property
 
-# Wagi (suma max = 100). Cena ma największy wpływ.
-WEIGHT_TYPE = 20
-WEIGHT_PRICE = 40
+# wagi kryteriów: liczą się tylko te, które klient podał w wymaganiach, a wynik jest przeliczany do 100
+WEIGHT_LOCATION = 30
+WEIGHT_PRICE = 35
 WEIGHT_AREA = 20
-WEIGHT_DISTANCE = 20
+WEIGHT_TYPE = 15
 
-# Kandydaci: lekko poniżej min / wyraźnie powyżej max (scoring i tak zmiażdży score).
-PRICE_SOFT_BELOW = Decimal("0.85")
-PRICE_SOFT_ABOVE = Decimal("1.75")
+# tolerancja ceny i metrażu: oferta może wychodzić poza przedział o tyle (np. na negocjacje)
+TOLERANCE = Decimal("0.15")
 
-# Powyżej max: twardy sufit całego wyniku (nie da się „uratować” typem/lokalizacją).
-OVER_BUDGET_SCORE_CAP = 35
+# oferta powyżej budżetu nigdy nie dostaje wysokiego wyniku
+OVER_BUDGET_SCORE_CAP = 60
+
+# poniżej tego wyniku dopasowanie nie jest zapisywane
+MIN_SCORE = 40
 
 
 def _dec(value) -> Decimal | None:
@@ -33,116 +35,34 @@ def _dec(value) -> Decimal | None:
 
 
 def _effective_price(prop: Property) -> Decimal | None:
-    """Cena do matchingu: PLN wyliczone, inaczej surowa cena oferty."""
+    """Zwraca cenę do dopasowania: wyliczoną w PLN, a jak jej nie ma, to cenę z oferty."""
     return _dec(getattr(prop, "price_pln_calculated", None)) or _dec(prop.price)
 
 
-def _over_max_budget(price: Decimal | None, max_p: Decimal | None) -> bool:
-    return price is not None and max_p is not None and price > max_p
-
-
-def _score_price(
-    price: Decimal | None,
-    min_p: Decimal | None,
-    max_p: Decimal | None,
-) -> int:
+def _range_fraction(
+    value: Decimal | None, lo: Decimal | None, hi: Decimal | None, over_penalty: float
+) -> float:
     """
-    Ocena ceny względem budżetu (0–WEIGHT_PRICE).
-
-    Powyżej max_price → drastycznie mało punktów (im dalej, tym bliżej 0).
-    W budżecie → wysoki wynik.
+    Ocena wartości względem przedziału (od 0 do 1).
+    W przedziale daje 1. Poza przedziałem ocena spada do 0 na granicy tolerancji,
+    a powyżej górnej granicy dodatkowo mnożymy ją przez over_penalty.
     """
-    if price is None:
-        return 0
-    if min_p is None and max_p is None:
-        return WEIGHT_PRICE // 3
-
-    lo, hi = min_p, max_p
+    if value is None:
+        return 0.3
     if lo is not None and hi is not None and lo > hi:
         lo, hi = hi, lo
-
-    max_pts = WEIGHT_PRICE
-
-    # Powyżej sufitu budżetu — ostre kary (nie zero od razu przy +1 zł).
-    if hi is not None and price > hi:
-        overshoot = float((price - hi) / hi) if hi > 0 else 1.0
-        # 0–10% ponad max → 8…2 pkt; ≥25% ponad max → 0 pkt ceny.
-        if overshoot >= 0.25:
-            return 0
-        return int(round(8 * (1 - overshoot / 0.25)))
-
-    if lo is not None and hi is not None:
-        if price < lo:
-            if lo <= 0:
-                return max_pts
-            ratio = float((lo - price) / lo)
-            return int(round(max_pts * max(0.4, 1 - min(ratio, 0.6))))
-        mid = (lo + hi) / 2
-        half = (hi - lo) / 2
-        if half <= 0:
-            return max_pts
-        closeness = 1 - min(float(abs(price - mid) / half), 1.0)
-        return int(round(30 + 10 * closeness))
-
-    if hi is not None:
-        # Tylko max, price <= hi.
-        if hi <= 0:
-            return max_pts
-        ratio = float(price / hi)
-        return int(round(max_pts * (0.7 + 0.3 * min(ratio, 1.0))))
-
-    # Tylko min.
-    assert lo is not None
-    if price < lo:
-        ratio = float((lo - price) / lo) if lo else 1.0
-        return int(round(max_pts * max(0.3, 1 - min(ratio, 0.7))))
-    ratio = float((price - lo) / lo) if lo else 0.0
-    if ratio >= 1.0:
-        return 0
-    return int(round(max_pts * (1 - ratio)))
-
-
-def _score_area(
-    area: Decimal | None,
-    min_a: Decimal | None,
-    max_a: Decimal | None,
-) -> int:
-    """Ocena metrażu (0–WEIGHT_AREA)."""
-    if area is None:
-        return 4
-    if min_a is None and max_a is None:
-        return WEIGHT_AREA // 2
-
-    lo, hi = min_a, max_a
-    if lo is not None and hi is not None and lo > hi:
-        lo, hi = hi, lo
-
-    max_pts = WEIGHT_AREA
-
-    if lo is not None and hi is not None:
-        if lo <= area <= hi:
-            return max_pts
-        width = hi - lo if hi > lo else Decimal("1")
-        overshoot = (lo - area) if area < lo else (area - hi)
-        ratio = float(overshoot / width)
-        if ratio >= 0.4:
-            return 0
-        return int(round(12 * (1 - ratio / 0.4)))
-
-    if lo is not None:
-        if area >= lo:
-            return max_pts
-        return int(round(max_pts * 0.5))
-
-    assert hi is not None
-    if area <= hi:
-        return max_pts
-    ratio = float((area - hi) / hi) if hi else 1.0
-    return 0 if ratio >= 0.3 else int(round(max_pts * (1 - ratio / 0.3)))
+    tolerance = float(TOLERANCE)
+    if hi is not None and value > hi:
+        over = float((value - hi) / hi) if hi > 0 else 1.0
+        return max(0.0, 1 - over / tolerance) * over_penalty
+    if lo is not None and value < lo:
+        under = float((lo - value) / lo) if lo > 0 else 1.0
+        return max(0.0, 1 - under / tolerance) * 0.7
+    return 1.0
 
 
 def _named_locations(req: ClientRequirement) -> list[tuple[str, str]]:
-    """Lokalizacje z wymagań jako pary (miasto, dzielnica) bez rozróżniania wielkości liter."""
+    """Zwraca lokalizacje z wymagań jako pary (miasto, dzielnica)."""
     pairs = []
     for item in req.locations or []:
         city = str(item.get("city") or "").strip().casefold()
@@ -155,7 +75,7 @@ def _named_locations(req: ClientRequirement) -> list[tuple[str, str]]:
 def _matches_named_location(
     prop: Property, locations: list[tuple[str, str]]
 ) -> bool:
-    """Czy oferta leży w którejś z nazwanych lokalizacji (dzielnica pusta = całe miasto)."""
+    """Sprawdza, czy oferta jest w którejś z wybranych lokalizacji."""
     location = getattr(prop, "location", None)
     if location is None:
         return False
@@ -168,7 +88,7 @@ def _matches_named_location(
 
 
 def search_areas(req: ClientRequirement) -> list[tuple[Point, float]]:
-    """Obszary z wymagań jako (punkt, promień km); starsze wymagania mają jeden w search_point."""
+    """Zwraca obszary z wymagań jako (punkt, promień w km)."""
     areas: list[tuple[Point, float]] = []
     for item in req.areas or []:
         try:
@@ -183,7 +103,7 @@ def search_areas(req: ClientRequirement) -> list[tuple[Point, float]]:
 
 
 def _area_ratio(areas: list[tuple[Point, float]], prop: Property) -> float | None:
-    """Najlepsze dopasowanie do obszarów: 1 w środku, 0 na brzegu, None poza wszystkimi."""
+    """Zwraca najlepsze dopasowanie do obszarów: 1 w środku, 0 na brzegu."""
     location = getattr(prop, "location", None)
     point = getattr(location, "coordinates", None)
     if point is None:
@@ -205,26 +125,16 @@ def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return 2 * 6371.0 * asin(sqrt(a))
 
 
-def _score_location(
+def _location_fraction(
     req: ClientRequirement, prop: Property, area_ratio: float | None
-) -> int:
-    """
-    Ocena lokalizacji (0–WEIGHT_DISTANCE).
-
-    Pasuje, jeśli oferta jest w nazwanej lokalizacji (pełne punkty) albo w promieniu
-    od pinezki (im bliżej, tym więcej). Bierzemy lepszy z dwóch wyników.
-    Bez żadnych kryteriów lokalizacji — wynik neutralny.
-    """
+) -> float:
+    """Ocena lokalizacji (od 0 do 1): wybrane miasto albo dzielnica daje 1, a obszar na mapie od 0,6 do 1."""
     named = _named_locations(req)
-    use_radius = bool(search_areas(req))
-    if not named and not use_radius:
-        return WEIGHT_DISTANCE // 2
-
-    best = 0
+    best = 0.0
     if named and _matches_named_location(prop, named):
-        best = WEIGHT_DISTANCE
-    if use_radius and area_ratio is not None:
-        best = max(best, int(round(WEIGHT_DISTANCE * area_ratio)))
+        best = 1.0
+    if area_ratio is not None:
+        best = max(best, 0.6 + 0.4 * area_ratio)
     return best
 
 
@@ -232,42 +142,42 @@ def _score_property(
     req: ClientRequirement, prop: Property, area_ratio: float | None
 ) -> int:
     """
-    Wynik 0–100.
-    Powyżej max ceny: niska składowa ceny + twardy sufit całego score
-    (nie da się dojść do 90%+ samym typem i lokalizacją).
+    Wynik 0-100 policzony tylko z kryteriów, które klient podał.
+    Jak nic nie podał, to nie ma za co dawać punktów, więc wynik jest 0.
     """
     price = _effective_price(prop)
-    max_p = _dec(req.max_price)
-    over_budget = _over_max_budget(price, max_p)
+    min_p, max_p = _dec(req.min_price), _dec(req.max_price)
+    min_a, max_a = _dec(req.min_area), _dec(getattr(req, "max_area", None))
 
-    score = 0
+    earned = 0.0
+    total = 0
 
     if req.property_type:
-        score += WEIGHT_TYPE if prop.property_type == req.property_type else 0
-    else:
-        score += WEIGHT_TYPE // 2
+        total += WEIGHT_TYPE
+        earned += WEIGHT_TYPE * (1.0 if prop.property_type == req.property_type else 0.0)
 
-    score += _score_price(price, _dec(req.min_price), max_p)
+    if min_p is not None or max_p is not None:
+        total += WEIGHT_PRICE
+        earned += WEIGHT_PRICE * _range_fraction(price, min_p, max_p, 0.6)
 
-    score += _score_area(
-        _dec(prop.area),
-        _dec(req.min_area),
-        _dec(getattr(req, "max_area", None)),
-    )
+    if min_a is not None or max_a is not None:
+        total += WEIGHT_AREA
+        earned += WEIGHT_AREA * _range_fraction(_dec(prop.area), min_a, max_a, 0.6)
 
-    score += _score_location(req, prop, area_ratio)
+    if _named_locations(req) or search_areas(req):
+        total += WEIGHT_LOCATION
+        earned += WEIGHT_LOCATION * _location_fraction(req, prop, area_ratio)
 
-    score = max(0, min(100, score))
-    if over_budget:
+    if total == 0:
+        return 0
+    score = int(round(100 * earned / total))
+    if max_p is not None and price is not None and price > max_p:
         score = min(score, OVER_BUDGET_SCORE_CAP)
-    return score
+    return max(0, min(100, score))
 
 
 def run_matching_for_client(client: Client) -> dict:
-    """
-    Uruchamia dopasowanie synchronicznie.
-    Usuwa stare pary poza nowym wynikiem.
-    """
+    """Uruchamia dopasowanie od razu, bez kolejki."""
     if not client.is_buyer:
         return {
             "status": "completed",
@@ -291,9 +201,26 @@ def run_matching_for_client(client: Client) -> dict:
             "match_ids": [],
         }
 
+    min_p, max_p = _dec(req.min_price), _dec(req.max_price)
+    min_a, max_a = _dec(req.min_area), _dec(getattr(req, "max_area", None))
+    areas = search_areas(req)
+    named = _named_locations(req)
+    if not (req.property_type or min_p or max_p or min_a or max_a or areas or named):
+        ClientPropertyMatch.objects.filter(client=client).delete()
+        return {
+            "status": "completed",
+            "created": 0,
+            "updated": 0,
+            "skipped": 0,
+            "detail": "Uzupełnij wymagania (typ, cenę, metraż albo lokalizację), żeby dopasować oferty.",
+            "match_ids": [],
+        }
+
+    # kupujący dostaje tylko oferty sprzedaży (wynajem i dzierżawa mają inne ceny)
     qs = (
         Property.objects.filter(
             status="active",
+            transaction_type="sale",
             deleted_at__isnull=True,
         )
         .select_related("location")
@@ -303,25 +230,18 @@ def run_matching_for_client(client: Client) -> dict:
     if req.property_type:
         qs = qs.filter(property_type=req.property_type)
 
-    min_p = _dec(req.min_price)
-    max_p = _dec(req.max_price)
+    # cena i metraż mogą wychodzić poza przedział tylko o tolerancję, reszta jest odrzucana
     if min_p is not None:
-        qs = qs.filter(match_price__gte=min_p * PRICE_SOFT_BELOW)
-    # Powyżej max też wchodzą (do ~+75%), ale ze sparowanym score.
+        qs = qs.filter(match_price__gte=min_p * (1 - TOLERANCE))
     if max_p is not None:
-        qs = qs.filter(match_price__lte=max_p * PRICE_SOFT_ABOVE)
-
-    min_a = _dec(req.min_area)
-    max_a = _dec(getattr(req, "max_area", None))
+        qs = qs.filter(match_price__lte=max_p * (1 + TOLERANCE))
     if min_a is not None:
-        qs = qs.filter(area__gte=min_a * Decimal("0.85"))
+        qs = qs.filter(area__gte=min_a * (1 - TOLERANCE))
     if max_a is not None:
-        qs = qs.filter(area__lte=max_a * Decimal("1.15"))
+        qs = qs.filter(area__lte=max_a * (1 + TOLERANCE))
 
-    # Lokalizacja: oferta musi być w którejś z nazwanych lokalizacji LUB w promieniu.
-    areas = search_areas(req)
+    # lokalizacja: oferta musi być w którejś z wybranych lokalizacji albo w promieniu od pinezki
     use_distance = bool(areas)
-    named = _named_locations(req)
 
     area_filter = Q()
     for city, district in named:
@@ -345,9 +265,7 @@ def run_matching_for_client(client: Client) -> dict:
         area_ratio = _area_ratio(areas, prop) if use_distance else None
 
         score = _score_property(req, prop, area_ratio)
-        # Powyżej budżetu: próg niższy, żeby w ogóle było widać karę w rankingu.
-        min_keep = 15 if _over_max_budget(_effective_price(prop), max_p) else 25
-        if score < min_keep:
+        if score < MIN_SCORE:
             continue
 
         obj, was_created = ClientPropertyMatch.objects.update_or_create(

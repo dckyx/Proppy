@@ -1,6 +1,4 @@
-/**
- * Okienka szczegółów spotkania i zadania w kalendarzu.
- */
+/** Okienka ze szczegółami spotkania i zadania w kalendarzu */
 "use client";
 
 import { useEffect } from "react";
@@ -40,7 +38,7 @@ export function AppointmentPopover({
   const W = 320;
   const vw = typeof window === "undefined" ? 1200 : window.innerWidth;
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
-  // Obok kafelka (po prawej, a gdy brak miejsca po lewej), w granicach ekranu
+  // okienko pokazujemy obok kafelka (po prawej, a gdy brak miejsca, to po lewej), w granicach ekranu
   let left = rect.right + 8;
   if (left + W > vw - 8) left = Math.max(8, rect.left - W - 8);
   const top = Math.min(Math.max(8, rect.top), Math.max(8, vh - 340));

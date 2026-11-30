@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Strona główna SaaS: kroki 01–06 po jednej stronie, a w tle po przeciwnej stronie
- * pokazuje się zrzut z aplikacji odpowiadający aktualnemu krokowi (zmienia się przy przewijaniu).
- */
+/** Strona główna SaaS: kroki 01-06 po jednej stronie, a w tle po drugiej zrzut z aplikacji pasujący do kroku */
 
 import Link from "next/link";
 import {
@@ -117,7 +114,7 @@ export function SaasHome() {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLElement | null)[]>([]);
 
-  // Aktywny krok = ten, który przecina środek ekranu.
+  // aktywny krok to ten, który przecina środek ekranu
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => {
@@ -132,7 +129,7 @@ export function SaasHome() {
     return () => io.disconnect();
   }, []);
 
-  // Telefon: zrzuty na cały ekran, bez przesunięć na boki.
+  // telefon: zrzuty na cały ekran, bez przesunięć na boki
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -142,8 +139,7 @@ export function SaasHome() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Ciągła pozycja przewijania wyrażona w krokach: 0 = środek kroku 01, 1 = środek kroku 02…
-  // Zrzuty reagują na nią płynnie zamiast przełączać się skokowo.
+  // pozycja przewijania w krokach: 0 = środek kroku 01, 1 = środek kroku 02 itd.
   const sectionRef = useRef<HTMLElement>(null);
   const layout = useRef({ top: 0, step: 1, vh: 1 });
   const { scrollY } = useScroll();
@@ -172,13 +168,13 @@ export function SaasHome() {
     return (y + vh / 2 - top) / step - 0.5;
   });
   const overlay = useTransform(pos, (v) => {
-    // Telefon: tekst w pełni czytelny na środku kroku, a między krokami zrzut wyraźnie widać.
+    // telefon: tekst jest w pełni czytelny na środku kroku, a między krokami zrzut wyraźnie widać
     const frac = Math.abs(v - Math.round(v)) * 2;
     const t = Math.min(1, Math.max(0, (frac - 0.35) / 0.4));
     return 0.4 - 0.32 * t;
   });
 
-  // Sekcja końcowa: gdy wchodzi na ekran, zrzuty znikają.
+  // sekcja końcowa: gdy wchodzi na ekran, zrzuty znikają
   const [done, setDone] = useState(false);
   const closingRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -220,8 +216,6 @@ export function SaasHome() {
           ref={sectionRef}
           className="relative left-1/2 w-screen -translate-x-1/2"
         >
-          {/* Warstwa tła: przyklejona do ekranu. Wszystkie zrzuty leżą jedna na drugiej i płynnie
-              się przenikają; na telefonie każdy zajmuje cały ekran. Na końcu strony znika. */}
           <motion.div
             aria-hidden
             animate={{ opacity: done ? 0 : 1 }}
@@ -237,7 +231,6 @@ export function SaasHome() {
                 mobile={mobile}
               />
             ))}
-            {/* telefon: przyciemnienie pod tekstem, słabsze między krokami */}
             <motion.div
               style={{ opacity: overlay }}
               className="absolute inset-0 bg-[#f7f8fa] md:hidden dark:bg-[#0b1322]"
@@ -326,7 +319,7 @@ function Buttons({ cta, more }: { cta: string; more: string }) {
   );
 }
 
-/** Jeden zrzut: widoczność, przesunięcie i skala wynikają z odległości od aktualnej pozycji przewijania. */
+/** Jeden zrzut: widoczność, przesunięcie i skala zależą od odległości od aktualnej pozycji przewijania */
 function ShotLayer({
   src,
   index,
@@ -340,7 +333,7 @@ function ShotLayer({
 }) {
   const right = index % 2 === 0;
   const dist = useTransform(pos, (v) => Math.abs(v - index));
-  // plateau widoczności przy środku kroku, płynne wygaszanie między krokami
+  // pełna widoczność przy środku kroku i płynne wygaszanie między krokami
   const opacity = useTransform(dist, (d) =>
     Math.min(1, Math.max(0, (0.85 - d) / 0.35)),
   );

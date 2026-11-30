@@ -1,9 +1,13 @@
-/** Formularz kontaktowy: tędy klient prosi o założenie biura (zakłada je administrator platformy). */
+/** Formularz kontaktowy, w którym klient prosi o założenie biura (zakłada je administrator platformy) */
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
-import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/ui/Turnstile";
+import { useRef, useState, type FormEvent } from "react";
+import {
+  Turnstile,
+  TURNSTILE_SITE_KEY,
+  waitForToken,
+} from "@/components/ui/Turnstile";
 import { copy, useLocale } from "@/lib/i18n";
 import { sendContact } from "@/lib/platform/platform";
 
@@ -52,7 +56,7 @@ export function ContactForm() {
     message: "",
     website: "",
   });
-  const [captcha, setCaptcha] = useState("");
+  const captchaRef = useRef("");
   const [reset, setReset] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +69,10 @@ export function ContactForm() {
     setError(null);
     setPending(true);
     try {
-      await sendContact({ ...form, turnstile_token: captcha });
+      const token = TURNSTILE_SITE_KEY
+        ? await waitForToken(() => captchaRef.current)
+        : "";
+      await sendContact({ ...form, turnstile_token: token });
       setDone(true);
       setForm({
         name: "",
@@ -79,7 +86,7 @@ export function ContactForm() {
       setError(err instanceof Error ? err.message : "Błąd.");
     } finally {
       setPending(false);
-      setCaptcha("");
+      captchaRef.current = "";
       setReset((n) => n + 1);
     }
   }
@@ -162,7 +169,6 @@ export function ContactForm() {
           {t.messageHint}
         </span>
       </label>
-      {/* pułapka na boty: człowiek tego pola nie widzi */}
       <input
         tabIndex={-1}
         autoComplete="off"
@@ -172,7 +178,12 @@ export function ContactForm() {
         onChange={set("website")}
         name="website"
       />
-      <Turnstile onToken={setCaptcha} resetSignal={reset} />
+      <Turnstile
+        onToken={(token) => {
+          captchaRef.current = token;
+        }}
+        resetSignal={reset}
+      />
       {error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           {error}
@@ -180,7 +191,7 @@ export function ContactForm() {
       ) : null}
       <button
         type="submit"
-        disabled={pending || (Boolean(TURNSTILE_SITE_KEY) && !captcha)}
+        disabled={pending}
         className="w-full rounded-full bg-[#1e3a5f] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#16304f] disabled:opacity-50 dark:bg-[#9ec5e8] dark:text-stone-950 dark:hover:bg-white"
       >
         {pending ? t.sending : t.send}

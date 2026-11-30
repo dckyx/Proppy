@@ -1,6 +1,4 @@
-/**
- * Wspólne typy i stałe panelu biura.
- */
+/** Wspólne typy i stałe panelu biura */
 "use client";
 
 export type Tab = "demo" | "data" | "domains" | "admins" | "actions";

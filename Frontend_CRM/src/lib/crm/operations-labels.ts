@@ -1,4 +1,4 @@
-/** Etykiety wyceny i portali — mapy PL/EN. */
+/** Podpisy wyceny i portali */
 
 import { copy, DEFAULT_LOCALE, LOCALE_TAG, type Locale } from "@/lib/i18n";
 import type { JobStatus, PortalExportStatus } from "@/types/ops";

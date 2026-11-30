@@ -1,23 +1,23 @@
 """
-Walidacja układu strony WWW biura (Agency.site_layout).
+Sprawdzanie układu strony WWW biura (Agency.site_layout).
 
 Format:
     {
       "pages": {
         "home":    [ {id, type, enabled, props, style}, ... ],
-        "offers":  [...],   # strona ofert — własny zestaw modułów
+        "offers":  [...],   # strona ofert - własny zestaw modułów
         "about":   [...],
         "team":    [...],
         "contact": [...],
         "privacy": [...]
       },
-      "homepage": [...]   # opcjonalny alias pages.home (kompatybilność)
+      "homepage": [...]   # opcjonalny alias pages.home (dla starszych wersji)
     }
 
-Sprawdzamy strukturę i limity — treść modułów renderuje frontend.
+Sprawdzamy strukturę i limity. Treść modułów rysuje frontend.
 
-Teksty w props mogą być stringiem (stary format) albo obiektem
-{"pl": "...", "en": "..."} — frontend migruje przy odczycie.
+Teksty w props mogą być zwykłym tekstem (stary format) albo obiektem
+{"pl": "...", "en": "..."} - frontend przerabia je przy odczycie.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 
 CONTENT_MODULE_TYPES = {"hero", "featured", "text", "image", "stats", "cta", "contact", "team"}
-# Moduły działające na wynikach wyszukiwarki — tylko na stronie ofert.
+# moduły, które działają na wynikach wyszukiwarki
 OFFERS_MODULE_TYPES = {"listings", "filters", "map", "hero", "text", "image", "stats", "cta"}
 ALLOWED_PAGES = ("home", "offers", "about", "team", "contact", "privacy")
 PAGE_MODULE_TYPES = {
@@ -101,12 +101,12 @@ def _clean_modules(homepage, label: str) -> list:
 
 
 def clean_site_layout(raw) -> dict:
-    """Zwraca oczyszczony układ albo rzuca SiteLayoutError z opisem po polsku."""
+    """Zwraca oczyszczony układ albo rzuca SiteLayoutError z opisem błędu po polsku."""
     if not isinstance(raw, dict):
         raise SiteLayoutError("site_layout musi być obiektem JSON.")
 
     pages_raw = raw.get("pages")
-    # Stary format: tylko homepage na korzeniu.
+    # stary format miał tylko homepage na górze
     if not isinstance(pages_raw, dict):
         pages_raw = {}
         if "homepage" in raw:
@@ -121,7 +121,7 @@ def clean_site_layout(raw) -> dict:
         else:
             pages[key] = []
 
-    # Alias homepage dla starszego klienta / cache.
+    # alias homepage dla starszego klienta i cache
     cleaned = {"pages": pages, "homepage": pages["home"]}
     size = len(json.dumps(cleaned, ensure_ascii=False).encode("utf-8"))
     if size > MAX_LAYOUT_BYTES:

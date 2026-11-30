@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError, apiPost } from "@/lib/core/api";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 
-/** BFF: przypomnienie hasła (nowe hasło tymczasowe na prywatny adres użytkownika). */
+/** Przypomnienie hasła (nowe hasło tymczasowe na prywatny adres użytkownika) */
 export async function POST(request: Request) {
   let json: unknown;
   try {
@@ -24,7 +24,10 @@ export async function POST(request: Request) {
     return NextResponse.json(data);
   } catch (e) {
     if (e instanceof ApiError) {
-      return NextResponse.json({ detail: e.message }, { status: e.status });
+      return NextResponse.json(
+        { detail: e.message, body: e.body },
+        { status: e.status },
+      );
     }
     return NextResponse.json(
       { detail: "Nie udało się wysłać wiadomości." },

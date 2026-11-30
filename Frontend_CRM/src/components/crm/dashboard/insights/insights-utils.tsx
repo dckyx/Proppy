@@ -1,6 +1,4 @@
-/**
- * Pomocnicze elementy sekcji pulpitu: daty, opcje i drobne komponenty.
- */
+/** Pomocnicze elementy części pulpitu: daty, opcje i drobne komponenty */
 "use client";
 
 import { type RankingMetric, type RankingPeriod } from "@/lib/crm/dashboard";

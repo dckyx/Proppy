@@ -15,7 +15,7 @@ import {
 } from "@/lib/crm/property-labels";
 import type { PropertyType, TransactionType } from "@/types";
 
-/** Karta oferty w siatce: zdjęcie, cena, najważniejsze parametry. */
+/** Karta oferty w siatce: zdjęcie, cena i najważniejsze parametry */
 export function PropertyListCard({
   property,
 }: {

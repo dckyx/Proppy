@@ -2,7 +2,6 @@
 # Użycie (na Pi):
 #   COMPOSE_FILE=docker-compose.prod.yml:docker-compose.pi.yml:docker-compose.pi-images.yml
 #   docker compose --env-file .env.prod up -d --no-build
-# Instrukcja: DEPLOY-PI.md / sekcja "Pi z samą kartą SD".
 
 services:
   backend:

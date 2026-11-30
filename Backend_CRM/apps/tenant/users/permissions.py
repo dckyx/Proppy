@@ -1,10 +1,4 @@
-"""
-Uprawnienia CRM w jednym miejscu: logowanie, role i bazowa klasa widoków.
-
-Role: zwykły agent (`user`), administrator biura (`admin`), właściciel biura
-(`is_owner`) i superużytkownik platformy. Widoki sprawdzają role przez
-`user_is_admin` / `user_is_owner`, nie przez własne porównania.
-"""
+"""Uprawnienia CRM w jednym miejscu: logowanie, role i bazowa klasa widoków."""
 
 from rest_framework.permissions import IsAuthenticated
 from apps.tenant.users.tokens import PasswordAwareJWTAuthentication
@@ -23,12 +17,7 @@ def user_is_owner(user) -> bool:
 
 
 class IsAuthenticatedWithOwnPassword(IsAuthenticated):
-    """
-    Zalogowany użytkownik, który nie korzysta już z hasła tymczasowego.
-
-    Po logowaniu hasłem tymczasowym działa tylko zmiana hasła (/api/auth/...),
-    a cały CRM zwraca 403 z kodem `password_change_required`.
-    """
+    """Zalogowany użytkownik, który nie używa już hasła tymczasowego."""
 
     message = {
         "detail": "Ustaw własne hasło, aby korzystać z CRM.",
@@ -42,8 +31,8 @@ class IsAuthenticatedWithOwnPassword(IsAuthenticated):
 
 
 class CrmAuthMixin:
-    """Bazowa klasa widoków panelu: JWT + użytkownik z własnym hasłem."""
+    """Bazowa klasa widoków panelu: JWT i użytkownik z własnym hasłem."""
 
-    # Token wydany przed zmianą hasła przestaje działać (patrz tokens.password_stamp).
+    # token wydany przed zmianą hasła przestaje działać (patrz tokens.password_stamp)
     authentication_classes = [PasswordAwareJWTAuthentication]
     permission_classes = [IsAuthenticatedWithOwnPassword]

@@ -1,15 +1,11 @@
-/**
- * Normalizacja ustawień biura z API (motyw, SEO).
- *
- * Uzupełnia brakujące pola wartościami domyślnymi — bezpieczne dla CSS i meta tagów.
- */
+/** Poprawianie ustawień biura z API (motyw, SEO) */
 import type {
   AgencyPublicProfile,
   AgencySeoMetadata,
   AgencyThemeSettings,
 } from "@/types";
 
-/** Domyślna paleta i typografia, gdy theme_settings jest puste lub niepełne. */
+/** Domyślna paleta i czcionki, gdy theme_settings jest puste albo niepełne */
 export const DEFAULT_THEME = {
   primary_color: "#0c1f1a",
   secondary_color: "#1a3a32",
@@ -44,7 +40,7 @@ export type NormalizedSeo = {
   robots: string;
 };
 
-/** Scala theme_settings z API z DEFAULT_THEME (zmienne CSS zawsze kompletne). */
+/** Łączy theme_settings z API z DEFAULT_THEME */
 export function normalizeTheme(
   raw?: AgencyThemeSettings | null,
 ): NormalizedTheme {
@@ -62,7 +58,7 @@ export function normalizeTheme(
   };
 }
 
-/** Scala seo_metadata z API; tytuł/opis z nazwy biura, gdy brak w JSON. */
+/** Łączy seo_metadata z API */
 function normalizeSeo(
   agencyName: string,
   raw?: AgencySeoMetadata | null,
@@ -77,7 +73,7 @@ function normalizeSeo(
   };
 }
 
-/** Profil biura z zawsze uzupełnionym motywem i metadanymi SEO. */
+/** Profil biura z zawsze uzupełnionym motywem i danymi SEO */
 export function normalizeAgencyProfile(
   agency: AgencyPublicProfile,
 ): AgencyPublicProfile & {

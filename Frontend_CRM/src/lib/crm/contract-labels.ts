@@ -1,4 +1,4 @@
-/** Etykiety umów — mapy PL/EN. */
+/** Podpisy umów */
 
 import { copy, DEFAULT_LOCALE, LOCALE_TAG, type Locale } from "@/lib/i18n";
 import type {

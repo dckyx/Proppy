@@ -1,8 +1,4 @@
-/**
- * Wskaźniki ładowania dla stron i tabel CRM.
- *
- * LoadingState — blok tekstowy; Skeleton / TableSkeleton — placeholdery układu.
- */
+/** Wskaźniki ładowania dla stron i tabel CRM */
 "use client";
 
 import { copy, useLocale } from "@/lib/i18n";
@@ -55,7 +51,7 @@ function Skeleton({ className = "" }: SkeletonProps) {
   );
 }
 
-/** Szkielet tabeli podczas pobierania listy z API. */
+/** Szkielet tabeli podczas pobierania listy z API */
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="overflow-hidden rounded-agency border border-primary/10 bg-background">
@@ -79,7 +75,7 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
-/** Szkielet listy kart (leady, zadania) podczas pobierania danych. */
+/** Szkielet listy kart (leady, zadania) podczas pobierania danych */
 export function CardListSkeleton({ count = 4 }: { count?: number }) {
   const t = useLoadingCopy();
   return (
@@ -103,7 +99,7 @@ export function CardListSkeleton({ count = 4 }: { count?: number }) {
   );
 }
 
-/** Szkielet siatki kart z miniaturą (lista ofert). */
+/** Szkielet siatki kart z miniaturą (lista ofert) */
 export function CardGridSkeleton({ count = 6 }: { count?: number }) {
   const t = useLoadingCopy();
   return (

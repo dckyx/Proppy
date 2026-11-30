@@ -1,4 +1,4 @@
-/** Etykiety klientów — mapy PL/EN. */
+/** Podpisy klientów */
 
 import { copy, DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
 import type { ClientStatus } from "@/types";

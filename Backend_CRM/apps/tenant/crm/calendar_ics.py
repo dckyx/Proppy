@@ -1,6 +1,4 @@
-"""Plik .ics (iCalendar) ze spotkania: otwiera się w Apple Calendar, Kalendarzu
-Windows/Outlooku i kalendarzu Androida. Tytuł pochodzi z szablonu, a w pliku jest
-przypomnienie z góry ustawione na godzinę przed spotkaniem."""
+"""Tworzy plik .ics (iCalendar) ze spotkania. Otwiera się w Apple Calendar, Kalendarzu Windows, Outlooku i na Androidzie."""
 
 from __future__ import annotations
 
@@ -18,7 +16,7 @@ MEETING_LABELS = {
 
 
 def attendee_names(appt) -> list[str]:
-    """Imiona i nazwiska zaproszonych agentów (puste dla niezapisanego spotkania)."""
+    """Zwraca imiona i nazwiska zaproszonych agentów."""
     if not getattr(appt, "pk", None):
         return []
     return [
@@ -28,7 +26,7 @@ def attendee_names(appt) -> list[str]:
 
 
 def appointment_title(appt) -> str:
-    """Szablon: "<Rodzaj>: <oferta> z <klient>", bez pustych części."""
+    """Tworzy tytuł według szablonu: <Rodzaj>: <oferta> z <klient>, bez pustych części."""
     label = MEETING_LABELS.get(appt.meeting_type, "Spotkanie")
     parts = [label]
     prop = getattr(appt, "property", None)
@@ -64,7 +62,7 @@ def _utc(dt: datetime) -> str:
 
 
 def _fold(line: str) -> str:
-    """Linie iCalendar mają max 75 bajtów; dłuższe zawija się spacją."""
+    """Linie iCalendar mogą mieć najwyżej 75 bajtów, więc dłuższe zawijamy spacją."""
     raw = line.encode("utf-8")
     if len(raw) <= 75:
         return line
@@ -108,7 +106,7 @@ def _vevent(appt, *, description: str = "", location: str = "") -> list[str]:
 
 
 def _details(appt) -> tuple[str, str]:
-    """Opis i miejsce wydarzenia z danych spotkania (do pliku kalendarza)."""
+    """Buduje opis i miejsce wydarzenia z danych spotkania do pliku kalendarza."""
     parts = []
     client = getattr(appt, "client", None)
     if client is not None:
@@ -131,7 +129,7 @@ def _details(appt) -> tuple[str, str]:
 
 
 def build_calendar(appointments, *, name: str = "Proppy CRM") -> str:
-    """Cały kalendarz (wiele spotkań) jako jeden plik .ics / źródło subskrypcji."""
+    """Zwraca cały kalendarz (wiele spotkań) jako jeden plik .ics albo link do subskrypcji."""
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -140,7 +138,7 @@ def build_calendar(appointments, *, name: str = "Proppy CRM") -> str:
         "METHOD:PUBLISH",
         f"X-WR-CALNAME:{_esc(name)}",
         "X-WR-TIMEZONE:Europe/Warsaw",
-        # Aplikacje kalendarza odświeżają subskrypcję co godzinę.
+        # aplikacje kalendarza odświeżają subskrypcję co godzinę
         "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
         "X-PUBLISHED-TTL:PT1H",
     ]

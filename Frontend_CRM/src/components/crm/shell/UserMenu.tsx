@@ -1,6 +1,4 @@
-/**
- * Menu użytkownika i dzwonek powiadomień w nagłówku CRM.
- */
+/** Menu użytkownika i dzwonek powiadomień w nagłówku CRM */
 "use client";
 
 import Link from "next/link";

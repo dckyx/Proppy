@@ -1,4 +1,4 @@
-"""Zadania agentów."""
+"""Widoki zadań agentów."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class TaskListCreateView(CrmAuthMixin, APIView):
         agent_id = request.query_params.get("agent")
         if agent_id:
             qs = qs.filter(agent_id=agent_id)
-        # Zakres terminu (kalendarz): tylko zadania z ustawionym terminem.
+        # zakres terminu (np. do kalendarza): bierzemy tylko zadania z ustawionym terminem
         due_from = _parse_dt(request.query_params.get("due_from"))
         due_to = _parse_dt(request.query_params.get("due_to"))
         if due_from:
@@ -50,7 +50,7 @@ class TaskListCreateView(CrmAuthMixin, APIView):
             qs = qs.filter(due_date__lte=due_to)
         q = (request.query_params.get("q") or "").strip()
         if q:
-            # Każde słowo musi pasować do tytułu, opisu, klienta lub oferty.
+            # każde wpisane słowo musi pasować do tytułu, opisu, klienta albo oferty
             for word in q.split():
                 qs = qs.filter(
                     Q(title__icontains=word)
@@ -81,7 +81,7 @@ class TaskListCreateView(CrmAuthMixin, APIView):
 class TaskDetailView(CrmAuthMixin, APIView):
     def _get(self, request, pk, *, write: bool = True):
         qs = task_queryset().filter(pk=pk)
-        # Admin zadania innych agentów może oglądać, ale zmienia tylko własne.
+        # admin może oglądać zadania innych agentów, ale zmienia tylko swoje
         if write or not user_is_admin(request.user):
             qs = qs.filter(agent=request.user)
         return qs.first()

@@ -4,7 +4,7 @@ import { setAuthCookies } from "@/lib/auth/cookies";
 import { loginWithPassword, requestHostFromHeaders } from "@/lib/auth/session";
 import { ApiError } from "@/lib/core/api";
 
-/** BFF: logowanie → ciasteczka httpOnly z JWT. */
+/** Logowanie: ustawia ciasteczka httpOnly z JWT */
 export async function POST(request: Request) {
   const host = requestHostFromHeaders(request.headers);
 

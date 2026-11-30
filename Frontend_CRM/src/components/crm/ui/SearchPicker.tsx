@@ -1,11 +1,4 @@
-/**
- * Pole wyboru z wyszukiwaniem — zamiast długiej listy rozwijanej.
- *
- * Wpisujesz fragment nazwy, po chwili pojawiają się podpowiedzi (z API albo
- * z lokalnej listy — patrz `searchLocal`). Wybrana pozycja wyświetla się jako
- * „chip”, który można wyczyścić krzyżykiem.
- * Obsługa klawiaturą: strzałki, Enter (wybór), Escape (zamknięcie).
- */
+/** Pole wyboru z wyszukiwaniem zamiast długiej listy rozwijanej */
 "use client";
 
 import {
@@ -28,13 +21,10 @@ import { copy, useLocale } from "@/lib/i18n";
 export type SearchPickerProps<T> = {
   value: T | null;
   onChange: (item: T | null) => void;
-  /** Zwraca podpowiedzi dla wpisanego tekstu (pusty tekst = pierwsze pozycje). */
   search: (query: string) => Promise<T[]>;
   getKey: (item: T) => string | number;
   getLabel: (item: T) => string;
-  /** Druga linia pod nazwą (np. e-mail, miasto, cena). */
   getDescription?: (item: T) => ReactNode;
-  /** Element przed nazwą (awatar, miniatura). */
   renderLeading?: (item: T) => ReactNode;
   label?: string;
   placeholder?: string;
@@ -42,20 +32,18 @@ export type SearchPickerProps<T> = {
   error?: string | null;
   emptyText?: (query: string) => string;
   failedText?: string;
-  /** Zmiana wartości wymusza nowe wyszukiwanie (np. inny filtr roli). */
   searchKey?: string | number;
   limit?: number;
   clearable?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
   className?: string;
-  /** Dodatkowa akcja na dole listy (np. „Dodaj nowego”). */
   footer?: (close: () => void) => ReactNode;
 };
 
 const DEBOUNCE_MS = 200;
 
-/** Wyszukiwanie po lokalnej liście — dla małych, już pobranych zbiorów. */
+/** Wyszukiwanie po lokalnej liście, dla małych i już pobranych zbiorów */
 export function searchLocal<T>(items: T[], getText: (item: T) => string) {
   return async (query: string) => {
     const words = normalize(query).split(/\s+/).filter(Boolean);
@@ -74,7 +62,7 @@ function normalize(text: string) {
     .replace(/ł/g, "l");
 }
 
-/** Podświetla fragmenty tekstu zgodne z wpisanymi słowami. */
+/** Podświetla fragmenty tekstu pasujące do wpisanych słów */
 export function Highlight({ text, query }: { text: string; query: string }) {
   const words = query.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return <>{text}</>;
@@ -144,7 +132,7 @@ export function SearchPicker<T>({
   const requestId = useRef(0);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
-  // Lista jest renderowana w <body> z pozycją fixed, żeby nie chowała się pod kolejnymi sekcjami.
+  // lista jest w <body> z pozycją fixed, żeby nie chowała się pod kolejnymi sekcjami
   const [pos, setPos] = useState<{
     left: number;
     width: number;
@@ -178,7 +166,7 @@ export function SearchPicker<T>({
     }
   });
 
-  // Z opóźnieniem, żeby nie wysyłać żądania po każdej literze.
+  // z opóźnieniem, żeby nie wysyłać żądania po każdej literze
   useEffect(() => {
     if (!open) return;
     const timer = window.setTimeout(
@@ -196,7 +184,7 @@ export function SearchPicker<T>({
       const r = el.getBoundingClientRect();
       const below = window.innerHeight - r.bottom - 12;
       const above = r.top - 12;
-      // Otwieraj w górę tylko gdy poniżej brakuje miejsca, a powyżej jest go więcej.
+      // otwieramy w górę tylko wtedy, gdy poniżej brakuje miejsca, a powyżej jest go więcej
       const up = below < 220 && above > below;
       const room = up ? above : below;
       setPos({

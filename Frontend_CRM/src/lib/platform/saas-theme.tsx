@@ -1,8 +1,4 @@
-/**
- * Motyw jasny/ciemny dla warstwy marketingowej SaaS (nie tenanta).
- *
- * Preferencja w localStorage; tryb „system” nasłuchuje prefers-color-scheme.
- */
+/** Motyw jasny i ciemny dla strony marketingowej SaaS (nie biura) */
 "use client";
 
 import {

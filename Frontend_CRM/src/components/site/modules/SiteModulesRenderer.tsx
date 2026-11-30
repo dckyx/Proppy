@@ -1,13 +1,4 @@
-/**
- * Render modułów stron publicznych.
- *
- * Ten sam kod renderuje stronę dla odwiedzających (SSR) i podgląd w edytorze
- * (wtedy `editing` = true, a teksty są edytowalne przez EditableText).
- *
- * Każdy moduł ma rozmiar (Mały / Średni / Duży) i dla każdego rozmiaru
- * własny układ: opis w SIZE_HINTS (lib/site-layout). Widoki poszczególnych
- * modułów są w katalogu modules/.
- */
+/** Rysowanie modułów stron publicznych */
 import { Reveal } from "@/components/site/layout/Reveal";
 import type { AgencyPublicProfile } from "@/types";
 import { translate, DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
@@ -35,7 +26,6 @@ export type { ListingData };
 type SiteModulesRendererProps = ListingData & {
   modules: SiteModule[];
   agency: AgencyPublicProfile;
-  /** Język chrome UI (treść modułów zostaje bez zmian). */
   locale?: Locale;
 };
 
@@ -57,7 +47,7 @@ export function SiteModulesRenderer({
             {...data}
           />
         );
-        // Pierwszy moduł jest od razu widoczny — animujemy dopiero kolejne.
+        // pierwszy moduł jest od razu widoczny, więc animujemy dopiero kolejne
         return index === 0 ? (
           <div key={mod.id}>{view}</div>
         ) : (
@@ -68,15 +58,12 @@ export function SiteModulesRenderer({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Styl: tło, odstępy, szerokość, wyrównanie                           */
-/* ------------------------------------------------------------------ */
+/* styl: tło, odstępy, szerokość, wyrównanie */
 
 type ModuleViewProps = ListingData & {
   module: SiteModule;
   agency: AgencyPublicProfile;
   locale?: Locale;
-  /** Tryb edytora: puste pola są widoczne jako miejsca do wpisania tekstu. */
   editing?: boolean;
 };
 
@@ -119,7 +106,7 @@ export function SiteModuleView({
     id: module.id,
     show: (v: unknown) => editing || !!tx(v).trim(),
   };
-  // Każdy typ modułu ma własny widok; ctx zawęża `module` do jego typu.
+  // każdy typ modułu ma własny widok, a ctx zawęża `module` do jego typu
   const ctx = <K extends SiteModule["type"]>(
     m: Extract<SiteModule, { type: K }>,
   ) => ({ ...base, module: m }) as ModuleCtx<K>;

@@ -1,6 +1,4 @@
-/**
- * Sekcje analityczne pulpitu: ranking, gorące oferty i grafik.
- */
+/** Części pulpitu z analizą: ranking, gorące oferty i grafik */
 "use client";
 
 import { useCurrentUser } from "@/components/crm/auth/AuthProvider";

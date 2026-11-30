@@ -1,11 +1,4 @@
-/**
- * Prosty wybór tekstów PL/EN przy komponencie.
- *
- *   const t = copy(locale, {
- *     pl: { title: "Wycena" },
- *     en: { title: "Valuation" },
- *   });
- */
+/** Prosty wybór tekstów PL i EN przy komponencie */
 import type { Locale } from "./types";
 
 export function copy<Pl, En>(

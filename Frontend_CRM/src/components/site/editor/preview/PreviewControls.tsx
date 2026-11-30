@@ -1,6 +1,4 @@
-/**
- * Przycisk paska narzędzi i miejsce upuszczenia modułu w podglądzie edytora.
- */
+/** Przycisk paska narzędzi i miejsce upuszczenia modułu w podglądzie edytora */
 "use client";
 
 export function ToolbarButton({
@@ -49,7 +47,7 @@ export function DropSlot({
   onOver: (slot: number | null) => void;
   onDrop: (slot: number, dt: DataTransfer | null) => void;
 }) {
-  // Stała wysokość = odstęp między sekcjami, więc układ nie skacze przy przeciąganiu.
+  // stała wysokość równa odstępowi między sekcjami, żeby układ nie skakał przy przeciąganiu
   const height = empty ? "h-64" : first || last ? "h-8" : "h-12";
   return (
     <div

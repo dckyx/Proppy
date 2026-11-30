@@ -1,7 +1,4 @@
-/**
- * Proste wykresy SVG dla pulpitu (bez zewnętrznych bibliotek).
- * Kolory z motywu biura: primary, accent, secondary.
- */
+/** Proste wykresy SVG dla pulpitu, bez zewnętrznych bibliotek */
 
 export const SERIES = [
   "var(--agency-primary)",
@@ -39,7 +36,7 @@ export function Legend({
 
 export type Slice = { label: string; value: number; color: string };
 
-/** Wykres pierścieniowy z sumą w środku. */
+/** Wykres pierścieniowy z sumą w środku */
 export function Donut({
   slices,
   size = 132,
@@ -117,7 +114,7 @@ export function Donut({
   );
 }
 
-/** Poziome słupki z etykietą i wartością (jedna lub dwie serie). */
+/** Poziome słupki z podpisem i wartością (jedna lub dwie serie) */
 export function HBars({
   rows,
   series = 1,
@@ -163,7 +160,7 @@ export function HBars({
   );
 }
 
-/** Wykres kolumnowy: jedna lub dwie serie na kategorię. */
+/** Wykres kolumnowy: jedna albo dwie serie na kategorię */
 export function Columns({
   data,
   seriesCount = 1,
@@ -173,7 +170,6 @@ export function Columns({
   data: { label: string; values: number[] }[];
   seriesCount?: 1 | 2;
   height?: number;
-  /** Szerokość układu współrzędnych (szerszy dla widżetów na 4 kolumny). */
   width?: number;
 }) {
   const max = Math.max(1, ...data.flatMap((d) => d.values));
@@ -183,7 +179,7 @@ export function Columns({
   const innerH = height - pad.t - pad.b;
   const step = innerW / data.length;
   const barW = Math.min(width > 400 ? 26 : 18, (step - 6) / seriesCount);
-  // Unikalne wartości osi (przy max=1 środek i góra byłyby takie same).
+  // unikalne wartości osi (przy max=1 środek i góra byłyby takie same)
   const ticks = [...new Set([0, Math.ceil(max / 2), max])];
   return (
     <svg
@@ -251,7 +247,7 @@ export function Columns({
   );
 }
 
-/** Wykres liniowy trendu: jedna lub kilka serii na wspólnych etykietach osi X. */
+/** Wykres liniowy trendu: jedna lub kilka serii na wspólnych podpisach osi X */
 export function Lines({
   labels,
   series,

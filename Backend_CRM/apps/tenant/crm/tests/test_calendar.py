@@ -1,4 +1,4 @@
-"""Kalendarz: widoczność terminów, eksport i reguły zapisu."""
+"""Testy kalendarza: widoczność terminów, eksport i zasady zapisu."""
 
 from django.contrib.auth import get_user_model
 from django_tenants.test.cases import TenantTestCase
@@ -16,7 +16,7 @@ def call(view, user, method, path="/", data=None, **kwargs):
 
 
 class CalendarTests(TenantTestCase):
-    """Kalendarz: widok innych agentów (tylko odczyt) i subskrypcja .ics."""
+    """Testy kalendarza: widok innych agentów (tylko odczyt) i subskrypcja .ics."""
 
     def setUp(self):
         from datetime import timedelta
@@ -54,7 +54,7 @@ class CalendarTests(TenantTestCase):
     def test_default_for_agent_is_own_and_admin_can_see_all(self):
         self.assertEqual({a["id"] for a in self._list(self.a1).data["results"]}, {self.appt1.pk})
         self.assertEqual(len(self._list(self.admin, agent="all").data["results"]), 2)
-        # zwykły agent nie dostaje „all"
+        # zwykły agent nie może podać "all"
         self.assertEqual(len(self._list(self.a1, agent="all").data["results"]), 1)
 
     def test_agent_cannot_move_other_agents_appointment(self):
@@ -100,7 +100,7 @@ class CalendarTests(TenantTestCase):
 
 
 class CalendarWriteRulesTests(TenantTestCase):
-    """Nikt nie zmienia cudzych terminów; agent nie widzi kalendarza właściciela."""
+    """Test sprawdza, że nikt nie zmienia cudzych terminów, a agent nie widzi kalendarza właściciela."""
 
     def setUp(self):
         from datetime import timedelta

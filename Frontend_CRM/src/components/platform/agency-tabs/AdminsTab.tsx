@@ -1,6 +1,4 @@
-/**
- * Zakładka „Administratorzy” panelu biura.
- */
+/** Zakładka "Administratorzy" w panelu biura */
 "use client";
 
 import { KeyRound, Trash2 } from "lucide-react";
@@ -26,7 +24,7 @@ export function AdminsTab({ agency }: { agency: Agency }) {
   const now = useNow();
   const [users, setUsers] = useState<AgencyUser[] | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
-  // Usuwany użytkownik z ofertami: wybieramy, kto je przejmie
+  // usuwany użytkownik ma oferty, więc wybieramy, kto je przejmie
   const [removing, setRemoving] = useState<AgencyUser | null>(null);
   const [heir, setHeir] = useState("");
 

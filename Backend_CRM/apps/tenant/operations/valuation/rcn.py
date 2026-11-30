@@ -1,17 +1,4 @@
-"""
-Klient RCN (Rejestr Cen Nieruchomości) — WFS Geoportal.
-
-Logika pochodzi ze skryptu analitycznego autora: pobiera transakcje z warstwy RCN
-w kwadracie wokół punktu (BBOX w układzie PL-1992), uzupełnia brakujące adresy
-odwrotnym geokodowaniem (ArcGIS), usuwa duplikaty i liczy statystyki zł/m².
-
-Różnice względem skryptu:
-  * każde zapytanie sieciowe ma limit czasu, a dopytywanie ArcGIS o adresy ma budżet
-    (liczba zapytań i czas), żeby wycena nigdy nie "mieliła" w nieskończoność,
-  * z próby usuwane są transakcje nierealne (symboliczne ceny, udziały, literówki):
-    najpierw twarde granice wiarygodności, potem filtr statystyczny,
-  * wybierane są najbardziej podobne transakcje do wycenianej oferty.
-"""
+"""Klient RCN (Rejestr Cen Nieruchomości) korzystający z WFS Geoportalu. Pobiera transakcje wokół punktu i liczy z nich statystyki cen za m²."""
 
 from __future__ import annotations
 
@@ -35,27 +22,25 @@ HEADERS = {"User-Agent": "Mozilla/5.0"}
 
 NO_ADDRESS = "Nie ustalono adresu"
 
-# Limity czasu (sekundy) i budżet odwrotnego geokodowania.
+# limity czasu (w sekundach) i budżet na odwrotne geokodowanie
 RCN_TIMEOUT = 40
 CADASTRE_TIMEOUT = 8
 GEOCODE_TIMEOUT = 5
 GEOCODE_MAX_CALLS = 20
 GEOCODE_BUDGET_SECONDS = 25
 
-# CRM property_type -> warstwa RCN
+# zamiana property_type z CRM na warstwę RCN
 PROP_TYPE_TO_RCN = {
     "flat": "lokale",
     "house": "budynki",
     "plot": "dzialki",
 }
 
-# Granice wiarygodności per warstwa RCN. Poza nimi to prawie na pewno nie jest zwykła
-# transakcja rynkowa (np. 1 zł/m² = cena symboliczna, 460 000 zł/m² = błędny metraż).
+# granice wiarygodności dla każdej warstwy RCN, poza nimi to raczej nie jest zwykła transakcja
 PRICE_M2_LIMITS = {          # zł/m²
     "lokale": (2_000, 40_000),
     "budynki": (1_000, 40_000),
-    # Goły grunt: po odfiltrowaniu zabudowy typowe ceny to dziesiątki–setki zł/m².
-    # Górny próg odcina „działki”, które w praktyce są sprzedażą domu.
+    # goły grunt: po odfiltrowaniu zabudowy typowe ceny to dziesiątki albo setki zł/m²
     "dzialki": (15, 2_000),
 }
 AREA_LIMITS = {              # m²
@@ -63,41 +48,38 @@ AREA_LIMITS = {              # m²
     "budynki": (30, 1_000),
     "dzialki": (100, 500_000),
 }
-# Skąd brać powierzchnię. Dla domów wyłącznie powierzchnię użytkową budynku: gdy jej brak,
-# zostałaby powierzchnia działki (w hektarach), a cena za „m² domu” byłaby absurdalna.
+# skąd bierzemy powierzchnię (dla domów tylko powierzchnię użytkową budynku)
 AREA_FIELDS = {
     "lokale": ["lok_pow_uzyt"],
     "budynki": ["bud_pow_uzyt"],
     "dzialki": ["dzi_pow_ewid", "nier_pow_gruntu"],
 }
-# Warstwa „budynki” zawiera też lokale sprzedane w budynkach (z powierzchnią całego bloku).
+# warstwa "budynki" ma też lokale sprzedane w budynkach, z powierzchnią całego bloku
 HOUSE_PROPERTY_KINDS = {"nieruchomoscBudynkowa", "nieruchomoscGruntowaZabudowana"}
 
-# Wartości pola przeznaczenia oznaczające zwykłe nieruchomości mieszkalne.
-# Reszta (garaże, lokale usługowe, magazyny) ma zupełnie inne ceny za m².
+# wartości pola przeznaczenia, które oznaczają zwykłe nieruchomości mieszkalne
 RESIDENTIAL_USE = {"lokale": "mieszkalna", "budynki": "mieszkalny"}
-# Na warstwie działek wyceniamy wyłącznie grunt niezabudowany (nie domy / lokale).
+# na warstwie działek wyceniamy tylko grunt niezabudowany (bez domów i lokali)
 VACANT_LAND_KIND = "nieruchomoscGruntowaNiezabudowana"
 
-# Filtr statystyczny (płotki Tukeya na skali logarytmicznej) działa od tylu transakcji.
+# filtr statystyczny (płotki Tukeya na skali logarytmicznej) włącza się dopiero od tylu transakcji
 MIN_SAMPLE_FOR_STATS = 8
 TUKEY_FENCE = 2.0
 COMPARABLES_LIMIT = 10
 
-# Wycena zależy głównie od NAJNOWSZYCH transakcji: waga spada o połowę co tyle lat.
+# wycena zależy głównie od najnowszych transakcji, waga spada o połowę co tyle lat
 RECENCY_HALF_LIFE_YEARS = 1.0
-# Mniejszy lokal ma wyższą cenę za m². Elastyczność: cena_m2 ~ metraz^beta (beta < 0);
-# domyślne wartości są łączone z oszacowaniem z próby, gdy ta jest wystarczająco duża.
+# mniejszy lokal ma wyższą cenę za m², więc korygujemy cenę według metrażu
 DEFAULT_AREA_ELASTICITY = {"lokale": -0.15, "budynki": -0.10, "dzialki": -0.10}
 AREA_ELASTICITY_RANGE = (-0.4, 0.0)
-# Trend cen (log-zmiana rocznie) szacujemy tylko z dostatecznie dużej, rozciągniętej w czasie próby.
+# trend cen liczymy tylko z dość dużej próby, rozłożonej w czasie
 TREND_MIN_SAMPLE = 12
 TREND_MIN_SPAN_YEARS = 1.0
 TREND_RANGE = (-0.10, 0.25)
-# Maks. korekta z tytułu różnicy metrażu (żeby jedna transakcja nie zdominowała wyniku).
+# maksymalna korekta za różnicę metrażu, żeby jedna transakcja nie zdominowała wyniku
 AREA_ADJUST_RANGE = (0.75, 1.35)
 
-# EPSG:4326 (GPS) <-> EPSG:2180 (PL-1992)
+# przeliczanie układów współrzędnych: EPSG:4326 (GPS) na EPSG:2180 (PL-1992)
 transformer_to_1992 = Transformer.from_crs("EPSG:4326", "EPSG:2180", always_xy=True)
 transformer_to_gps = Transformer.from_crs("EPSG:2180", "EPSG:4326", always_xy=True)
 
@@ -128,7 +110,7 @@ class RcnAnalysis:
     rcn_layer: str
     radius_m: int
     removed_outliers: int = 0
-    # Wycena po poprawkach (czas, metraż); avg_m2/median_m2 są już z nich liczone.
+    # wycena po poprawkach (czas i metraż), średnia i mediana liczą się już z nich
     trend_pct_year: float | None = None     # średnia zmiana cen zł/m² w skali roku, w %
     area_effect_pct: float | None = None    # o ile % zł/m² rośnie przy 2x mniejszym metrażu
     price_history: list[dict] | None = None  # mediana zł/m² w okresach (wykres słupkowy)
@@ -147,10 +129,7 @@ def normalize_address(address):
 
 
 class AddressLookup:
-    """
-    Odwrotne geokodowanie (współrzędne -> adres) z pamięcią podręczną.
-    Skrypt robił to bez limitu; tu liczba zapytań i łączny czas są ograniczone.
-    """
+    """Odwrotne geokodowanie (ze współrzędnych robimy adres) z pamięcią podręczną."""
 
     def __init__(
         self,
@@ -163,7 +142,7 @@ class AddressLookup:
         self.deadline = time.monotonic() + budget_seconds
 
     def take_call(self) -> bool:
-        """Czy można jeszcze wysłać zapytanie pomocnicze (liczy ArcGIS i kataster razem)."""
+        """Sprawdza, czy można jeszcze wysłać zapytanie pomocnicze (liczy ArcGIS i kataster razem)."""
         if self.calls >= self.max_calls or time.monotonic() > self.deadline:
             return False
         self.calls += 1
@@ -233,10 +212,7 @@ def _needs_address(value: str | None) -> bool:
 
 
 def enrich_addresses(df: pd.DataFrame, lookup: AddressLookup | None = None) -> pd.DataFrame:
-    """
-    Uzupełnia brakujące adresy tylko dla wybranych wierszy (np. comparables).
-    Masowe geokodowanie całej próby szybko wyczerpuje budżet ArcGIS.
-    """
+    """Uzupełnia brakujące adresy tylko dla wybranych wierszy, żeby nie wyczerpać budżetu ArcGIS."""
     if df.empty:
         return df
     lookup = lookup or AddressLookup()
@@ -256,12 +232,7 @@ def enrich_addresses(df: pd.DataFrame, lookup: AddressLookup | None = None) -> p
 
 
 def fetch_rcn_analytical(prop_type, x1, y1, x2, y2, lookup: AddressLookup | None = None):
-    """
-    Transakcje RCN w BBOX jako DataFrame (cena, metraz, data, pietro, adres, cena_m2).
-
-    Adresy z RCN są brane „jak są”; brakujące uzupełnia się później
-    (`enrich_addresses`) tylko dla wybranych transakcji — nie dla całej próby.
-    """
+    """Pobiera transakcje RCN w kwadracie wokół punktu i zwraca je jako DataFrame."""
     del lookup  # zachowane w sygnaturze dla kompatybilności wywołań
     params = {
         "service": "WFS",
@@ -282,8 +253,7 @@ def fetch_rcn_analytical(prop_type, x1, y1, x2, y2, lookup: AddressLookup | None
     for f in features:
 
         def find_val(names):
-            # Geoportal zwraca nazwy pól wielkimi literami (TRAN_CENA_BRUTTO),
-            # więc porównujemy bez względu na wielkość liter.
+            # Geoportal zwraca nazwy pól wielkimi literami (np. TRAN_CENA_BRUTTO), więc porównujemy bez względu na wielkość liter
             for name in names:
                 tag = f.find(lambda t: t.name and t.name.lower().endswith(name))
                 if tag and tag.text.strip():
@@ -327,14 +297,12 @@ def fetch_rcn_analytical(prop_type, x1, y1, x2, y2, lookup: AddressLookup | None
         df["cena"] = pd.to_numeric(df["cena"], errors="coerce")
         df["metraz"] = pd.to_numeric(df["metraz"], errors="coerce")
         df["pokoje"] = pd.to_numeric(df["pokoje"], errors="coerce")
-        # Powierzchnia działki w RCN jest w hektarach; trzymamy ją w m².
+        # powierzchnia działki w RCN jest w hektarach, a my trzymamy ją w m²
         df["dzialka"] = pd.to_numeric(df["dzialka"], errors="coerce") * 10_000
-        # Domy bywają sprzedane bez powierzchni użytkowej budynku (głównie małe miejscowości):
-        # zostają z samą ceną i działką, a wycena je i tak pomija (brak ceny za m²).
+        # domy bywają sprzedane bez powierzchni użytkowej budynku, wtedy zostaje sama cena i działka
         keep_unmeasured = prop_type == "budynki"
         df = df.dropna(subset=["cena"] if keep_unmeasured else ["cena", "metraz"])
-        # Warstwa „dzialki”: DZI_POW_EWID / NIER_POW_GRUNTU są w hektarach
-        # (np. 0.12 ha), a wycena i limity wiarygodności operują na m².
+        # w warstwie "dzialki" pola DZI_POW_EWID i NIER_POW_GRUNTU są w hektarach, a my liczymy w m²
         if prop_type == "dzialki":
             df["metraz"] = df["metraz"] * 10_000
         if prop_type == "lokale":
@@ -352,7 +320,7 @@ def fetch_rcn_analytical(prop_type, x1, y1, x2, y2, lookup: AddressLookup | None
 
 
 def _is_full_share(value) -> bool:
-    """Udział 1/1 (albo brak oznaczenia) — odrzucamy ułamki typu 2/27 zawyżające zł/m²."""
+    """Zostawia tylko udział 1/1 (albo brak oznaczenia), ułamki typu 2/27 zawyżają cenę za m²."""
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return True
     text = str(value).strip()
@@ -360,18 +328,7 @@ def _is_full_share(value) -> bool:
 
 
 def remove_outliers(df: pd.DataFrame, rcn_layer: str) -> tuple[pd.DataFrame, int]:
-    """
-    Usuwa nierealne transakcje i zwraca (oczyszczona próba, liczba odrzuconych).
-
-    0. Przeznaczenie: lokale i budynki tylko mieszkalne (bez garaży i usług);
-       działki — wyłącznie grunt niezabudowany (bez sprzedaży domu „przy okazji”).
-    1. Pełny udział własności (bez ułamków zawyżających cenę za m² gruntu).
-    2. Granice wiarygodności: cena zł/m² i metraż muszą mieścić się w sensownym
-       zakresie dla danej warstwy (odrzuca ceny symboliczne i błędne metraże).
-    3. Filtr statystyczny: przy próbie >= MIN_SAMPLE_FOR_STATS odrzuca wartości
-       bardzo odległe od reszty (płotki Tukeya liczone na logarytmie ceny, bo ceny
-       rozkładają się wykładniczo, a nie liniowo).
-    """
+    """Usuwa nierealne transakcje i zwraca oczyszczoną próbę oraz liczbę odrzuconych."""
     before = len(df)
     if df.empty:
         return df, 0
@@ -425,14 +382,7 @@ def _age_years(df: pd.DataFrame) -> pd.Series:
 def _market_model(
     df: pd.DataFrame, rcn_layer: str, target_area: float | None
 ) -> tuple[pd.Series, pd.Series, float, float]:
-    """
-    Sprowadza każdą transakcję do „dzisiejszej ceny za m² dla metrażu oferty”.
-
-    Zwraca (cena skorygowana, waga, trend roczny [log], elastyczność metrażu).
-    Waga rośnie dla świeżych transakcji (główny wyznacznik), a metraż jest tylko
-    łagodnym dodatkiem: różnica 10-20 m² nie wyklucza transakcji, bo jej wpływ na
-    cenę za m² jest korygowany modelem (mniejszy lokal = wyższa cena za m²).
-    """
+    """Sprowadza każdą transakcję do dzisiejszej ceny za m² dla metrażu oferty."""
     age = _age_years(df)
     price_m2 = df["cena_m2"].astype(float)
     area = df["metraz"].astype(float)
@@ -444,7 +394,7 @@ def _market_model(
     beta, trend = default_beta, 0.0
     span = float(age.max() - age.min()) if len(age) else 0.0
     if len(df) >= TREND_MIN_SAMPLE and span >= TREND_MIN_SPAN_YEARS:
-        # log(cena_m2) = a + trend * (-wiek) + beta * log(metraz / metraż oferty)
+        # model: log(cena_m2) = a + trend * (-wiek) + beta * log(metraz / metraż oferty)
         X = np.column_stack([np.ones(len(df)), -age.to_numpy(), x_area])
         try:
             coef, *_ = np.linalg.lstsq(X, y, rcond=None)
@@ -470,7 +420,7 @@ def _market_model(
 
 
 def _price_history(df: pd.DataFrame) -> list[dict]:
-    """Mediana zł/m² w kolejnych okresach (lata, a przy krótkiej historii półrocza)."""
+    """Liczy medianę zł/m² w kolejnych okresach (lata, a przy krótkiej historii półrocza)."""
     dates = pd.to_datetime(df["data"], errors="coerce")
     ok = dates.notna()
     if ok.sum() < 4:
@@ -497,10 +447,7 @@ def _pick_similar(
     radius_m: int,
     limit: int = COMPARABLES_LIMIT,
 ) -> pd.DataFrame:
-    """
-    Wybiera transakcje najbardziej podobne do oferty: przede wszystkim najnowsze,
-    potem najbliższe, a metraż ma niewielką wagę. Bez metrażu — po prostu najnowsze.
-    """
+    """Wybiera transakcje najbardziej podobne do oferty: najpierw najnowsze, potem najbliższe, a metraż ma małe znaczenie."""
     df = df.copy()
     has_coords = df["north"].notna() & df["east"].notna()
     df["dystans_m"] = np.where(
@@ -514,8 +461,7 @@ def _pick_similar(
         age_years = (
             (pd.Timestamp.now() - pd.to_datetime(df["data"], errors="coerce")).dt.days / 365
         ).fillna(5)
-        # Najważniejsza jest świeżość (0,4 za każdy rok), potem odległość; różnica metrażu
-        # waży niewiele (10-20 m² to ~0,05), bo cenę za m² i tak korygujemy modelem.
+        # najważniejsza jest świeżość (0,4 za każdy rok), potem odległość
         df["podobienstwo"] = 0.4 * age_years + 0.5 * distance + 0.3 * area_gap
         df = df.sort_values(["podobienstwo", "data"], ascending=[True, False])
     else:
@@ -591,8 +537,7 @@ def _analysis_from_frame(
     )
 
 
-# Gdy w domyślnym promieniu brakuje sensownej próby — kolejno szersze okręgi
-# (ważne na terenach podmiejskich / dla działek, gdzie transakcje są rzadkie).
+# gdy w domyślnym promieniu jest za mało sensownych transakcji, bierzemy po kolei większe okręgi
 RADIUS_EXPAND_FACTORS = (1, 2, 4, 8)
 MIN_SAMPLE_TARGET = 5
 
@@ -605,11 +550,7 @@ def analyze_around_point(
     radius_m: int = 150,
     area_m2: float | None = None,
 ) -> RcnAnalysis | None:
-    """
-    Analiza transakcji w promieniu `radius_m` wokół punktu GPS (np. pinu oferty).
-    `area_m2` (metraż wycenianej oferty) służy do wyboru podobnych transakcji.
-    Przy zbyt małej próbie automatycznie poszerza promień (do 8×).
-    """
+    """Analiza transakcji w promieniu `radius_m` wokół punktu GPS (np. pinezki oferty)."""
     rcn_layer = PROP_TYPE_TO_RCN.get(property_type, "lokale")
     y_east, x_north = transformer_to_1992.transform(lon, lat)
 
@@ -644,7 +585,7 @@ def analyze_address(
     property_type: str = "flat",
     area_m2: float | None = None,
 ) -> RcnAnalysis | None:
-    """Jak w skrypcie: geokoduje adres (ArcGIS), potem analizuje transakcje wokół niego."""
+    """Działa tak jak w skrypcie: zamienia adres na współrzędne (ArcGIS), a potem analizuje transakcje wokół niego."""
     full_address = f"{street} {house_number}, {city}".strip(" ,")
     location = geolocator.geocode(full_address, timeout=GEOCODE_TIMEOUT)
     if location is None:
@@ -659,7 +600,7 @@ def analyze_address(
 
 
 def default_radius_for_type(property_type: str) -> int:
-    # Działki: szerszy start — transakcje gruntów są rzadsze niż lokale w mieście.
+    # działki: zaczynamy od większego promienia, bo transakcji gruntów jest mniej
     return {"flat": 250, "house": 400, "plot": 1000}.get(property_type, 300)
 
 
@@ -667,12 +608,12 @@ MAP_TRANSACTIONS_LIMIT = 500
 
 
 HOUSE_PRICE_RANGE = (30_000, 20_000_000)
-# Dom z działką większą niż 5 ha to gospodarstwo albo grunt z budynkiem, nie zwykły dom.
+# dom z działką większą niż 5 ha to raczej gospodarstwo albo grunt z budynkiem
 HOUSE_MAX_PLOT_M2 = 50_000
 
 
 def _unmeasured_houses(df: pd.DataFrame) -> pd.DataFrame:
-    """Domy bez powierzchni użytkowej: tylko mieszkalne, pełny udział, sensowna cena."""
+    """Filtr dla domów bez powierzchni użytkowej: tylko mieszkalne, pełny udział i sensowna cena."""
     if df.empty:
         return df
     df = df[df["funkcja"] == RESIDENTIAL_USE["budynki"]]
@@ -690,12 +631,7 @@ def list_transactions(
     property_type: str = "flat",
     radius_m: int = 500,
 ) -> dict:
-    """
-    Surowa lista transakcji RCN w promieniu wokół punktu (narzędzie „Ceny transakcyjne”).
-
-    Te same filtry wiarygodności co przy wycenie (`remove_outliers`), ale bez modelu cen:
-    zwraca pojedyncze transakcje ze współrzędnymi GPS, od najnowszej.
-    """
+    """Zwraca listę surowych transakcji RCN w promieniu wokół punktu (dla narzędzia "Ceny transakcyjne")."""
     rcn_layer = PROP_TYPE_TO_RCN.get(property_type, "lokale")
     y_east, x_north = transformer_to_1992.transform(lon, lat)
     df = fetch_rcn_analytical(

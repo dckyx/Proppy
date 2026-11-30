@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PlatformConsole } from "@/components/platform/PlatformConsole";
 import { SaasThemeProvider } from "@/lib/platform/saas-theme";
 
-// Nie do indeksowania i bez żadnych odnośników z reszty serwisu.
+// ta strona jest nie do indeksowania i nie ma do niej linków z reszty serwisu
 export const metadata: Metadata = {
   title: "Panel platformy",
   robots: { index: false, follow: false, nocache: true },

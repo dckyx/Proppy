@@ -1,4 +1,4 @@
-"""Spotkania, oględziny i kalendarz (eksport .ics, subskrypcja)."""
+"""Widoki spotkań, oględzin i kalendarza (eksport .ics i subskrypcja)."""
 
 from __future__ import annotations
 
@@ -49,12 +49,8 @@ def appointment_queryset():
 
 
 def _visible_appointments(request, qs, *, own_only: bool = False):
-    """Admin widzi wszystko; agent swoje oraz te, na które został zaproszony.
-
-    `own_only` (zmiana, usunięcie, wysyłka do klienta): zaproszony agent może
-    spotkanie oglądać, ale nie zmieniać go.
-    """
-    # Terminów innych agentów nie zmienia nikt, także admin: zapis tylko na własnych.
+    """Admin widzi wszystkie spotkania, a agent swoje i te, na które został zaproszony."""
+    # terminów innych agentów nie zmienia nikt
     if own_only:
         return qs.filter(agent=request.user)
     if user_is_admin(request.user):
@@ -69,7 +65,7 @@ def viewing_queryset():
 
 
 def _notify_appointment(appt, kind: str, actor, only=None) -> None:
-    """E-mail + dzwonek dla agentów spotkania; błąd poczty nie psuje zapisu."""
+    """Wysyła e-mail i dzwonek do agentów zaproszonych na spotkanie."""
     try:
         from apps.tenant.operations.notifications.appointments import notify_appointment
 
@@ -89,7 +85,7 @@ def _email_client(request, appt, kind: str) -> bool:
 
 
 class AppointmentNotifyClientView(CrmAuthMixin, APIView):
-    """Wysyła (lub ponawia) e-mail do klienta o terminie spotkania."""
+    """Wysyła (albo ponawia) e-mail do klienta z terminem spotkania."""
 
     def post(self, request, pk):
         qs = _visible_appointments(
@@ -117,7 +113,7 @@ class AppointmentNotifyClientView(CrmAuthMixin, APIView):
 
 
 class AppointmentIcsView(CrmAuthMixin, APIView):
-    """Plik .ics spotkania (Apple Calendar, Windows/Outlook, Android)."""
+    """Zwraca plik .ics ze spotkania (Apple Calendar, Windows/Outlook, Android)."""
 
     def get(self, request, pk):
         qs = _visible_appointments(request, appointment_queryset().filter(pk=pk))
@@ -136,16 +132,12 @@ class AppointmentIcsView(CrmAuthMixin, APIView):
 
 
 def _calendar_scope(request, qs):
-    """
-    Kalendarz wybranego agenta (`?agent=<id>`) albo całego zespołu (`?agent=all`, admin).
-    Podgląd cudzego kalendarza jest tylko do odczytu: zmieniać można własne spotkania
-    (admin wszystkie). Bez parametru zostaje dotychczasowa widoczność.
-    """
+    """Zwraca kalendarz wybranego agenta (?agent=<id>) albo całego zespołu (?agent=all)."""
     agent = (request.query_params.get("agent") or "").strip()
     if agent == "all" and user_is_admin(request.user):
         return qs
     if agent.isdigit():
-        # Zwykły agent nie ma wglądu w kalendarz właściciela biura.
+        # zwykły agent nie widzi kalendarza właściciela biura
         if not user_is_admin(request.user) and int(agent) != request.user.pk:
             owner = User.objects.filter(pk=int(agent)).first()
             if owner is not None and (owner.is_owner or owner.is_superuser):
@@ -164,7 +156,7 @@ def ensure_calendar_token(user) -> str:
 
 
 class CalendarFeedInfoView(CrmAuthMixin, APIView):
-    """Adres subskrypcji kalendarza zalogowanego użytkownika (GET) i jego odnowienie (POST)."""
+    """GET zwraca adres subskrypcji kalendarza zalogowanego użytkownika, a POST go odnawia."""
 
     def get(self, request):
         return Response({"path": f"/api/calendar/feed/{ensure_calendar_token(request.user)}.ics"})
@@ -178,7 +170,7 @@ class CalendarFeedInfoView(CrmAuthMixin, APIView):
 
 
 class CalendarExportView(CrmAuthMixin, APIView):
-    """Plik .ics z kalendarza wybranego agenta (cały kalendarz, bez zakresu dat)."""
+    """Zwraca plik .ics z kalendarza wybranego agenta (cały kalendarz, bez zakresu dat)."""
 
     def get(self, request):
         from django.http import HttpResponse
@@ -279,12 +271,12 @@ class AppointmentDetailView(CrmAuthMixin, APIView):
         if added and appt.status == "scheduled":
             _notify_appointment(appt, "created", request.user, only=added)
         if appt.start_time != old_start:
-            # Nowy termin = nowe przypomnienie godzinę przed
+            # nowy termin to nowe przypomnienie godzinę wcześniej
             appt.reminder_sent_at = None
             appt.save(update_fields=["reminder_sent_at"])
             if appt.status == "scheduled":
                 _notify_appointment(appt, "updated", request.user)
-                # Klient, który już dostał e-mail, dostaje też informację o nowym terminie
+                # klient, który dostał już maila, dostaje też informację o nowym terminie
                 if appt.client_notified_at:
                     _email_client(request, appt, "updated")
                     appt = appointment_queryset().get(pk=appt.pk)
@@ -372,10 +364,7 @@ class ViewingDetailView(CrmAuthMixin, APIView):
 
 
 class CalendarFeedView(APIView):
-    """
-    Publiczna subskrypcja kalendarza (Apple / Google / Outlook) chroniona sekretem w adresie.
-    Zawiera spotkania użytkownika z ostatnich 60 dni i na rok do przodu.
-    """
+    """Publiczna subskrypcja kalendarza (Apple, Google, Outlook) zabezpieczona sekretem w adresie."""
 
     authentication_classes: list = []
     permission_classes: list = []

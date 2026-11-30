@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 
-/** BFF: bieżący użytkownik CRM (ciasteczko → Django /me/). */
+/** Zwraca bieżącego użytkownika CRM (ciasteczko, potem Django /me/) */
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) {

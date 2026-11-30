@@ -3,10 +3,7 @@
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 
-/**
- * Szablon tras SaaS — remount przy nawigacji.
- * AnimatePresence: krótkie wyjście przed wejściem następnej strony.
- */
+/** Szablon tras SaaS */
 export default function SaasTemplate({
   children,
 }: {

@@ -1,4 +1,4 @@
-/** Przegląd: kluczowe liczby, nowe biura w czasie, rzeczy wymagające uwagi i ostatnie zdarzenia. */
+/** Przegląd: najważniejsze liczby, nowe biura w czasie, rzeczy do zrobienia i ostatnie zdarzenia */
 "use client";
 
 import {
@@ -93,7 +93,7 @@ export function OverviewPage({
     };
   }, [agencies]);
 
-  // Nowe biura w ostatnich 6 miesiącach.
+  // nowe biura z ostatnich 6 miesięcy
   const chart = useMemo(() => {
     const base = new Date(now);
     const buckets = Array.from({ length: 6 }, (_, i) => {

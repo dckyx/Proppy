@@ -1,31 +1,15 @@
-/**
- * Wczytywanie danych na ekranach CRM: stan ładowania, błąd z toastem,
- * ponowne wczytanie po zmianie zależności i ręczne `reload()`.
- *
- *   const { data: rows, loading, setData } = useResource(
- *     () => listContracts({ status }).then((r) => r.results),
- *     [status],
- *     { initial: [], errorMessage: "Nie udało się pobrać umów." },
- *   );
- *
- * Odpowiedź z przestarzałego żądania (zmieniły się filtry) jest ignorowana.
- */
+/** Wczytywanie danych na ekranach CRM: stan ładowania i błąd pokazany w toaście */
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/crm/ui";
 
 type Options<T> = {
-  /** Wartość do czasu pierwszej odpowiedzi (np. pusta lista). */
   initial: T;
   errorMessage?: string;
-  /** Opóźnienie przed wczytaniem po zmianie zależności (pole wyszukiwania). */
   debounceMs?: number;
-  /** Po błędzie wraca do `initial` zamiast zostawiać poprzednie dane. */
   resetOnError?: boolean;
-  /** Bez toasta z błędem (dane pomocnicze, których brak nie blokuje ekranu). */
   silent?: boolean;
-  /** false = nie wczytuj (np. zakładka, której jeszcze nie otwarto). */
   enabled?: boolean;
 };
 
@@ -78,7 +62,7 @@ export function useResource<T>(
     const wait = optionsRef.current.debounceMs ?? 0;
     const timer = window.setTimeout(() => void reload(), wait);
     return () => window.clearTimeout(timer);
-    // deps podaje wywołujący: to one decydują o ponownym wczytaniu.
+    // deps podaje ten, kto woła hooka, bo to one decydują o ponownym wczytaniu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, ...deps]);
 

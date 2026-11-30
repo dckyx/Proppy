@@ -1,6 +1,4 @@
-/**
- * Szablon układu panelu CRM (sidebar, nagłówek, nawigacja).
- */
+/** Układ panelu CRM: menu boczne, nagłówek i nawigacja */
 "use client";
 
 import Link from "next/link";
@@ -45,18 +43,17 @@ export function CrmShell({ agency, children }: CrmShellProps) {
   const { hasRole } = useCurrentUser();
   const { collapsed: savedCollapsed, toggle } = useNavCollapsed();
   const isDesktop = useIsDesktop();
-  // Szuflada zapamiętuje, na której stronie została otwarta — po przejściu
-  // na inną stronę jest więc automatycznie zamknięta (bez efektu z setState).
+  // menu zapamiętuje, na której stronie je otwarto, więc po przejściu na inną samo się zamyka
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
   const setDrawerOpen = (open: boolean) =>
     setDrawerPath(open ? pathname : null);
   const name = agency?.name ?? t("crm.agencyFallback");
 
-  // W szufladzie na telefonie menu zawsze pokazuje pełne etykiety.
+  // w menu na telefonie zawsze są pełne podpisy
   const collapsed = savedCollapsed && isDesktop;
 
-  // Escape zamyka szufladę; w tle blokujemy przewijanie strony.
+  // escape zamyka menu, a w tle blokujemy przewijanie strony
   useEffect(() => {
     if (!drawerOpen) return;
     function onKey(e: KeyboardEvent) {
@@ -111,10 +108,10 @@ export function CrmShell({ agency, children }: CrmShellProps) {
           className={[
             "flex flex-col border-r border-primary/10 bg-background",
             "transition-[width,transform] duration-300 ease-out",
-            // telefon: szuflada wysuwana z lewej
+            // telefon: menu wysuwane z lewej
             "fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw]",
             drawerOpen ? "translate-x-0 shadow-xl" : "-translate-x-full",
-            // desktop: stały panel, który zwija się do ikon
+            // komputer: stały panel, który zwija się do ikon
             "md:sticky md:top-0 md:z-30 md:h-dvh md:shrink-0 md:translate-x-0 md:shadow-none",
             savedCollapsed ? "md:w-14" : "md:w-60",
           ].join(" ")}
@@ -269,7 +266,6 @@ export function CrmShell({ agency, children }: CrmShellProps) {
           </header>
 
           <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 sm:py-8">
-            {/* Tylko wejście: bez czekania na animację wyjścia nawigacja nie zwalnia. */}
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 10 }}

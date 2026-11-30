@@ -1,4 +1,4 @@
-"""Ceny rynkowe (np. NBP) dla panelu biura: tylko odczyt, dane wspólne dla platformy."""
+"""Widoki cen rynkowych (np. NBP), tylko do odczytu."""
 
 import logging
 
@@ -16,14 +16,14 @@ TRANSACTION_RADIUS_RANGE = (20, 2000)
 
 
 class MarketPricesView(CrmAuthMixin, APIView):
-    """GET ?city=X -> serie (rynek x rodzaj ceny) oraz lista dostępnych miast."""
+    """GET ?city=X zwraca serie cen (rynek i rodzaj ceny) oraz listę dostępnych miast."""
 
     def get(self, request):
         cities = list(
             MarketPrice.objects.order_by("city").values_list("city", flat=True).distinct()
         )
         city = (request.query_params.get("city") or "").strip()
-        # Nazwa kanoniczna (wielkość liter z bazy), żeby lista wyboru w UI się zgadzała.
+        # bierzemy nazwę z bazy (z jej wielkością liter)
         canonical = next((c for c in cities if c.lower() == city.lower()), None)
         city = canonical or (city if city else (cities[0] if cities else ""))
         data = {}

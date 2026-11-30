@@ -1,11 +1,6 @@
 "use client";
 
-/**
- * Podgląd zdjęć w pełnym rozmiarze (strzałki / Esc / klik w tło).
- * Wspólny dla strony biura i panelu CRM. Renderowany w portalu na `body`,
- * dzięki czemu żaden element strony (sticky nagłówek, animowane kontenery
- * z transformacją) nie przykrywa go ani nie przesuwa.
- */
+/** Podgląd zdjęć w pełnym rozmiarze (strzałki, Esc i klik w tło) */
 
 import {
   useCallback,
@@ -27,7 +22,6 @@ export type LightboxPhoto = {
 
 type PhotoLightboxProps = {
   photos: LightboxPhoto[];
-  /** null = zamknięty; liczba = indeks pokazywanego zdjęcia. */
   index: number | null;
   onIndexChange: (index: number | null) => void;
   title: string;

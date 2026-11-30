@@ -1,7 +1,4 @@
-/**
- * Szczegół / edycja umowy: plik, status, zapis pól.
- * Agent widzi tu umowy swoich klientów, administrator — wszystkie.
- */
+/** Szczegóły i edycja umowy: plik, status i pola */
 "use client";
 
 import { useEffect, useState } from "react";

@@ -1,11 +1,9 @@
-/**
- * Skrzynka leadów ze strony publicznej — status i konwersja na klienta.
- * Każdy lead to osobna karta, bo zawiera wiadomość i powiązaną ofertę.
- */
+/** Skrzynka leadów ze strony publicznej */
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/crm/auth/AuthProvider";
 import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
 import { Inbox, Plus } from "@/components/crm/icons";
 import { AnimatePresence } from "motion/react";
@@ -44,13 +42,16 @@ export default function CrmLeadsPage() {
   const [rows, setRows] = useState<CrmLead[]>([]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
-  const [mine, setMine] = useState("");
+  // agent domyślnie widzi swoje leady (może przełączyć na wszystkie), a admin wszystkie
+  const { isAdmin } = useAuth();
+  const defaultMine = isAdmin ? "" : "me";
+  const [mine, setMine] = useState(defaultMine);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [meetingLead, setMeetingLead] = useState<CrmLead | null>(null);
   const [calendarAppt, setCalendarAppt] = useState<Appointment | null>(null);
 
-  const hasActiveFilters = Boolean(q || status || mine);
+  const hasActiveFilters = Boolean(q || status || mine !== defaultMine);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { "": rows.length };
@@ -75,7 +76,7 @@ export default function CrmLeadsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      // Status filtrujemy w przeglądarce, żeby przy zakładkach pokazać liczniki
+      // status filtrujemy w przeglądarce, żeby przy zakładkach pokazać liczniki
       const data = await listLeads({
         q: q || undefined,
         agent: mine ? "me" : undefined,
@@ -160,7 +161,7 @@ export default function CrmLeadsPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Leady"
-        description="Zgłoszenia ze strony biura i wpisane ręcznie (np. telefon): status i zamiana na klienta."
+        description="Zgłoszenia od klientów"
         icon={Inbox}
         actions={
           <button
@@ -180,7 +181,7 @@ export default function CrmLeadsPage() {
         onReset={() => {
           setQ("");
           setStatus("");
-          setMine("");
+          setMine(defaultMine);
         }}
       >
         <SearchField

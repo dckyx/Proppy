@@ -1,7 +1,4 @@
-/**
- * Wymuszona zmiana hasła po zalogowaniu hasłem tymczasowym.
- * Do czasu zapisania nowego hasła CRM (API i strony) pozostaje zablokowany.
- */
+/** Wymuszona zmiana hasła po zalogowaniu hasłem tymczasowym */
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -40,8 +37,7 @@ export function ChangePasswordForm({ agencyName }: { agencyName: string }) {
         setError(data.detail ?? "Nie udało się zmienić hasła.");
         return;
       }
-      // Nowe hasło ustawione: kończymy sesję na haśle tymczasowym i wracamy
-      // do logowania, gdzie użytkownik wchodzi już własnym hasłem.
+      // nowe hasło jest ustawione, więc kończymy sesję na haśle tymczasowym i wracamy do logowania
       await fetch("/api/crm/auth/logout", { method: "POST" }).catch(() => {});
       router.replace("/crm/login");
       router.refresh();

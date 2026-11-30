@@ -1,7 +1,4 @@
-/**
- * Słownik chrome UI (nawigacja, logowanie, filtry publiczne).
- * Teksty ekranów CRM trzymaj lokalnie przy komponencie przez `copy(locale, { pl, en })`.
- */
+/** Słownik tekstów interfejsu (nawigacja, logowanie, filtry publiczne) */
 import type { Locale } from "./types";
 
 const pl = {

@@ -1,6 +1,4 @@
-/**
- * Tworzenie nowej umowy pośrednictwa (admin).
- */
+/** Tworzenie nowej umowy pośrednictwa (admin) */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -64,7 +62,7 @@ function NewContractInner() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Nowa umowa"
-        description="Klient, nieruchomość (przy sprzedaży), prowizja i plik umowy."
+        description="Dane umowy"
         icon={FileText}
         actions={
           <Link href="/crm/contracts" className={buttonClass("secondary")}>

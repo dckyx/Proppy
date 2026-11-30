@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Strona „Nasz zespół” — układ modułów z edytora strony. */
+/** Strona "Nasz zespół" */
 export default function TeamPage({
   searchParams,
 }: {

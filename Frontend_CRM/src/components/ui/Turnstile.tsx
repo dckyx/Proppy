@@ -1,11 +1,4 @@
-/**
- * Widżet Cloudflare Turnstile (CAPTCHA). Token trafia do formularza przez `onToken`
- * i jest weryfikowany po stronie Django. Bez NEXT_PUBLIC_TURNSTILE_SITE_KEY
- * komponent nic nie wyświetla (środowisko deweloperskie).
- *
- * Token jest jednorazowy: po wysłaniu formularza zwiększ `resetSignal`, żeby
- * pobrać nowy.
- */
+/** Widżet Cloudflare Turnstile (CAPTCHA) */
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -23,7 +16,10 @@ type TurnstileApi = {
       sitekey: string;
       callback: (token: string) => void;
       "expired-callback": () => void;
-      "error-callback": () => void;
+      "error-callback": () => boolean | void;
+      appearance?: "always" | "execute" | "interaction-only";
+      retry?: "auto" | "never";
+      "refresh-expired"?: "auto" | "manual" | "never";
     },
   ) => string;
   reset: (id: string) => void;
@@ -36,7 +32,7 @@ declare global {
   }
 }
 
-/** Ładuje skrypt Cloudflare raz na stronę. */
+/** Ładuje skrypt Cloudflare tylko raz na stronę */
 function loadScript(): Promise<void> {
   return new Promise((resolve, reject) => {
     if (window.turnstile) return resolve();
@@ -62,6 +58,18 @@ type Props = {
   className?: string;
 };
 
+/** Czeka chwilę na token (widget działa w tle), a gdy go nie ma, zwraca pusty tekst */
+export async function waitForToken(
+  getToken: () => string,
+  timeoutMs = 5000,
+): Promise<string> {
+  const start = Date.now();
+  while (!getToken() && Date.now() - start < timeoutMs) {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  return getToken();
+}
+
 export function Turnstile({ onToken, resetSignal = 0, className }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
@@ -80,8 +88,16 @@ export function Turnstile({ onToken, resetSignal = 0, className }: Props) {
         widgetId.current = window.turnstile.render(boxRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
           callback: (token) => onTokenRef.current(token),
+          // widget jest niewidoczny, dopóki Cloudflare nie wymaga interakcji
+          appearance: "interaction-only",
+          retry: "auto",
+          "refresh-expired": "auto",
           "expired-callback": () => onTokenRef.current(""),
-          "error-callback": () => onTokenRef.current(""),
+          // błąd obsługujemy po cichu: Cloudflare próbuje sam od nowa i nic nie pokazuje
+          "error-callback": () => {
+            onTokenRef.current("");
+            return true;
+          },
         });
       })
       .catch(() => onTokenRef.current(""));

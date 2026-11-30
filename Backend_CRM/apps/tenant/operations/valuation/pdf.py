@@ -1,9 +1,4 @@
-"""
-Raport PDF wyceny rynkowej (reportlab) + zapis pliku w MEDIA.
-
-Dane raportu przychodzą jako zwykły słownik (patrz `_build_report` w tasks.py),
-dzięki czemu ten moduł zajmuje się wyłącznie wyglądem dokumentu.
-"""
+"""Raport PDF z wyceny rynkowej (reportlab) i zapis pliku w MEDIA."""
 
 from __future__ import annotations
 
@@ -47,7 +42,7 @@ MUTED = colors.HexColor("#6b7773")
 LINE = colors.HexColor("#d9dedb")
 SOFT = colors.HexColor("#f3f1ec")
 
-# Czcionki z polskimi znakami (standardowy Helvetica ich nie ma).
+# czcionki z polskimi znakami, bo zwykły Helvetica ich nie ma
 FONT_DIRS = (
     "/usr/share/fonts/truetype/dejavu",
     "/usr/share/fonts/dejavu",
@@ -58,7 +53,7 @@ _FONTS: tuple[str, str] | None = None
 
 
 def _fonts() -> tuple[str, str]:
-    """Rejestruje DejaVu Sans (zwykła, pogrubiona); bez niej — Helvetica bez ogonków."""
+    """Rejestruje czcionkę DejaVu Sans (zwykłą i pogrubioną)."""
     global _FONTS
     if _FONTS is not None:
         return _FONTS
@@ -75,7 +70,7 @@ def _fonts() -> tuple[str, str]:
 
 
 def _number(value, digits: int = 0) -> str:
-    """12345.6 -> '12 346' (spacja nierozdzielająca jako separator tysięcy)."""
+    """Zamienia liczbę na tekst z twardą spacją jako separatorem tysięcy (12345.6 daje '12 346')."""
     if value is None:
         return "-"
     return f"{float(value):,.{digits}f}".replace(",", "\u00a0")
@@ -108,7 +103,7 @@ def _styles() -> dict[str, ParagraphStyle]:
 
 
 def _logo_flowable(data: bytes | None, max_w: float, max_h: float):
-    """Logo biura jako obrazek skalowany do ramki (z zachowaniem proporcji)."""
+    """Wstawia logo biura jako obrazek dopasowany do ramki (z zachowaniem proporcji)."""
     if not data:
         return None
     try:
@@ -125,37 +120,152 @@ def _logo_flowable(data: bytes | None, max_w: float, max_h: float):
         return None
 
 
+_PL_ASCII = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ", "acelnoszzACELNOSZZ")
+
+
+def initials(first_name: str = "", last_name: str = "") -> str:
+    """Zwraca inicjały klienta wielkimi literami bez polskich znaków (Jan Kowalski daje JK)."""
+    letters = [
+        (part.strip()[:1]).translate(_PL_ASCII).upper()
+        for part in (first_name or "", last_name or "")
+        if part.strip()
+    ]
+    return "".join(letters) or "XX"
+
+
+def pdf_filename(prefix: str, client, issued) -> str:
+    """Nazwa pliku z inicjałami klienta i datą wystawienia, np. wycena_JK_2026-11-30.pdf."""
+    code = initials(getattr(client, "first_name", ""), getattr(client, "last_name", ""))
+    return f"{prefix}_{code}_{issued:%Y-%m-%d}.pdf"
+
+
+def property_photo(prop, width: int = 960) -> bytes | None:
+    """Zwraca bajty zdjęcia głównego oferty (a jak żadne nie jest oznaczone, to pierwszego z galerii)."""
+    from apps.tenant.properties.storage import download_stored, variant_ref
+
+    image = prop.gallery.order_by("-is_main", "order_num", "id").first()
+    if image is None or not image.image_url:
+        return None
+    refs = []
+    if width in (image.variants or []):
+        refs.append(variant_ref(image.image_url, width))
+    refs.append(image.image_url)
+    for ref in refs:
+        try:
+            data = download_stored(ref)
+        except Exception:  # noqa: BLE001 - brak zdjęcia nie może zepsuć raportu
+            logger.warning("PDF: nie udało się pobrać zdjęcia %s", ref, exc_info=True)
+            data = None
+        if not data and ref.startswith("https://"):
+            data = _fetch_https_image(ref)
+        if data:
+            return data
+    return None
+
+
+def _fetch_https_image(url: str, limit: int = 8_000_000) -> bytes | None:
+    """Pobiera zdjęcie z adresu https (dane demo mają zdjęcia z zewnętrznych serwisów), z limitem czasu i rozmiaru."""
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(url, timeout=5) as resp:  # noqa: S310 - tylko https
+            data = resp.read(limit + 1)
+    except Exception:  # noqa: BLE001 - brak zdjęcia nie psuje raportu
+        logger.warning("PDF: nie udało się pobrać zdjęcia z %s", url, exc_info=True)
+        return None
+    return data if len(data) <= limit else None
+
+
+def cover_jpeg(data: bytes | None, width_px: int, height_px: int) -> bytes | None:
+    """Przycina zdjęcie do ramki o zadanych wymiarach w pikselach (bez rozciągania) i zwraca JPEG."""
+    if not data:
+        return None
+    try:
+        img = PilImage.open(BytesIO(data))
+        img.load()
+        img = img.convert("RGB")
+        target = width_px / height_px
+        ratio = img.width / img.height
+        if ratio > target:
+            new_w = int(img.height * target)
+            left = (img.width - new_w) // 2
+            img = img.crop((left, 0, left + new_w, img.height))
+        else:
+            new_h = int(img.width / target)
+            top = (img.height - new_h) // 2
+            img = img.crop((0, top, img.width, top + new_h))
+        img = img.resize((width_px, height_px))
+        out = BytesIO()
+        img.save(out, "JPEG", quality=85)
+        return out.getvalue()
+    except Exception:  # noqa: BLE001 - uszkodzone zdjęcie pomijamy
+        logger.warning("Nie udało się przetworzyć zdjęcia", exc_info=True)
+        return None
+
+
+def photo_flowable(data: bytes | None, width: float, height: float):
+    """Wstawia zdjęcie przycięte do ramki o zadanych wymiarach (bez rozciągania)."""
+    px_w = int(width / mm * 8)
+    jpeg = cover_jpeg(data, px_w, int(px_w * height / width))
+    return PdfImage(BytesIO(jpeg), width=width, height=height) if jpeg else None
+
+
+def title_band(title: str, subtitle: str, st: dict, width: float) -> Table:
+    """Ciemny pas z białym tytułem i złotą linią, wspólny dla raportów PDF."""
+    _, bold = _fonts()
+    head = ParagraphStyle("band_title", parent=st["base"], fontName=bold, fontSize=20,
+                          leading=24, textColor=colors.white)
+    sub = ParagraphStyle("band_sub", parent=st["base"], fontSize=9.5, leading=13,
+                         textColor=colors.HexColor("#d8e0dc"))
+    table = Table([[Paragraph(title, head)], [Paragraph(subtitle, sub)]], colWidths=[width])
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), PRIMARY),
+        ("LEFTPADDING", (0, 0), (-1, -1), 16),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 16),
+        ("TOPPADDING", (0, 0), (0, 0), 16),
+        ("BOTTOMPADDING", (0, 0), (0, 0), 2),
+        ("TOPPADDING", (0, 1), (0, 1), 0),
+        ("BOTTOMPADDING", (0, 1), (0, 1), 14),
+        ("LINEBELOW", (0, -1), (-1, -1), 3, ACCENT),
+    ]))
+    return table
+
+
 def _header(report: dict, st: dict, width: float) -> Table:
-    """Logo biura (jedno, po lewej) + tytuł raportu."""
-    left = _logo_flowable(report.get("logo"), 62 * mm, 18 * mm) or ""
-    right = ""
-
+    """Rysuje nagłówek: logo biura (jeśli jest) i ciemny pas z tytułem raportu."""
+    logo = _logo_flowable(report.get("logo"), 62 * mm, 16 * mm)
     agency = report.get("agency") or ""
-    sub_parts = [p for p in (agency, report.get("generated_at", "")) if p]
-    rows = []
-    if left or right:
-        rows.append([left, right])
-    rows.append([Paragraph("Raport wyceny rynkowej", st["title"]), ""])
-    rows.append([Paragraph(" · ".join(sub_parts), st["subtitle"]), ""])
-
-    table = Table(rows, colWidths=[width - 24 * mm, 24 * mm])
-    style = [
+    sub = " · ".join(p for p in (agency, report.get("generated_at", "")) if p)
+    band = title_band("Raport wyceny rynkowej", sub, st, width)
+    rows = ([[logo], [Spacer(1, 8)]] if logo else []) + [[band]]
+    table = Table(rows, colWidths=[width])
+    table.setStyle(TableStyle([
         ("LEFTPADDING", (0, 0), (-1, -1), 0),
         ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("ALIGN", (1, 0), (1, 0), "RIGHT"),
-        ("LINEBELOW", (0, -1), (-1, -1), 2.5, ACCENT),
-        ("BOTTOMPADDING", (0, -1), (-1, -1), 10),
-    ]
-    first_text = 1 if (left or right) else 0
-    style += [
-        ("SPAN", (0, first_text), (1, first_text)),
-        ("SPAN", (0, first_text + 1), (1, first_text + 1)),
-    ]
-    if left or right:
-        style.append(("BOTTOMPADDING", (0, 0), (-1, 0), 12))
-    table.setStyle(TableStyle(style))
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+    ]))
     return table
+
+
+def _offer_section(report: dict, st: dict, width: float):
+    """Tabela z danymi oferty, a obok niej zdjęcie główne (jeśli oferta je ma)."""
+    photo = photo_flowable(report.get("photo"), 62 * mm, 46 * mm)
+    if photo is None:
+        return _offer_table(report, st, width)
+    gap = 6 * mm
+    side = Table([[photo, _offer_table(report, st, width - 62 * mm - gap)]],
+                 colWidths=[62 * mm + gap, width - 62 * mm - gap])
+    side.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (0, 0), gap),
+        ("RIGHTPADDING", (1, 0), (1, 0), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    return side
 
 
 def _offer_table(report: dict, st: dict, width: float) -> Table:
@@ -170,7 +280,7 @@ def _offer_table(report: dict, st: dict, width: float) -> Table:
     ]
     data = [[Paragraph(label, st["label"]), Paragraph(str(value), st["base"])]
             for label, value in rows]
-    table = Table(data, colWidths=[width * 0.28, width * 0.72])
+    table = Table(data, colWidths=[width * 0.36, width * 0.64])
     table.setStyle(TableStyle([
         ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINE),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -202,7 +312,7 @@ def _stat_tiles(report: dict, st: dict, width: float) -> Table:
 
 
 def _verdict(report: dict, st: dict) -> Paragraph | None:
-    """Zdanie porównujące cenę oferty ze średnią rynkową sprzedaży."""
+    """Zwraca zdanie porównujące cenę oferty ze średnią rynkową sprzedaży."""
     offer_m2 = report["property"].get("price_m2")
     average = report["stats"].get("avg")
     if not offer_m2 or not average:
@@ -256,7 +366,7 @@ def _comparables_table(report: dict, st: dict, width: float) -> Table | None:
 
 
 def _history_chart(report: dict, width: float) -> Drawing | None:
-    """Słupki: mediana zł/m² w kolejnych latach (półroczach) z liczbą transakcji."""
+    """Rysuje słupki: mediana zł/m² w kolejnych latach (półroczach) z liczbą transakcji."""
     history = (report.get("market") or {}).get("history") or []
     if len(history) < 2:
         return None
@@ -295,7 +405,7 @@ def _history_chart(report: dict, width: float) -> Drawing | None:
     chart.barLabels.fillColor = INK
     d.add(chart)
 
-    # Liczba transakcji pod etykietą okresu.
+    # liczba transakcji pod opisem okresu
     step = chart.width / len(history)
     for i, r in enumerate(history):
         d.add(String(chart.x + step * (i + 0.5), 4, f"n={r['count']}", fontName=regular,
@@ -312,7 +422,7 @@ def _history_chart(report: dict, width: float) -> Drawing | None:
 
 
 def _scatter_chart(report: dict, width: float) -> Drawing | None:
-    """Wykres punktowy: każda transakcja (data, zł/m²) i linia trendu."""
+    """Rysuje wykres punktowy: każda transakcja (data, zł/m²) i linia trendu."""
     points = (report.get("market") or {}).get("scatter") or []
     if len(points) < 6:
         return None
@@ -348,7 +458,7 @@ def _scatter_chart(report: dict, width: float) -> Drawing | None:
     plot.yValueAxis.gridStrokeColor = LINE
     d.add(plot)
 
-    # Linia trendu: regresja liniowa po wszystkich transakcjach.
+    # linia trendu to regresja liniowa po wszystkich transakcjach
     n = len(points)
     mx, my = sum(xs) / n, sum(ys) / n
     var = sum((x - mx) ** 2 for x in xs)
@@ -364,7 +474,7 @@ def _scatter_chart(report: dict, width: float) -> Drawing | None:
 
 
 def _charts_section(report: dict, st: dict, width: float) -> list:
-    """Sekcja „Trendy cen”: wykres lat + wykres punktowy; pusta, gdy za mało danych."""
+    """Sekcja "Trendy cen": wykres po latach i wykres punktowy. Jak jest za mało danych, to sekcja jest pusta."""
     market = report.get("market") or {}
     history = _history_chart(report, width)
     scatter = _scatter_chart(report, width)
@@ -394,8 +504,7 @@ def _charts_section(report: dict, st: dict, width: float) -> list:
     return out
 
 
-# W PDF pokazujemy 8 najbardziej podobnych transakcji (panel w CRM — 10), żeby raport
-# zwykle mieścił się na jednej stronie.
+# w PDF pokazujemy 8 najbardziej podobnych transakcji (w panelu CRM jest ich 10), żeby raport mieścił się na jednej stronie
 PDF_COMPARABLES_LIMIT = 8
 
 SOURCE_NOTE = (
@@ -425,8 +534,7 @@ def _footer(report: dict):
     return draw
 
 
-# Komentarze, które biblioteka zostawia w nagłówku i na końcu pliku. Podmieniamy je
-# na spacje tej samej długości, więc przesunięcia (xref) pozostają poprawne.
+# komentarze, które biblioteka zostawia na początku i na końcu pliku, zamieniamy na spacje
 _TOOL_MARKERS = (
     b"ReportLab Generated PDF document http://www.reportlab.com",
     b"ReportLab generated PDF document -- digest (http://www.reportlab.com)",
@@ -440,7 +548,7 @@ def _scrub(data: bytes) -> bytes:
 
 
 def build_valuation_pdf(report: dict) -> bytes:
-    """Składa raport A4: nagłówek, oferta, statystyki, ocena ceny, podobne transakcje."""
+    """Składa raport A4: nagłówek, oferta, statystyki, ocena ceny i podobne transakcje."""
     st = _styles()
     buffer = BytesIO()
     doc = SimpleDocTemplate(
@@ -453,7 +561,7 @@ def build_valuation_pdf(report: dict) -> bytes:
         title=f"Raport wyceny nr {report.get('id', '')}",
         author=report.get("agency") or "",
         creator=report.get("agency") or "",
-        # Domyślnie reportlab wpisuje tu nazwę biblioteki - zostawiamy nazwę biura.
+        # reportlab domyślnie wpisuje tu nazwę biblioteki, a my wstawiamy nazwę biura
         producer=report.get("agency") or "",
         subject="Raport wyceny rynkowej",
     )
@@ -461,7 +569,7 @@ def build_valuation_pdf(report: dict) -> bytes:
 
     story: list = [_header(report, st, width), Spacer(1, 10)]
 
-    story += [Paragraph("Wyceniana oferta", st["h2"]), _offer_table(report, st, width)]
+    story += [Paragraph("Wyceniana oferta", st["h2"]), _offer_section(report, st, width)]
 
     story.append(Paragraph("Ceny rynkowe w okolicy", st["h2"]))
     story.append(_stat_tiles(report, st, width))
@@ -472,8 +580,7 @@ def build_valuation_pdf(report: dict) -> bytes:
     if verdict:
         story += [Spacer(1, 8), verdict]
 
-    # Uwagi są krótkie, więc idą przed tabelą — tabela może się płynnie podzielić
-    # na kolejne strony (nagłówek powtarza się dzięki repeatRows).
+    # uwagi są krótkie, więc dajemy je przed tabelą, a tabela może się dzielić na kolejne strony
     notes = report.get("notes") or []
     if notes:
         story.append(Paragraph("Uwagi", st["h2"]))
@@ -483,8 +590,7 @@ def build_valuation_pdf(report: dict) -> bytes:
 
     comparables = _comparables_table(report, st, width)
     if comparables:
-        # Gdy do końca strony zostało mało miejsca, nagłówek zaczyna nową stronę
-        # (żeby nie został sam na dole); inaczej tabela płynnie się dzieli.
+        # gdy do końca strony zostało mało miejsca, nagłówek tabeli zaczyna nową stronę
         story += [
             CondPageBreak(45 * mm),
             Paragraph("Podobne transakcje w okolicy", st["h2"]),
@@ -497,10 +603,7 @@ def build_valuation_pdf(report: dict) -> bytes:
 
 
 def valuation_pdf_path(schema_name: str, property_id: int, valuation_id: int) -> Path:
-    """
-    Gdzie leży plik raportu. Katalog biura (schema) w ścieżce zapobiega kolizji,
-    gdy dwa biura mają ofertę o tym samym numerze.
-    """
+    """Zwraca ścieżkę, pod którą leży plik raportu."""
     return (
         Path(settings.MEDIA_ROOT)
         / "valuations"
@@ -513,7 +616,7 @@ def valuation_pdf_path(schema_name: str, property_id: int, valuation_id: int) ->
 def save_valuation_pdf(
     schema_name: str, property_id: int, valuation_id: int, report: dict
 ) -> Path:
-    """Zapisuje raport PDF na dysku i zwraca ścieżkę pliku."""
+    """Zapisuje raport PDF na dysku i zwraca ścieżkę do pliku."""
     path = valuation_pdf_path(schema_name, property_id, valuation_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(build_valuation_pdf(report))

@@ -1,4 +1,4 @@
-/** Etykiety pipeline — mapy PL/EN. */
+/** Podpisy lejka sprzedaży */
 
 import { copy, DEFAULT_LOCALE, LOCALE_TAG, type Locale } from "@/lib/i18n";
 import type {

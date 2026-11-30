@@ -1,4 +1,4 @@
-/** Tabela transakcji z RCN: od najnowszej, z kolumnami zależnymi od typu nieruchomości. */
+/** Tabela transakcji z RCN, od najnowszej, a kolumny zależą od typu nieruchomości */
 "use client";
 
 import { DataTable, type DataTableColumn } from "@/components/crm/ui";

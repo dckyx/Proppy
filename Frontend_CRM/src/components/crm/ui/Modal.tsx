@@ -1,8 +1,4 @@
-/**
- * Okno dialogowe na tle przyciemnionej strony. Escape lub klik w tło zamyka
- * (tylko wierzchnie okno, gdy jest ich kilka). Fokus zostaje wewnątrz okna
- * (Tab/Shift+Tab krążą po jego elementach) i wraca na przycisk, który je otworzył.
- */
+/** Okno dialogowe na tle przyciemnionej strony. Escape albo klik w tło je zamyka */
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
@@ -20,7 +16,7 @@ type ModalProps = {
   size?: "sm" | "md" | "lg";
 };
 
-/** Otwarte okna od najstarszego do najnowszego; Escape obsługuje tylko ostatnie. */
+/** Otwarte okna od najstarszego do najnowszego, Escape obsługuje tylko ostatnie */
 const openModals: symbol[] = [];
 
 const FOCUSABLE =
@@ -38,7 +34,7 @@ export function Modal({
 }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  // Najnowsze onClose bez ponownego rejestrowania okna przy każdym renderze rodzica.
+  // najnowsze onClose bez ponownego rejestrowania okna przy każdym odświeżeniu rodzica
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -50,7 +46,7 @@ export function Modal({
     const opener = document.activeElement as HTMLElement | null;
     const dialog = dialogRef.current;
 
-    // Fokus do okna, chyba że element w środku już go przejął (autoFocus).
+    // kursor idzie do okna, chyba że element w środku już go przejął (autoFocus)
     if (dialog && !dialog.contains(document.activeElement)) {
       (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
     }
@@ -91,9 +87,9 @@ export function Modal({
     };
   }, []);
 
-  // Portal: przodek z `transform` (np. animowana karta) zamknąłby `fixed` w sobie.
+  // portal: przodek z `transform` (np. animowana karta) zamknąłby `fixed` w sobie
   return createPortal(
-    // Przewija się całe tło, nie treść okna — inaczej listy podpowiedzi byłyby przycinane.
+    // przewija się całe tło, a nie treść okna, inaczej listy podpowiedzi byłyby przycinane
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}

@@ -1,5 +1,5 @@
-# Pełny stack DEV: PostGIS + Redis + Django runserver + Celery + Next.js dev
-# Hot reload przez volume (kod z hosta).
+# Pełna wersja DEV: PostGIS + Redis + Django runserver + Celery + Next.js dev
+# Zmiany w kodzie widać od razu (kod z komputera jest podpięty jako volume).
 #
 #   docker compose up --build
 #

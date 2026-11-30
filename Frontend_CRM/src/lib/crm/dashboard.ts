@@ -1,6 +1,4 @@
-/**
- * Preferencje pulpitu CRM — katalog ze stałymi rozmiarami, pozycja na siatce 4×N.
- */
+/** Ustawienia pulpitu CRM */
 
 import { crmFetch } from "@/lib/crm/http";
 
@@ -35,18 +33,15 @@ type DashboardWidgetMeta = {
   id: DashboardWidgetId;
   title: string;
   description: string;
-  /** Stały rozmiar widżetu na siatce */
   size: DashboardWidgetSize;
-  /** Statystyki biura: dostępne tylko dla administratora. */
   admin?: boolean;
-  /** Kategoria w oknie dodawania widżetów. */
   group: DashboardWidgetGroup;
 };
 
 export type DashboardWidgetGroup =
   "Przegląd" | "Kalendarz i zadania" | "Klienci i oferty" | "Statystyki biura";
 
-/** Kolejność kategorii w oknie dodawania widżetów. */
+/** Kolejność kategorii w oknie dodawania widżetów */
 export const DASHBOARD_GROUPS: DashboardWidgetGroup[] = [
   "Przegląd",
   "Kalendarz i zadania",
@@ -213,7 +208,7 @@ export function fixedSize(id: DashboardWidgetId): DashboardWidgetSize {
   return widgetMeta(id)!.size;
 }
 
-/** Pakowanie bez kolizji (gdy brak x/y z API). */
+/** Układanie widżetów bez nakładania się (gdy API nie podaje x i y) */
 function packLayout(
   items: Array<{ id: DashboardWidgetId; size: DashboardWidgetSize }>,
 ): DashboardWidgetItem[] {
@@ -366,7 +361,6 @@ export async function saveDashboardLayout(
   return normalizeLayout(data.widgets);
 }
 
-/* ——— Insights (ranking / hot / grafik) ——— */
 
 export type RankingPeriod = "week" | "month";
 export type RankingMetric = "sold" | "clients" | "listings";
@@ -377,7 +371,6 @@ export type RankingRow = {
   name: string;
   photo_url: string | null;
   role: string;
-  /** Wartość wybranej statystyki */
   value: number;
   stats: {
     sold: number;
@@ -477,7 +470,6 @@ export async function getDashboardSchedule(params?: {
   return crmFetch<ScheduleResponse>(`dashboard/schedule${suffix}`);
 }
 
-/* ——— Statystyki biura (administrator) ——— */
 
 export type OfficeStats = {
   properties_by_status: Record<string, number>;
@@ -496,7 +488,7 @@ export type OfficeStats = {
 let officeStatsCache: { at: number; promise: Promise<OfficeStats> } | null =
   null;
 
-/** Jedno żądanie na kilka widżetów (krótki cache, żeby nie pytać serwera sześć razy). */
+/** Jedno żądanie na kilka widżetów */
 export function getOfficeStats(force = false): Promise<OfficeStats> {
   const now = Date.now();
   if (!force && officeStatsCache && now - officeStatsCache.at < 20_000) {

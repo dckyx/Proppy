@@ -1,4 +1,4 @@
-"""Panel platformy: zapytania kontaktowe, biura demo i ceny rynkowe."""
+"""Widoki panelu platformy dla zapytań kontaktowych, biur demo i cen rynkowych."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 class InquiryListView(AdminView):
-    """Zapytania z formularza kontaktowego (po nich administrator zakłada biura)."""
+    """Zwraca zapytania z formularza kontaktowego."""
 
     def get(self, request):
         return Response(
@@ -57,7 +57,7 @@ class InquiryDetailView(AdminView):
 
 
 def _slug_from_name(name: str) -> str:
-    """Adres techniczny z nazwy biura; przy zajętym dokłada numer."""
+    """Tworzy adres techniczny biura na podstawie jego nazwy."""
     import unicodedata
 
     ascii_name = unicodedata.normalize("NFKD", name.replace("ł", "l").replace("Ł", "L")).encode("ascii", "ignore").decode()
@@ -69,7 +69,7 @@ def _slug_from_name(name: str) -> str:
 
 
 class DemoCreateView(AdminView):
-    """POST - nowe biuro demonstracyjne z danymi testowymi i gotowymi danymi logowania."""
+    """POST tworzy nowe biuro demo z danymi testowymi i gotowymi danymi logowania."""
 
     def post(self, request):
         data = request.data if isinstance(request.data, dict) else {}
@@ -105,7 +105,7 @@ class DemoCreateView(AdminView):
 
 
 class DemoActionView(AdminView):
-    """Akcje na biurze demo: reset-password | reseed | convert."""
+    """Akcje na biurze demo: reset-password, reseed albo convert."""
 
     def post(self, request, pk: int, action: str):
         agency = _tenant_agencies().filter(pk=pk, deleted_at__isnull=True).first()
@@ -149,7 +149,7 @@ class DemoActionView(AdminView):
 
 
 class MarketPriceView(AdminView):
-    """GET: podsumowanie (miasta, zakresy). POST {csv, source}: import. DELETE ?city=: usuń miasto."""
+    """GET zwraca podsumowanie (miasta i zakresy), POST importuje dane z CSV, a DELETE ?city= usuwa miasto."""
 
     def get(self, request):
         from django.db.models import Count, Max, Min

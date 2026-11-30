@@ -1,7 +1,4 @@
-/**
- * Motyw panelu CRM — palety kolorów i zmienne CSS.
- * Tylko panel (nie strona publiczna biura).
- */
+/** Motyw panelu CRM */
 
 export type CrmAccentId =
   "forest" | "ocean" | "teal" | "amber" | "coral" | "ink";
@@ -11,11 +8,8 @@ export type CrmColorMode = "light" | "dark";
 type CrmAccentPack = {
   id: CrmAccentId;
   label: string;
-  /** Kolor przycisku na jasnym tle */
   light: string;
-  /** Kolor przycisku na ciemnym tle */
   dark: string;
-  /** Delikatny kolor pomocniczy */
   soft: string;
 };
 
@@ -77,7 +71,7 @@ export function getAccentPack(id: CrmAccentId): CrmAccentPack {
   return CRM_ACCENTS.find((p) => p.id === id) ?? CRM_ACCENTS[0];
 }
 
-/** Kolor akcentu zależny od trybu jasny/ciemny. */
+/** Kolor akcentu zależny od trybu jasnego albo ciemnego */
 export function accentColorForMode(
   pack: CrmAccentPack,
   mode: CrmColorMode,
@@ -85,7 +79,7 @@ export function accentColorForMode(
   return mode === "dark" ? pack.dark : pack.light;
 }
 
-/** Szare tła panelu. */
+/** Szare tła panelu */
 export function crmSurfaceVars(mode: CrmColorMode): Record<string, string> {
   if (mode === "dark") {
     return {
@@ -103,7 +97,7 @@ export function crmSurfaceVars(mode: CrmColorMode): Record<string, string> {
   };
 }
 
-/** Kolory przycisków i akcentów. */
+/** Kolory przycisków i akcentów */
 export function crmAccentVars(
   accentId: CrmAccentId,
   mode: CrmColorMode,
@@ -132,7 +126,7 @@ export function crmAccentVars(
   };
 }
 
-/** Odczyt zapisanych preferencji z localStorage. */
+/** Odczyt zapisanych ustawień z localStorage */
 export function parseCrmThemePrefs(raw: string | null): CrmThemePrefs {
   if (!raw) {
     return { mode: DEFAULT_CRM_MODE, accent: DEFAULT_CRM_ACCENT };

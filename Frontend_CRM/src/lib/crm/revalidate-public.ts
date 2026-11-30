@@ -1,7 +1,4 @@
-/**
- * Po zapisie oferty w CRM czyścimy cache strony publicznej,
- * żeby WWW od razu pokazywała nowe dane (mapa, adres, status).
- */
+/** Po zapisie oferty w CRM czyścimy cache strony publicznej */
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { apiGet } from "@/lib/core/api";
@@ -9,10 +6,7 @@ import { parseHost } from "@/lib/core/host";
 
 type RevalidateOpts = { slug?: string | null; id?: number | string | null };
 
-/**
- * Czyści cache strony publicznej biura. Strona pod domeną klienta taguje cache
- * nazwą swojej domeny (nie slugiem biura), więc czyścimy też tagi każdej z nich.
- */
+/** Czyści cache strony publicznej biura */
 export async function revalidatePublicListings(
   host: string,
   opts?: RevalidateOpts,
@@ -32,7 +26,7 @@ export async function revalidatePublicListings(
       revalidateFor(domain.toLowerCase(), opts);
     }
   } catch {
-    // Brak profilu nie może blokować zapisu w CRM; cache i tak wygasa po 60 s.
+    // brak profilu nie może blokować zapisu w CRM, a cache i tak wygasa po 60 s
   }
 }
 

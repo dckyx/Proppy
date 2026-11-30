@@ -1,4 +1,4 @@
-"""Modele nieruchomości tenanta: oferta bazowa, typy (mieszkanie/dom/działka), media, pliki."""
+"""Modele nieruchomości w biurze: oferta bazowa, typy (mieszkanie, dom, działka), media i pliki."""
 
 from django.contrib.gis.db import models as gis_models
 from django.db import models
@@ -81,7 +81,7 @@ class PropertyLocation(models.Model):
     street = models.CharField(max_length=100, blank=True)
     building_number = models.CharField(max_length=20, blank=True)
     coordinates = gis_models.PointField(srid=4326)
-    # Widoczność na publicznej ofercie
+    # co widać na publicznej ofercie
     show_exact_location = models.BooleanField(
         default=False,
         help_text="Pokaż dokładny pin na mapie w ofercie publicznej",
@@ -95,23 +95,22 @@ class PropertyLocation(models.Model):
 
 class PropertyGallery(models.Model):
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name='gallery')
-    # Stabilna referencja: s3://bucket/key lub URL lokalnego /media/… (presigned dopiero w API)
+    # stałe odwołanie do pliku: s3://bucket/key albo adres lokalnego /media/…
     image_url = models.CharField(max_length=1024)
     is_main = models.BooleanField(default=False)
     order_num = models.IntegerField(default=0)
     file_size = models.IntegerField()
     mime_type = models.CharField(max_length=50)
-    # Szerokości lekkich wariantów WebP (np. [480, 960, 1600]); pusta = tylko oryginał.
+    # szerokości lekkich wariantów WebP (np. 480, 960, 1600)
     variants = models.JSONField(default=list, blank=True)
-    # Kopia ze znakiem wodnym (osobny plik na S3; oryginał zostaje nietknięty).
-    # Warianty WebP kopii mają te same szerokości co `variants`.
+    # kopia ze znakiem wodnym (osobny plik na S3, oryginał zostaje bez zmian)
     watermark_url = models.CharField(max_length=1024, blank=True, default="")
 
 
 class PropertyDocument(models.Model):
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name='documents')
     file_name = models.CharField(max_length=255)
-    # Stabilna referencja: s3://bucket/key lub URL lokalnego /media/…
+    # stałe odwołanie do pliku: s3://bucket/key albo adres lokalnego /media/…
     file_url = models.CharField(max_length=1024)
     category = models.CharField(max_length=50)
     is_public = models.BooleanField(default=False)
@@ -120,11 +119,7 @@ class PropertyDocument(models.Model):
 
 
 class PropertyView(models.Model):
-    """
-    Anonimowe wyświetlenie oferty na stronie biura (tylko za zgodą analityczną).
-    Jedno wyświetlenie na odwiedzającego i dzień; identyfikator jest haszowany,
-    więc z bazy nie da się odtworzyć ciasteczka. Dane starsze niż 25 miesięcy są kasowane.
-    """
+    """Anonimowe wyświetlenie oferty na stronie biura (tylko, gdy odwiedzający zgodził się na analitykę)."""
 
     property = models.ForeignKey(
         Property, on_delete=models.CASCADE, related_name="page_views"

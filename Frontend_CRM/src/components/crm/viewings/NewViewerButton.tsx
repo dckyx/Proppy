@@ -1,6 +1,4 @@
-/**
- * „Nowy oglądający” — przycisk na karcie oferty, otwiera okno umawiania oględzin.
- */
+/** Przycisk "Nowy oglądający" na karcie oferty, otwiera okno umawiania oględzin */
 "use client";
 
 import { useState } from "react";

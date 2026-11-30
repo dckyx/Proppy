@@ -7,14 +7,14 @@ class Agency(TenantMixin):
     name = models.CharField(max_length=255)
     nip = models.CharField(max_length=20, blank=True, null=True)
     address = models.CharField(max_length=255, blank=True, default="")  # adres w stopce strony
-    # Linki do mediów społecznościowych w stopce: {facebook, instagram, linkedin, youtube, tiktok, x}
+    # linki do social mediów w stopce (facebook, instagram, linkedin, youtube, tiktok, x)
     social_links = models.JSONField(default=dict, blank=True)
     email = models.EmailField(blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
     theme_settings = models.JSONField(default=dict, blank=True)
     seo_metadata = models.JSONField(default=dict, blank=True)
     site_layout = models.JSONField(default=dict, blank=True)  # homepage modules etc.
-    # Preferencje wyświetlania ofert na stronie biura + znak wodny (patrz listing_settings.py)
+    # ustawienia wyświetlania ofert na stronie biura i znak wodny
     listing_settings = models.JSONField(default=dict, blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)  # starsze biura: brak daty
@@ -31,7 +31,7 @@ class Domain(DomainMixin):
 
 
 class PlatformAdmin(models.Model):
-    """Konto administratora platformy: login + hasło (hash), drugim składnikiem jest odcisk palca."""
+    """Model konta administratora platformy: login i hasło (zapisane jako hash)."""
 
     username = models.CharField(max_length=60, unique=True)
     password_hash = models.CharField(max_length=255)
@@ -48,7 +48,7 @@ class PlatformAdmin(models.Model):
 
 
 class PlatformPasskey(models.Model):
-    """Odcisk palca / biometria urządzenia (WebAuthn) - drugi składnik logowania do panelu."""
+    """Model odcisku palca albo biometrii urządzenia (WebAuthn), czyli drugiego składnika logowania."""
 
     name = models.CharField(max_length=100)
     credential_id = models.BinaryField(unique=True)
@@ -62,7 +62,7 @@ class PlatformPasskey(models.Model):
 
 
 class PlatformSettings(models.Model):
-    """Ustawienia ogólne platformy (jeden wiersz)."""
+    """Ustawienia ogólne platformy (zawsze jeden wiersz w tabeli)."""
 
     signups_enabled = models.BooleanField(default=True)  # samodzielna rejestracja biur na stronie
     max_agencies = models.PositiveIntegerField(default=0)  # 0 = bez limitu
@@ -75,7 +75,7 @@ class PlatformSettings(models.Model):
 
 
 class PlatformAuditLog(models.Model):
-    """Dziennik zdarzeń panelu platformy: logowania i zmiany (kto, co, kiedy, z jakiego IP)."""
+    """Dziennik panelu platformy. Zapisujemy w nim logowania i zmiany (kto, co i kiedy)."""
 
     action = models.CharField(max_length=40)
     target = models.CharField(max_length=255, blank=True)
@@ -88,7 +88,7 @@ class PlatformAuditLog(models.Model):
 
 
 class ContactRequest(models.Model):
-    """Zapytanie o założenie biura z formularza kontaktowego (biura zakłada administrator platformy)."""
+    """Zapytanie o założenie biura, wysłane z formularza kontaktowego."""
 
     name = models.CharField(max_length=120)
     agency_name = models.CharField(max_length=160, blank=True)
@@ -103,10 +103,7 @@ class ContactRequest(models.Model):
 
 
 class MarketPrice(models.Model):
-    """Średnia cena za m² w mieście w danym kwartale (np. z raportów NBP).
-
-    Dane wspólne dla wszystkich biur, wprowadza je administrator platformy.
-    """
+    """Średnia cena za m² w danym mieście w danym kwartale."""
 
     SEGMENTS = [("primary", "Rynek pierwotny"), ("secondary", "Rynek wtórny")]
     PRICE_TYPES = [("offer", "Ceny ofertowe"), ("transaction", "Ceny transakcyjne")]

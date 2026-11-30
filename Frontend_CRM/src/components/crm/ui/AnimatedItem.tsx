@@ -1,10 +1,6 @@
 "use client";
 
-/**
- * Element listy z płynnym wejściem, wyjściem i przestawianiem.
- * Używaj wewnątrz <AnimatePresence>, żeby usuwany element znikał z animacją,
- * a pozostałe płynnie zajmowały jego miejsce (layout).
- */
+/** Element listy z płynnym wejściem, wyjściem i przestawianiem */
 
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
@@ -15,7 +11,6 @@ export function AnimatedItem({
   className,
 }: {
   children: ReactNode;
-  /** Kolejność na liście: opóźnia wejście, żeby elementy pojawiały się kaskadowo. */
   index?: number;
   className?: string;
 }) {

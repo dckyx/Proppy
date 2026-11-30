@@ -17,7 +17,7 @@ import {
 import { Avatar, buttonClass } from "@/components/crm/ui";
 import type { CrmLead } from "@/lib/crm/leads";
 
-/** Kolejne etapy obsługi leada, od zgłoszenia do kwalifikacji. */
+/** Kolejne etapy obsługi leada, od zgłoszenia do oceny */
 const STEPS = [
   { value: "new", label: "Nowy" },
   { value: "contacted", label: "Kontakt" },
@@ -30,7 +30,7 @@ const SOURCE_LABELS: Record<string, string> = {
   other: "Ręcznie",
 };
 
-/** Kolor paska po lewej stronie karty — status widać bez czytania. */
+/** Kolor paska po lewej stronie karty, dzięki temu status widać bez czytania */
 const ACCENT: Record<string, string> = {
   new: "border-l-accent",
   contacted: "border-l-sky-400",
@@ -48,7 +48,7 @@ type LeadCardProps = {
   onDelete: (lead: CrmLead) => void;
 };
 
-/** Pasek etapów: kliknij etap, żeby oznaczyć, na którym jest lead. */
+/** Pasek etapów: kliknij etap, żeby oznaczyć, na którym jest lead */
 function StatusSteps({
   status,
   disabled,

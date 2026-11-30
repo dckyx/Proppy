@@ -1,4 +1,4 @@
-"""Narzędzie „Ceny transakcyjne”: transakcje z RCN wokół punktu (Geoportal zamockowany)."""
+"""Testy narzędzia "Ceny transakcyjne": transakcje z RCN wokół punktu."""
 
 from unittest import mock
 
@@ -17,7 +17,7 @@ def _frame(rows):
     return df
 
 
-# Warszawa, Centrum w układzie PL-1992 (north, east) — odpowiada punktowi 52.2297, 21.0122.
+# Warszawa, Centrum w układzie PL-1992 (north, east)
 NORTH, EAST = 486_757.0, 637_382.0
 
 
@@ -111,7 +111,7 @@ class HouseTransactionsTests(TenantTestCase):
             [
                 _row("2026-01-01", 900_000, 120, funkcja="mieszkalny",
                      nier_rodzaj="nieruchomoscGruntowaZabudowana"),
-                # mieszkanie z powierzchnią całego bloku w warstwie „budynki”
+                # mieszkanie z powierzchnią całego bloku w warstwie "budynki"
                 _row("2026-01-02", 500_000, 600, funkcja="mieszkalny",
                      nier_rodzaj="nieruchomoscLokalowa"),
             ]
@@ -122,7 +122,7 @@ class HouseTransactionsTests(TenantTestCase):
         self.assertEqual(response.data["results"][0]["area"], 120.0)
 
     def test_houses_without_building_area_are_listed_with_plot_area(self):
-        """Małe miejscowości: dom sprzedany z samą powierzchnią działki (bez ceny za m²)."""
+        """Test dla małych miejscowości: dom sprzedany z samą powierzchnią działki."""
         df = _frame(
             [
                 _row("2026-02-01", 295_000, None, funkcja="mieszkalny", dzialka=525.0,

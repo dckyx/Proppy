@@ -1,4 +1,4 @@
-"""Układ kafelków pulpitu zapisany per użytkownik."""
+"""Układ kafelków pulpitu zapisany osobno dla każdego użytkownika."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 
 
 
-# Statystyki biura: wykresy widoczne tylko dla administratora
+# statystyki biura: wykresy widzi tylko administrator
 OFFICE_STAT_WIDGETS = (
     "office_properties",
     "office_leads",
@@ -20,7 +20,7 @@ OFFICE_STAT_WIDGETS = (
 )
 
 
-# Dozwolone id widżetów pulpitu (katalog FE)
+# dozwolone id widżetów pulpitu (lista z frontendu)
 DASHBOARD_WIDGET_IDS = frozenset(
     {
         "stats_kpis",
@@ -98,7 +98,7 @@ def _normalize_dashboard_layout(raw, admin: bool = True) -> list[dict]:
         if wid in OFFICE_STAT_WIDGETS and not admin:
             continue
         seen.add(wid)
-        # Rozmiar jest stały per widżet — klient nie może go zmieniać
+        # rozmiar jest stały dla każdego widżetu
         cleaned.append(
             {
                 "id": wid,
@@ -111,7 +111,7 @@ def _normalize_dashboard_layout(raw, admin: bool = True) -> list[dict]:
 
 
 class DashboardLayoutView(CrmAuthMixin, APIView):
-    """GET/PUT preferencji widżetów pulpitu (id + rozmiar siatki)."""
+    """GET i PUT ustawień widżetów pulpitu (id i rozmiar w siatce)."""
 
     def get(self, request):
         layout = _normalize_dashboard_layout(

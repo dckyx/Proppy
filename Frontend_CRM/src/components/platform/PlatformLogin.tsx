@@ -1,7 +1,4 @@
-/**
- * Logowanie do panelu platformy: login + hasło, potem potwierdzenie odciskiem palca / kluczem
- * (WebAuthn). Zwykły, czytelny formularz; kolory zależą od motywu panelu (jasny / ciemny).
- */
+/** Logowanie do panelu platformy: login i hasło, a potem odcisk palca albo klucz (WebAuthn) */
 "use client";
 
 import { Eye, EyeOff, Fingerprint, Loader2, LockKeyhole, User } from "lucide-react";
@@ -127,5 +124,5 @@ export function PlatformLogin({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Pomocnik dla innych komponentów: wylogowanie. */
+/** Funkcja dla innych komponentów, która wylogowuje */
 export const logout = () => call("POST", "logout", {});

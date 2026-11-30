@@ -1,6 +1,4 @@
-/**
- * Dane tenanta z nagłówków proxy: agencja, oferty publiczne, leady.
- */
+/** Dane biura z nagłówków proxy: biuro, oferty publiczne, leady */
 
 import { headers } from "next/headers";
 import { ApiError, apiGet, apiPost } from "@/lib/core/api";
@@ -18,7 +16,7 @@ import type {
   PropertyPublic,
 } from "@/types";
 
-/** Tenant z nagłówków ustawionych w proxy (komponenty serwerowe). */
+/** Biuro z nagłówków ustawionych w proxy (komponenty serwerowe) */
 async function getRequestTenant(): Promise<TenantInfo> {
   const h = await headers();
   const kind = h.get(TENANT_HEADERS.kind);
@@ -98,7 +96,7 @@ export type TeamMember = {
   phone: string;
 };
 
-/** Zespół biura (publiczna strona „Nasz zespół”). */
+/** Zespół biura (publiczna strona "Nasz zespół") */
 export async function getTeam(): Promise<TeamMember[]> {
   const tenant = await getRequestTenant();
   if (tenant.kind !== "tenant" || isReservedSlug(tenant.slug)) return [];
@@ -112,7 +110,7 @@ export async function getTeam(): Promise<TeamMember[]> {
   }
 }
 
-/** Lista ofert publicznych z filtrami (typ, cena, miasto, promień na mapie). */
+/** Lista ofert publicznych z filtrami (typ, cena, miasto, promień na mapie) */
 export async function getProperties(
   filters: PropertyFilters = {},
 ): Promise<PropertyListItem[]> {
@@ -126,13 +124,13 @@ export async function getProperties(
       "/api/public/properties/",
       {
         auth: false,
-        // Bez cache — zmiany z CRM mają od razu widać na stronie WWW.
+        // bez cache
         revalidate: false,
         tags: [`properties:${tenant.slug}`],
         searchParams: {
           property_type: filters.property_type || undefined,
           transaction_type: filters.transaction_type || undefined,
-          // Albo filtr miasta, albo promień mapy — nie oba naraz.
+          // albo filtr miasta, albo promień mapy
           city: useGeo ? undefined : filters.city || undefined,
           price_min: filters.price_min || undefined,
           price_max: filters.price_max || undefined,

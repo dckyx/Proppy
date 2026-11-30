@@ -1,4 +1,4 @@
-/** Zapytania z formularza kontaktowego strony platformy: po nich administrator zakłada biura. */
+/** Zapytania z formularza kontaktowego strony platformy */
 "use client";
 
 import { Check, Inbox, Mail, Phone, Trash2, Undo2 } from "lucide-react";

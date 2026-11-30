@@ -1,6 +1,4 @@
-/**
- * Kalendarz spotkań (dzień / tydzień) + lista oględzin.
- */
+/** Kalendarz spotkań (widok dnia i tygodnia) oraz lista oględzin */
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -88,7 +86,7 @@ export default function CrmCalendarPage() {
   const { error, success } = useToast();
   const confirm = useConfirm();
   const { user, isAdmin } = useCurrentUser();
-  // Czyj kalendarz oglądamy: "me" (zalogowany), id agenta albo "all" (admin: cały zespół)
+  // czyj kalendarz oglądamy: "me" (zalogowany), id agenta albo "all" (admin widzi cały zespół)
   const [agent, setAgent] = useState<string>("me");
   const [agents, setAgents] = useState<CrmAgentOption[]>([]);
   const [exportOpen, setExportOpen] = useState(false);
@@ -107,18 +105,18 @@ export default function CrmCalendarPage() {
   const [tab, setTab] = useState<Tab>("calendar");
   const [mode, setMode] = useState<Mode>("week");
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
-  // Aktualny czas (odświeżany co minutę): linia „teraz” i przygaszanie minionych spotkań
+  // aktualny czas, odświeżany co minutę (linia "teraz" i przygaszanie minionych spotkań)
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(t);
   }, []);
-  // Okno spotkania: nowe (appointment = null) albo edycja istniejącego
+  // okno spotkania: nowe (appointment = null) albo edycja istniejącego
   const [dialog, setDialog] = useState<{
     appointment: CrmAppointment | null;
     start: Date;
   } | null>(null);
-  // Zapisane spotkanie: pytamy, czy dodać je do kalendarza w telefonie/komputerze
+  // po zapisie pytamy, czy dodać spotkanie do kalendarza w telefonie albo na komputerze
   const [addToCalendar, setAddToCalendar] = useState<CrmAppointment | null>(null);
   const [viewingDialog, setViewingDialog] = useState<ViewingDialogState>(null);
 
@@ -159,7 +157,7 @@ export default function CrmCalendarPage() {
     },
   );
 
-  // Zadania z terminem w widocznym zakresie. Błąd nie blokuje kalendarza.
+  // zadania z terminem w widocznym zakresie, błąd nie blokuje kalendarza
   const { data: tasks, setData: setTasks } = useResource<CrmTask[]>(
     () =>
       listTasks({
@@ -207,7 +205,7 @@ export default function CrmCalendarPage() {
     if (hour != null) {
       base.setHours(hour, 0, 0, 0);
     } else {
-      // Bez klikniętej godziny: najbliższa pełna godzina dziś albo 9:00 innego dnia
+      // jeśli nie kliknięto godziny, bierzemy najbliższą pełną godzinę dzisiaj albo 9:00 innego dnia
       const now = new Date();
       if (sameDay(base, now)) base.setHours(now.getHours() + 1, 0, 0, 0);
       else base.setHours(9, 0, 0, 0);
@@ -266,7 +264,7 @@ export default function CrmCalendarPage() {
     }
   }
 
-  /** Przeciąganie (przesunięcie / zmiana długości) — działa na oknie, żeby nie gubić kursora. */
+  /** Przeciąganie kafelka (przesunięcie albo zmiana długości) */
   function startDrag(
     e: React.PointerEvent,
     target: { kind: "appt"; a: CrmAppointment } | { kind: "task"; t: CrmTask },
@@ -378,7 +376,7 @@ export default function CrmCalendarPage() {
     }
     const before = appointments;
     const patch = { start_time: ns.toISOString(), end_time: ne.toISOString() };
-    // Optymistycznie: kafelek zostaje na nowym miejscu, w razie błędu wraca.
+    // zakładamy, że się uda: kafelek zostaje na nowym miejscu, a przy błędzie wraca
     setAppointments((prev) =>
       prev.map((x) => (x.id === a.id ? { ...x, ...patch } : x)),
     );
@@ -412,7 +410,7 @@ export default function CrmCalendarPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Kalendarz"
-        description="Spotkania i zadania z terminem (dzień/tydzień) oraz dziennik oględzin."
+        description="Spotkania, zadania i oględziny"
         icon={CalendarIcon}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -687,7 +685,7 @@ export default function CrmCalendarPage() {
                                 }}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  // Bez prawa edycji nie ma przeciągania, więc klik otwiera szczegóły od razu.
+                                  // bez prawa edycji nie ma przeciągania, więc klik od razu otwiera szczegóły
                                   if (!editable)
                                     setDetails({
                                       appt: a,

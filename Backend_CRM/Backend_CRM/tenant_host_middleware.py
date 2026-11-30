@@ -1,7 +1,4 @@
-"""
-Gdy BFF Next.js woła API jako localhost:8000, django-tenants wybiera schemat publiczny.
-Preferuj X-Tenant-Host / X-Forwarded-Host — właściwy tenant biura (PostGIS zablokowany).
-"""
+"""Middleware, który wybiera biuro na podstawie hosta, gdy Next.js woła API jako localhost:8000."""
 
 from django.conf import settings
 
@@ -27,15 +24,13 @@ class TenantHostHeaderMiddleware:
         if forwarded:
             host = forwarded.split(",")[0].strip().lower()
             hostname = host.split(":")[0]
-            # Nie traktuj schematów systemowych PostGIS jako tenantów
+            # schematów systemowych PostGIS nie traktujemy jak biur
             if hostname.split(".")[0].replace("-", "_") in {
                 name.replace("-", "_") for name in RESERVED
             }:
                 pass
             else:
-                # Domena klienta: Django dostaje host pod domeną platformy tego biura
-                # (przechodzi ALLOWED_HOSTS i wskazuje właściwy schemat), a oryginał
-                # zostaje w META["ORIGINAL_HOST"].
+                # domena klienta: Django dostaje host z domeną platformy tego biura, a oryginalny host zostaje w META
                 from apps.public.agencies.domains import (
                     is_platform_host,
                     platform_host_for,

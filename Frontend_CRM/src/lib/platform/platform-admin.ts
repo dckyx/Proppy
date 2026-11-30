@@ -1,7 +1,4 @@
-/**
- * Klient panelu administratora platformy (przeglądarka): wywołania BFF + passkeye WebAuthn.
- * Token sesji siedzi w ciasteczku httpOnly - tu go nie ma.
- */
+/** Klient panelu administratora platformy (w przeglądarce): wywołania do API */
 
 const BASE = "/api/platform-admin";
 
@@ -100,7 +97,7 @@ export class AdminApiError extends Error {
   constructor(
     message: string,
     public status: number,
-    /** Szczegółowe błędy (np. wiersze importu CSV). */
+    /** Szczegółowe błędy */
     public errors: string[] = [],
   ) {
     super(message);
@@ -133,7 +130,6 @@ export async function call<T>(
   return data as T;
 }
 
-// --- WebAuthn -----------------------------------------------------------------
 
 const fromB64 = (value: string): ArrayBuffer => {
   const pad = "=".repeat((4 - (value.length % 4)) % 4);
@@ -159,7 +155,7 @@ const descriptors = (list: unknown) =>
     id: fromB64(c.id as string),
   })) as PublicKeyCredentialDescriptor[];
 
-/** Prosi urządzenie o utworzenie klucza (potwierdzenie odciskiem palca) i pakuje wynik dla serwera. */
+/** Prosi urządzenie o utworzenie klucza (potwierdzenie odciskiem palca) */
 async function createCredential(options: Json) {
   const user = options.user as Json;
   const credential = (await navigator.credentials.create({
@@ -188,7 +184,7 @@ async function createCredential(options: Json) {
   };
 }
 
-/** Prosi urządzenie o podpis wyzwania odciskiem palca. */
+/** Prosi urządzenie o podpis wyzwania odciskiem palca */
 async function getCredential(options: Json) {
   const credential = (await navigator.credentials.get({
     publicKey: {
@@ -213,10 +209,7 @@ async function getCredential(options: Json) {
   };
 }
 
-/**
- * Logowanie: krok 1 login i hasło, krok 2 odcisk palca. Przy pierwszym logowaniu (brak
- * zapisanego odcisku) serwer prosi urządzenie o jego zapisanie - w tym samym formularzu.
- */
+/** Logowanie: krok 1 to login i hasło, a krok 2 to odcisk palca */
 export async function login(
   username: string,
   password: string,
@@ -240,7 +233,7 @@ export async function login(
   await call("POST", "login/verify", { ticket: start.ticket, credential });
 }
 
-/** Dodaje kolejny odcisk palca (np. drugie urządzenie) z aktywnej sesji. */
+/** Dodaje kolejny odcisk palca */
 export async function addFingerprint(name: string) {
   const { ticket, options } = await call<Ticketed>(
     "POST",

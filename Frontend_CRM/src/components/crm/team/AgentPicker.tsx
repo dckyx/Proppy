@@ -1,6 +1,4 @@
-/**
- * Wybór agenta z wyszukiwarką — po lokalnej, już pobranej liście zespołu.
- */
+/** Wybór agenta z wyszukiwarką, po lokalnej i już pobranej liście zespołu */
 "use client";
 
 import {

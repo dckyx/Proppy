@@ -1,6 +1,4 @@
-/**
- * Małe kontrolki inspektora: pola, przełączniki i przyciski ikon.
- */
+/** Małe kontrolki do ustawień: pola, przełączniki i przyciski z ikonami */
 "use client";
 
 import { Switch } from "@/components/ui/Switch";

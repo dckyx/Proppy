@@ -1,6 +1,4 @@
-/**
- * Pas tematyczny na długim profilu CRM — nagłówek grupy + kotwica do skoku z nawigacji.
- */
+/** Pas tematyczny na długim profilu CRM: nagłówek grupy i kotwica do skoku z nawigacji */
 import type { ReactNode } from "react";
 
 type ProfileBandProps = {
@@ -44,7 +42,7 @@ type ProfileNavProps = {
   items: ProfileNavItem[];
 };
 
-/** Lepka nawigacja po pasmach profilu — skróty do sekcji bez scrollowania „na ślepo”. */
+/** Przyklejona nawigacja po pasach profilu, skróty do sekcji */
 export function ProfileNav({ items }: ProfileNavProps) {
   return (
     <nav

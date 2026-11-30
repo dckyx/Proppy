@@ -34,7 +34,7 @@ VIEWING_STATUSES = {"scheduled", "completed", "cancelled", "offer"}
 
 class LeadSerializer(serializers.ModelSerializer):
     property_title = serializers.SerializerMethodField()
-    # Opiekun leada = opiekun oferty, na którą lead przyszedł (zmienia się razem z ofertą).
+    # opiekun leada to opiekun oferty, na którą przyszedł lead
     agent = serializers.SerializerMethodField()
     agent_name = serializers.SerializerMethodField()
     property = serializers.PrimaryKeyRelatedField(
@@ -58,7 +58,7 @@ class LeadSerializer(serializers.ModelSerializer):
             "agent_name",
         )
         read_only_fields = ("id", "property_title", "client", "agent", "agent_name")
-        # Bez statusu lead startuje jako „new” (patrz create()).
+        # jeśli nie podano statusu, lead zaczyna jako "new" (patrz create())
         extra_kwargs = {"status": {"required": False}}
 
     def get_property_title(self, obj):
@@ -281,7 +281,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             attendees = list(self.instance.attendees.all())
         else:
             attendees = []
-        # Wymagane dane zależą od rodzaju spotkania
+        # jakie dane są wymagane, zależy od rodzaju spotkania
         if meeting_type == VIEWING_MEETING_TYPE:
             if client is None:
                 raise serializers.ValidationError(

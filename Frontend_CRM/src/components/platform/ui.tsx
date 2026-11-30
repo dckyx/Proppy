@@ -1,4 +1,4 @@
-/** Wspólne elementy panelu platformy: przyciski, pola, modale, powiadomienia, potwierdzenia. */
+/** Wspólne elementy panelu platformy: przyciski, pola, okna, powiadomienia i potwierdzenia */
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
@@ -19,7 +19,6 @@ import {
 export const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Coś poszło nie tak.";
 
-// --- przyciski ---------------------------------------------------------------
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const VARIANTS: Record<Variant, string> = {
@@ -61,7 +60,6 @@ export function Button({
   );
 }
 
-// --- pola --------------------------------------------------------------------
 
 export const inputCls =
   "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-white/5 dark:text-stone-50 dark:placeholder-stone-500";
@@ -170,7 +168,6 @@ export function Segmented<T extends string>({
   );
 }
 
-// --- karty i drobiazgi -----------------------------------------------------
 
 export function Card({
   title,
@@ -282,9 +279,8 @@ export function CopyButton({
   );
 }
 
-// --- czas ------------------------------------------------------------------
 
-/** Bieżący czas odświeżany co 30 s (do "5 min temu"). */
+/** Bieżący czas odświeżany co 30 s (do napisów typu "5 min temu") */
 export function useNow() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -309,7 +305,6 @@ export const dateTime = (iso: string) =>
     timeStyle: "short",
   });
 
-// --- modal / panel boczny --------------------------------------------------
 
 export function Modal({
   open,
@@ -389,7 +384,6 @@ export function Modal({
   );
 }
 
-// --- powiadomienia ---------------------------------------------------------
 
 type Toast = { id: number; tone: "ok" | "error"; text: string };
 const ToastContext = createContext<{
@@ -403,7 +397,6 @@ export function useToast() {
   return ctx;
 }
 
-// --- potwierdzenia ---------------------------------------------------------
 
 type ConfirmOptions = {
   title: string;
@@ -420,7 +413,7 @@ export function useConfirm() {
   return ctx;
 }
 
-/** Dostarcza useToast i useConfirm całemu panelowi. */
+/** Dostarcza useToast i useConfirm całemu panelowi */
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [dialog, setDialog] = useState<

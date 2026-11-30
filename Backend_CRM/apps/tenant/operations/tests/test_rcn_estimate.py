@@ -1,4 +1,4 @@
-"""Wycena RCN: świeże transakcje i metraż wpływają na wynik (bez sieci i bazy)."""
+"""Testy wyceny RCN: świeże transakcje i metraż wpływają na wynik."""
 
 import datetime as dt
 import random

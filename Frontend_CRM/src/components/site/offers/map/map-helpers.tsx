@@ -1,6 +1,4 @@
-/**
- * Pomocnicze elementy mapy ofert: znaczniki, dymki, style i stałe.
- */
+/** Pomocnicze elementy mapy ofert: znaczniki, dymki, style i stałe */
 "use client";
 
 import type { PropertyType } from "@/types";
@@ -83,7 +81,7 @@ export function centerIcon(L: typeof import("leaflet")) {
   });
 }
 
-/** Dymek HTML przypięty do pinezki oferty. */
+/** Dymek HTML przypięty do pinezki oferty */
 export function popupHtml(point: MapPoint): string {
   const highlights = [
     point.area ? `${point.area} m²` : null,

@@ -1,12 +1,4 @@
-/**
- * Protokół komunikacji edytor (CRM) ⇄ podgląd na żywo (iframe).
- *
- * Obie strony działają na tej samej domenie biura (np. biuro-a.localhost),
- * więc używamy window.postMessage i sprawdzamy origin + pole `source`.
- *
- * Zasada: edytor (rodzic) jest jedynym źródłem prawdy. Podgląd tylko
- * wyświetla stan i zgłasza intencje użytkownika (zaznacz, przenieś, edytuj).
- */
+/** Jak edytor (CRM) rozmawia z podglądem na żywo (iframe) */
 import type { Locale } from "@/lib/i18n";
 import type {
   SiteModule,
@@ -18,13 +10,13 @@ import type { AgencyThemeSettings } from "@/types";
 const EDITOR_SOURCE = "site-editor";
 export const PREVIEW_SOURCE = "site-preview";
 
-/** Typy danych w DataTransfer przy przeciąganiu (HTML5 drag & drop). */
+/** Typy danych w DataTransfer przy przeciąganiu (HTML5 drag & drop) */
 export const DND_NEW_MODULE = "application/x-site-module";
 export const DND_MOVE_MODULE = "application/x-site-module-id";
 
 export type ModuleAction = "up" | "down" | "duplicate" | "toggle" | "remove";
 
-/** Wiadomości rodzic → iframe. */
+/** Wiadomości z rodzica do iframe */
 type EditorToPreviewMessage =
   | {
       source: typeof EDITOR_SOURCE;
@@ -32,19 +24,16 @@ type EditorToPreviewMessage =
       modules: SiteModule[];
       theme: AgencyThemeSettings;
       selectedId: string | null;
-      /** true, gdy zaznaczenie zmieniono w edytorze — podgląd przewija do modułu. */
       scrollToSelected: boolean;
-      /** Język treści w podglądzie (PL/EN) — niezależny od cookie UI. */
       contentLocale: Locale;
     }
   | {
       source: typeof EDITOR_SOURCE;
       type: "drag";
-      /** Typ przeciąganego modułu z palety (null = koniec przeciągania). */
       moduleType: SiteModuleType | null;
     };
 
-/** Wiadomości iframe → rodzic. */
+/** Wiadomości z iframe do rodzica */
 export type PreviewToEditorMessage =
   | { source: typeof PREVIEW_SOURCE; type: "ready" }
   | { source: typeof PREVIEW_SOURCE; type: "select"; id: string | null }
@@ -61,7 +50,6 @@ export type PreviewToEditorMessage =
       id: string;
       field: string;
       value: string;
-      /** Wersja językowa zapisywanego tekstu. */
       locale: Locale;
     }
   | {
@@ -75,10 +63,10 @@ export type PreviewToEditorMessage =
       type: "shortcut";
       key: "undo" | "redo" | "delete";
     }
-  /** Klik w link nawigacji (header/footer) → przełącz stronę w edytorze. */
+  /** Klik w link nawigacji (nagłówek albo stopka) przełącza stronę w edytorze */
   | { source: typeof PREVIEW_SOURCE; type: "navigate"; page: SitePageKey };
 
-// Rozkład unii bez pola `source` — wygodniejsze wywołania post*().
+// rozbicie typu bez pola `source`
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
@@ -105,7 +93,7 @@ export function isEditorMessage(data: unknown): data is EditorToPreviewMessage {
   return hasSource(data, EDITOR_SOURCE);
 }
 
-/** Wysłanie wiadomości z iframe do edytora (tylko ten sam origin). */
+/** Wysyła wiadomość z iframe do edytora (tylko ten sam origin) */
 export function postToEditor(body: PreviewMessageBody) {
   if (typeof window === "undefined" || window.parent === window) return;
   window.parent.postMessage(
@@ -114,7 +102,7 @@ export function postToEditor(body: PreviewMessageBody) {
   );
 }
 
-/** Wysłanie wiadomości z edytora do iframe. */
+/** Wysyła wiadomość z edytora do iframe */
 export function postToPreview(
   frame: HTMLIFrameElement | null,
   body: EditorMessageBody,

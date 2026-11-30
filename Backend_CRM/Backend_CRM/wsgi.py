@@ -1,11 +1,4 @@
-"""
-WSGI config for Backend_CRM project.
-
-It exposes the WSGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/6.0/howto/deployment/wsgi/
-"""
+"""Konfiguracja WSGI dla projektu Backend_CRM. Udostępnia zmienną `application`, której używa serwer."""
 
 import os
 

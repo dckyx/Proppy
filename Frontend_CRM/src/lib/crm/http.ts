@@ -1,14 +1,8 @@
-/**
- * Wspólny klient HTTP panelu CRM.
- *
- * Wszystkie zapytania idą przez proxy Next.js (`/api/crm/...`), które dokłada
- * tokeny z ciasteczek i przekazuje żądanie do Django. Dzięki temu moduły
- * `lib/crm/*.ts` zawierają tylko opis endpointów, a nie obsługę błędów.
- */
+/** Wspólny klient HTTP panelu CRM */
 
 import { mapApiErrorBody } from "@/lib/core/api-errors";
 
-/** Błąd zwrócony przez API — z kodem HTTP i błędami poszczególnych pól. */
+/** Błąd zwrócony przez API */
 export class CrmApiError extends Error {
   constructor(
     message: string,
@@ -28,11 +22,7 @@ type SearchParams = Record<
 
 type CrmFetchInit = RequestInit & { searchParams?: SearchParams };
 
-/**
- * Składa adres `/api/crm/<ścieżka>?<parametry>` bez końcowego ukośnika: Next.js
- * przekierowuje adresy z ukośnikiem (dodatkowe żądanie), a proxy samo dopisuje
- * ukośnik, którego wymaga Django.
- */
+/** Składa adres `/api/crm/<ścieżka>?<parametry>` bez ukośnika na końcu */
 function buildUrl(path: string, searchParams?: SearchParams): string {
   let url = path.startsWith("/") ? path : `/api/crm/${path}`;
   if (!url.startsWith("/api/crm")) {
@@ -52,7 +42,7 @@ function buildUrl(path: string, searchParams?: SearchParams): string {
   return queryString ? `${clean}?${queryString}` : clean;
 }
 
-/** Odpowiedź może być pusta, JSON-em albo zwykłym tekstem. */
+/** Odpowiedź może być pusta, JSON-em albo zwykłym tekstem */
 async function readBody(res: Response): Promise<unknown> {
   const text = await res.text();
   if (!text) return null;
@@ -63,10 +53,7 @@ async function readBody(res: Response): Promise<unknown> {
   }
 }
 
-/**
- * Wysyła żądanie do API CRM i zwraca sparsowaną odpowiedź.
- * Przy błędzie rzuca `CrmApiError` z czytelnym komunikatem po polsku.
- */
+/** Wysyła żądanie do API CRM i zwraca odczytaną odpowiedź */
 export async function crmFetch<T>(
   path: string,
   { searchParams, ...init }: CrmFetchInit = {},

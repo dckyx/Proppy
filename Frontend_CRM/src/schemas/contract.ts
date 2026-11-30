@@ -4,7 +4,7 @@ import type {
   ContractFormState,
 } from "@/components/crm/contracts/ContractForm";
 
-/** Formularz umowy — zgodny z modelem AgencyContract / API CRM. */
+/** Formularz umowy */
 export const contractFormSchema = z
   .object({
     client: z.number().int().positive({ error: "Wybierz klienta" }),
@@ -39,7 +39,7 @@ export const contractFormSchema = z
     },
   );
 
-/** Sprawdza formularz; zwraca błędy pól (pusty obiekt = poprawny). */
+/** Sprawdza formularz i zwraca błędy pól (pusty obiekt oznacza, że wszystko jest dobrze) */
 export function validateContractForm(form: ContractFormState): ContractFormErrors {
   const parsed = contractFormSchema.safeParse({
     client: form.client ? Number(form.client) : NaN,

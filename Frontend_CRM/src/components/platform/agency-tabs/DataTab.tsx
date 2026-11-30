@@ -1,6 +1,4 @@
-/**
- * Zakładka „Dane” panelu biura.
- */
+/** Zakładka "Dane" w panelu biura */
 "use client";
 
 import { ExternalLink } from "lucide-react";

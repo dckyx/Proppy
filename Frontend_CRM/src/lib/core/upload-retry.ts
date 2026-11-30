@@ -1,6 +1,4 @@
-/**
- * Upload z ponawianiem przy błędzie sieci / 5xx oraz blokadą w trybie offline.
- */
+/** Wgrywanie plików z ponawianiem przy błędzie sieci lub 5xx i z blokadą */
 
 import {
   isOffline,
@@ -28,9 +26,7 @@ function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-/**
- * Wykonuje `fn` z ponowieniami. `fn` powinno rzucać obiekt z `status` albo Error.
- */
+/** Wykonuje `fn` z ponowieniami */
 export async function withUploadRetry<T>(
   fn: () => Promise<T>,
   opts: RetryOptions = {},

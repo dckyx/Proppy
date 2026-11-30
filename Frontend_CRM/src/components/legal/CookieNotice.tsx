@@ -1,9 +1,4 @@
-/**
- * Baner zgód na cookies (strona główna platformy i strony biur).
- * Opt-in: „Zezwól na wszystkie”, „Odrzuć wszystkie” (równorzędne) i „Spersonalizuj”.
- * Niezbędne cookies działają zawsze. Po wyborze zostaje mała ikona,
- * z której zgodę można w każdej chwili zmienić lub wycofać.
- */
+/** Baner zgód na cookies (strona główna platformy i strony biur) */
 "use client";
 
 import { Switch } from "@/components/ui/Switch";
@@ -72,7 +67,7 @@ export function CookieNotice({
     },
   });
 
-  // Okno ustawień można otworzyć z polityki; zapamiętane wybory trafiają do przełączników.
+  // okno ustawień można otworzyć z polityki
   useEffect(
     () =>
       onOpenCookieSettings(() => {
@@ -103,7 +98,7 @@ export function CookieNotice({
   const primaryBtn = saas
     ? "bg-[#1e3a5f] text-white hover:bg-[#16304f] dark:bg-[#9ec5e8] dark:text-[#0b1322] dark:hover:bg-white"
     : "bg-primary text-background hover:opacity-90";
-  // „Odrzuć” ma tę samą wagę wizualną co „Zezwól”: zgoda nie może być łatwiejsza niż odmowa.
+  // "Odrzuć" wygląda tak samo ważnie jak "Zezwól", bo zgoda nie może być łatwiejsza niż odmowa
   const outlineBtn = saas
     ? "border border-[#1e3a5f] text-[#1e3a5f] hover:bg-[#1e3a5f]/5 dark:border-stone-400 dark:text-stone-100 dark:hover:bg-white/10"
     : "border border-primary text-primary hover:bg-primary/5";

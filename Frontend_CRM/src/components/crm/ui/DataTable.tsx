@@ -1,10 +1,4 @@
-/**
- * Tabela danych w panelu CRM z obsługą stanów ładowania i pustej listy.
- *
- * Na szerokim ekranie to zwykła tabela. Na telefonie każdy wiersz zamienia się
- * w kartę: pierwsza kolumna jako tytuł, pozostałe jako pary „nagłówek – wartość”,
- * a kolumny bez nagłówka (np. przyciski akcji) trafiają do prawego górnego rogu.
- */
+/** Tabela danych w panelu CRM z obsługą ładowania i pustej listy */
 "use client";
 
 import type { KeyboardEvent, ReactNode } from "react";
@@ -30,6 +24,8 @@ type DataTableProps<T> = {
   emptyAction?: ReactNode;
   emptyIcon?: LucideIcon;
   onRowClick?: (row: T) => void;
+  /** Dodatkowe klasy wiersza, np. do wyróżnienia (pasek akcentu po lewej) */
+  rowClassName?: (row: T) => string;
 };
 
 export function DataTable<T>({
@@ -42,6 +38,7 @@ export function DataTable<T>({
   emptyAction,
   emptyIcon,
   onRowClick,
+  rowClassName,
 }: DataTableProps<T>) {
   const { locale } = useLocale();
   const t = copy(locale, {
@@ -69,7 +66,7 @@ export function DataTable<T>({
     );
   }
 
-  // Kolumny bez nagłówka to akcje; pierwsza z nagłówkiem jest tytułem karty.
+  // kolumny bez nagłówka to akcje, a pierwsza z nagłówkiem jest tytułem karty
   const titleColumn = columns.find((c) => c.header) ?? columns[0];
   const actionColumns = columns.filter((c) => !c.header);
   const detailColumns = columns.filter((c) => c.header && c !== titleColumn);
@@ -87,7 +84,6 @@ export function DataTable<T>({
 
   return (
     <>
-      {/* Telefon: karty */}
       <ul className="space-y-2.5 md:hidden">
         {rows.map((row, index) => (
           <li
@@ -97,6 +93,7 @@ export function DataTable<T>({
             className={[
               "animate-row-in rounded-agency border border-primary/10 bg-background p-4 shadow-sm",
               onRowClick ? "cursor-pointer active:bg-primary/[0.03]" : "",
+              rowClassName?.(row) ?? "",
             ].join(" ")}
           >
             <div className="flex items-start justify-between gap-3">
@@ -125,7 +122,6 @@ export function DataTable<T>({
         ))}
       </ul>
 
-      {/* Komputer: tabela */}
       <div className="hidden overflow-hidden rounded-agency border border-primary/10 bg-background shadow-sm md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
@@ -153,6 +149,7 @@ export function DataTable<T>({
                     onRowClick
                       ? "cursor-pointer hover:bg-primary/[0.04] focus-visible:bg-primary/[0.04]"
                       : "hover:bg-primary/[0.02]",
+                    rowClassName?.(row) ?? "",
                   ].join(" ")}
                 >
                   {columns.map((col) => (

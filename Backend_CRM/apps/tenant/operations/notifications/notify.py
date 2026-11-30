@@ -1,4 +1,4 @@
-"""Pomocnicze: powiadomienia CRM + wpisy audytu."""
+"""Funkcje pomocnicze do powiadomień CRM i wpisów audytu."""
 
 from __future__ import annotations
 
@@ -63,10 +63,7 @@ def notify_staff(
     email_subject: str = "",
     email_message: str = "",
 ) -> int:
-    """Powiadom adminów (+ opcjonalnie agenta oferty).
-
-    Z `email_kind` (np. "leads") wysyła też e-mail tym, którzy go nie wyłączyli.
-    """
+    """Powiadamia adminów (i opcjonalnie agenta oferty)."""
     qs = User.objects.filter(
         deleted_at__isnull=True,
         is_active=True,
@@ -106,7 +103,7 @@ def mark_notification_read(notification: Notification) -> Notification:
 
 
 def _json_safe(val: Any) -> Any:
-    """Wartości pod JSONField (psycopg nie serializuje Decimal/UUID)."""
+    """Zamienia wartości na takie, które da się zapisać w JSONField (psycopg nie zapisze Decimal ani UUID)."""
     if val is None or isinstance(val, (bool, int, float, str)):
         return val
     if isinstance(val, Decimal):

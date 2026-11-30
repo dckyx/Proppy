@@ -1,6 +1,4 @@
-/**
- * Moduły strony publicznej: featured, listings, filters, map.
- */
+/** Moduły strony publicznej: featured, listings, filters, map */
 import Link from "next/link";
 import { Suspense } from "react";
 import { EditableText } from "@/components/site/editor/EditableText";
@@ -166,7 +164,7 @@ export function MapModule(ctx: ModuleCtx<"map">) {
           }
         >
           <PropertyMap
-            // Zmiana „otwarta od razu” w edytorze → nowy stan początkowy.
+            // zmiana ustawienia "otwarta od razu" w edytorze ustawia nowy stan początkowy
             key={p.openByDefault ? "open" : "closed"}
             properties={mapProperties ?? properties}
             defaultOpen={!!p.openByDefault}

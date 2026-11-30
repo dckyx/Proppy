@@ -1,7 +1,4 @@
-/**
- * Filtry ofert na stronie publicznej — stan klienta bez nawigacji Next,
- * żeby zmiany działały w czasie rzeczywistym (mapa + lista).
- */
+/** Filtry ofert na stronie publicznej */
 
 import type { PropertyListItem } from "@/types";
 import {
@@ -19,7 +16,7 @@ import {
 
 type Listener = () => void;
 
-/** Publiczna strona — bez filtra statusu w UI (katalog = aktywne oferty). */
+/** Strona publiczna */
 const DEFAULT: PropertyFilters = {};
 
 let filters: PropertyFilters = { ...DEFAULT };
@@ -53,7 +50,7 @@ export function subscribeOffersFilters(listener: Listener): () => void {
   };
 }
 
-/** Seed z URL / SSR — tylko jeśli jeszcze nie ruszano filtrów. */
+/** Dane początkowe z adresu albo z serwera */
 export function seedOffersFilters(initial: PropertyFilters): void {
   if (seeded) return;
   filters = withoutMapArea({ ...DEFAULT, ...initial });
@@ -73,7 +70,7 @@ function inArea(item: PropertyListItem, area: OffersMapArea): boolean {
   return distanceKm(area, { lat: c[1], lng: c[0] }) <= area.radiusKm + 0.01;
 }
 
-/** Czy oferta pasuje do filtrów + opcjonalnego obszaru mapy. */
+/** Sprawdza, czy oferta pasuje do filtrów i opcjonalnego obszaru mapy */
 export function propertyMatchesFilters(
   item: PropertyListItem,
   f: PropertyFilters,
@@ -121,7 +118,7 @@ export function filterProperties(
   return items.filter((p) => propertyMatchesFilters(p, f, area));
 }
 
-/** Zapisuje filtry + obszar mapy do paska adresu (bez soft-navigation). */
+/** Zapisuje filtry i obszar mapy w pasku adresu (bez przejścia Next.js) */
 export function syncOffersUrl(nextFilters?: PropertyFilters): void {
   const f = nextFilters ?? filters;
   const area = getOffersMapArea();

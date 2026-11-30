@@ -1,13 +1,10 @@
-/**
- * Porównanie oferty z wymaganiami klienta w narzędziu matchingu.
- * Odchylenie >15% → bad (czerwony), ≤15% poza zakresem → warn (żółty).
- */
+/** Porównanie oferty z wymaganiami klienta w narzędziu dopasowań */
 
 export type MatchFit = "ok" | "warn" | "bad" | "na";
 
 const DEVIATION_WARN = 0.15;
 
-/** Klasy widoczne w trybie jasnym i ciemnym. */
+/** Klasy widoczne w trybie jasnym i ciemnym */
 export function matchFitTone(fit: MatchFit): string {
   switch (fit) {
     case "ok":
@@ -21,10 +18,7 @@ export function matchFitTone(fit: MatchFit): string {
   }
 }
 
-/**
- * Wartość względem [min, max].
- * Poniżej min / powyżej max: warn jeśli odchylenie ≤15%, bad jeśli >15%.
- */
+/** Wartość względem przedziału [min, max] */
 export function compareToRange(
   value: number | null | undefined,
   min: number | null | undefined,

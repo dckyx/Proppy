@@ -1,6 +1,4 @@
-"""
-Publiczne API platformy SaaS (schemat public): signup biura + lista agencji.
-"""
+"""Publiczne API platformy SaaS: rejestracja biura i lista biur."""
 
 from __future__ import annotations
 
@@ -21,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class ContactRequestView(APIView):
-    """POST - formularz kontaktowy ze strony platformy. Biura zakłada administrator, nie klient."""
+    """POST przyjmuje formularz kontaktowy ze strony platformy. Biura zakłada administrator, a nie klient."""
 
     authentication_classes = []
     permission_classes = []

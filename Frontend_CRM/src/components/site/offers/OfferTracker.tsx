@@ -1,8 +1,4 @@
-/**
- * Działa tylko po zgodzie na cookies analityczne: zlicza wyświetlenie oferty
- * (anonimowy identyfikator w cookie proppy_vid) i zapisuje ją na liście „ostatnio oglądane”.
- * Bez zgody nie robi nic i nie zapisuje niczego na urządzeniu.
- */
+/** Działa tylko po zgodzie na cookies analityczne i zlicza wyświetlenie oferty */
 "use client";
 
 import { useEffect } from "react";
@@ -17,7 +13,7 @@ export function OfferTracker({ propertyId }: { propertyId: number }) {
   useEffect(() => {
     if (!ready) return;
     if (!allowed) {
-      // Zgoda cofnięta lub nieudzielona: usuwamy to, co zapisaliśmy wcześniej.
+      // zgoda cofnięta albo niedana, więc usuwamy to, co zapisaliśmy wcześniej
       clearVisitorId();
       clearRecent();
       return;

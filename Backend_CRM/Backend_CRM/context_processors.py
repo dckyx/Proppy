@@ -1,5 +1,5 @@
 def platform_tenant(request):
-    """Stan przełączania tenanta (superużytkownik platformy) — do szablonów."""
+    """Funkcja dodaje do szablonów informację, czy superużytkownik platformy wszedł na jakieś biuro."""
     tenant = getattr(request, "platform_tenant", None)
     return {
         "platform_tenant_access": getattr(request, "platform_tenant_access", False),

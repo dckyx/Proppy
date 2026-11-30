@@ -1,4 +1,4 @@
-"""Zapis ofert: tworzenie i aktualizacja oferty z danymi typu, lokalizacją i słownikami."""
+"""Zapis ofert: tworzenie i zmiana oferty razem z danymi typu, lokalizacją i słownikami."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from apps.tenant.properties.crm_serializers import _coords_to_point, _plain_text
 
 
 def missing_for_activation(prop) -> list[str]:
-    """Braki, które blokują wyjście ze szkicu (nazwy pól po polsku)."""
+    """Zwraca braki, które blokują wyjście ze szkicu (nazwy pól po polsku)."""
     missing = []
     if not _plain_text(prop.description):
         missing.append("opis")
@@ -71,7 +71,7 @@ def upsert_location(prop: Property, location: dict | None) -> None:
         return
     point = _coords_to_point(location.get("coordinates"))
     if point is None:
-        # Brak pinu — punkt w centrum Polski (pole GIS wymaga współrzędnych)
+        # brak pinezki, więc dajemy punkt w środku Polski, bo pole GIS wymaga współrzędnych
         point = Point(19.48, 52.069, srid=4326)
     defaults = {
         "city": city[:100],
@@ -108,7 +108,7 @@ def create_typed_property(*, owner, agent, data: dict) -> Property:
     ptype = data["property_type"]
     price = _num(data["price"])
     currency = data.get("currency") or "PLN"
-    # Uproszczony przelicznik na PLN (praca inżynierska)
+    # uproszczony przelicznik na PLN (praca inżynierska)
     price_pln = price if currency == "PLN" else price * 4.0
 
     shared = {
@@ -200,15 +200,13 @@ def update_typed_property(prop: Property, data: dict) -> Property:
             prop.price if prop.currency == "PLN" else prop.price * 4.0
         )
 
-    # Zmiana statusu przez osobny endpoint — tutaj ignorujemy
+    # status zmienia się osobnym endpointem, więc tutaj go pomijamy
     if "status" in data and data["status"] and data["status"] == prop.status:
         pass
 
     prop.save()
 
-    # Multi-table inheritance: Flat/House/Plot dziedziczą po Property.
-    # Prefetchowane dziecko ma starą kopię pól rodzica — zwykłe .save()
-    # nadpisałoby właśnie zapisany tytuł/cenę. Zapisujemy tylko kolumny dziecka.
+    # dziedziczenie wielotabelowe: Flat, House i Plot dziedziczą po Property
     ptype = prop.property_type
     if ptype == "flat" and data.get("flat") is not None:
         flat = getattr(prop, "propertyflat", None)

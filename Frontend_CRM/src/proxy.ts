@@ -1,9 +1,4 @@
-/**
- * Proxy Next.js (dawniej middleware) — routing po hoście.
- *
- * - domena główna → SaaS (/saas)
- * - subdomena biura → strona publiczna (/site) albo CRM (/crm)
- */
+/** Proxy Next.js (dawniej middleware) */
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -12,7 +7,7 @@ import { setAuthCookies } from "@/lib/auth/cookies";
 import { refreshAccessToken } from "@/lib/auth/silent-refresh";
 import { parseHost, TENANT_HEADERS } from "@/lib/core/host";
 
-/** Dopina nagłówki tenanta (kind / slug / host) do requestu. */
+/** Dopina nagłówki biura (kind, slug, host) do żądania */
 function withTenant(request: NextRequest, host: string) {
   const tenant = parseHost(host, ROOT_DOMAIN);
   const headers = new Headers(request.headers);
@@ -29,7 +24,7 @@ function withTenant(request: NextRequest, host: string) {
     headers.delete(TENANT_HEADERS.slug);
   }
 
-  // Nagłówki ustawia tylko proxy (klient nie może ich podstawić).
+  // nagłówki ustawia tylko proxy (klient nie może ich podstawić)
   if (tenant.kind === "tenant" && tenant.custom) {
     headers.set(TENANT_HEADERS.custom, "1");
   } else {
@@ -62,15 +57,12 @@ function redirectRoot(request: NextRequest) {
   return NextResponse.redirect(`${request.nextUrl.protocol}//${root}/`);
 }
 
-/** Ścieżki panelu (z aliasami /panel i /app) oraz jego API. */
+/** Ścieżki panelu (z aliasami /panel i /app) i jego API */
 function isCrmPath(path: string): boolean {
   return /^\/(crm|panel|app|api\/crm)(\/|$)/.test(path);
 }
 
-/**
- * Token dostępu żyje krótko. Gdy ciasteczko dostępu wygasło, a odświeżające jeszcze
- * jest ważne, odnawiamy dostęp tutaj, zanim żądanie trafi do strony lub API.
- */
+/** Token dostępu żyje krótko */
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? ROOT_DOMAIN;
   const path = request.nextUrl.pathname;
@@ -101,13 +93,12 @@ function route(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const tenant = parseHost(host, ROOT_DOMAIN);
 
-  // Zarezerwowane schematy PostGIS — nie są biurami
+  // zarezerwowane schematy PostGIS
   if (tenant.kind === "reserved") {
     return redirectRoot(request);
   }
 
-  // Panel administratora platformy: tylko pod ukrytym adresem na domenie głównej.
-  // Wewnętrzna ścieżka nie jest dostępna wprost.
+  // panel administratora platformy: tylko pod ukrytym adresem na domenie
   if (path.startsWith("/platform-console")) {
     return new NextResponse(null, { status: 404 });
   }
@@ -121,13 +112,12 @@ function route(request: NextRequest) {
     return response;
   }
 
-  // Domena klienta obsługuje tylko stronę publiczną. CRM i jego API są wyłącznie
-  // pod adresem platformy (biuro.<domena>/crm).
+  // domena klienta obsługuje tylko stronę publiczną
   if (tenant.kind === "tenant" && tenant.custom && isCrmPath(path)) {
     return new NextResponse(null, { status: 404 });
   }
 
-  // Statyczne / API — tylko dopnij nagłówki tenanta
+  // pliki statyczne i API
   if (
     path.startsWith("/_next") ||
     path.startsWith("/api") ||
@@ -137,7 +127,7 @@ function route(request: NextRequest) {
     return next(request, host);
   }
 
-  // Już wewnętrzne ścieżki /saas | /site | /crm
+  // już wewnętrzne ścieżki /saas, /site i /crm
   if (
     path.startsWith("/saas") ||
     path.startsWith("/site") ||
@@ -153,7 +143,7 @@ function route(request: NextRequest) {
       return NextResponse.redirect(new URL("/", request.url));
     }
 
-    // Prosta bramka CRM: bez ciasteczka JWT → logowanie
+    // prosta bramka CRM: bez ciasteczka JWT przekierowanie do logowania
     if (tenant.kind === "tenant" && path.startsWith("/crm")) {
       const isLogin =
         path === "/crm/login" ||
@@ -163,8 +153,7 @@ function route(request: NextRequest) {
         request.cookies.get(AUTH_COOKIES.access)?.value,
       );
 
-      // Tylko wymuś login gdy brak JWT. Nie bounce'uj login→dashboard
-      // wyłącznie po ciasteczku — przy martwym Django /me pada i powstaje pętla 307.
+      // wymuszamy logowanie tylko wtedy, gdy brakuje JWT
       if (!isLogin && !hasAccess) {
         const login = new URL("/crm/login", request.url);
         login.searchParams.set("next", path);
@@ -175,7 +164,7 @@ function route(request: NextRequest) {
     return next(request, host);
   }
 
-  // Domena platformy SaaS
+  // domena platformy SaaS
   if (tenant.kind === "saas") {
     if (
       path.startsWith("/crm") ||
@@ -187,7 +176,7 @@ function route(request: NextRequest) {
     return rewrite(request, host, path === "/" ? "/saas" : `/saas${path}`);
   }
 
-  // Subdomena biura — strona WWW albo aliasy do CRM
+  // subdomena biura
   if (path.startsWith("/panel") || path.startsWith("/app")) {
     return rewrite(
       request,

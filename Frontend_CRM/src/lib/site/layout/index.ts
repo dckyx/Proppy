@@ -1,14 +1,4 @@
-/**
- * Układ strony publicznej biura: moduły per strona.
- *
- * Układ jest zapisywany w Agency.site_layout (JSON) jako
- *   { pages: { home: SiteModule[], about: ..., contact: ..., privacy: ... } }
- * Stary format { homepage: [...] } jest nadal wczytywany (migracja w normalizeSiteLayout).
- * Każdy moduł ma typ, treść (props) i styl (style).
- *
- * Podział: model (typy), meta (stałe), fields (formularz), factory (domyślne wartości),
- * normalize (wczytanie i zapis), operations (zmiany na liście).
- */
+/** Układ strony publicznej biura: moduły każdej strony */
 
 export * from "./model";
 export * from "./meta";

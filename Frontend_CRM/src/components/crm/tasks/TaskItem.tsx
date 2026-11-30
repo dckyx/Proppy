@@ -13,7 +13,7 @@ type TaskItemProps = {
   onDelete: (id: number) => void;
 };
 
-/** Jeden wiersz zadania: pole ukończenia, tytuł, termin i powiązania. */
+/** Jeden wiersz zadania: pole ukończenia, tytuł, termin i powiązania */
 export function TaskItem({ task, busy, onToggle, onDelete }: TaskItemProps) {
   const due = dueLabel(task);
   const overdue = due?.tone === "danger";

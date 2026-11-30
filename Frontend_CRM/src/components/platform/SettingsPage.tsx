@@ -1,4 +1,4 @@
-/** Ustawienia platformy oraz bezpieczeństwo konta administratora (hasło, odciski palca). */
+/** Ustawienia platformy i bezpieczeństwo konta administratora (hasło i odciski palca) */
 "use client";
 
 import { Fingerprint, Trash2 } from "lucide-react";

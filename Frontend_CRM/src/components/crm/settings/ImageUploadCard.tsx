@@ -1,4 +1,4 @@
-/** Karta wgrywania pojedynczej grafiki biura (logo albo grafika znaku wodnego). */
+/** Karta wgrywania jednej grafiki biura (logo albo grafika znaku wodnego) */
 "use client";
 
 import { useRef, useState } from "react";

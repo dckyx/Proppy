@@ -1,4 +1,4 @@
-/** Panel administratora platformy: bramka logowania, układ z paskiem bocznym i strony. */
+/** Panel administratora platformy: logowanie, układ z menu bocznym i strony */
 "use client";
 
 import {

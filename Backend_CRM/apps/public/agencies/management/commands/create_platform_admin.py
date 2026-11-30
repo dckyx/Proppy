@@ -1,6 +1,6 @@
-"""Zakłada (lub aktualizuje) konto administratora platformy - jedyne, bez kreatora w przeglądarce.
+"""Zakłada (lub zmienia) konto administratora platformy - jedyne, bez kreatora w przeglądarce.
 
-    python manage.py create_platform_admin --username hubert          # hasło zapytane w terminalu
+    python manage.py create_platform_admin --username hubert          # hasło poda się w terminalu
     python manage.py create_platform_admin --username hubert --reset-fingerprints   # np. po utracie telefonu
 
 Pierwszy odcisk palca urządzenie zapisze przy pierwszym logowaniu w panelu.
@@ -36,7 +36,7 @@ class Command(BaseCommand):
         if err:
             raise CommandError(err)
 
-        # Jedno konto: istniejące zostaje nadpisane (nowy login i hasło).
+        # jest tylko jedno konto, więc istniejące zostaje nadpisane (nowy login i hasło)
         admin = PlatformAdmin.objects.first() or PlatformAdmin()
         admin.username = username
         admin.set_password(password)

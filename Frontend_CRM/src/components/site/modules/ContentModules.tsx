@@ -1,6 +1,4 @@
-/**
- * Moduły strony publicznej: text, image, stats, cta.
- */
+/** Moduły strony publicznej: text, image, stats, cta */
 import Link from "next/link";
 import { ImageIcon } from "lucide-react";
 import { EditableText } from "@/components/site/editor/EditableText";
@@ -54,7 +52,7 @@ export function ImageModule(ctx: ModuleCtx<"image">) {
   } = ctx;
   const p = module.props;
   const right = p.imagePosition === "right";
-  // Mały: miniatura; średni: pół na pół; duży: szerokie zdjęcie nad tekstem.
+  // mały: miniatura, średni: pół na pół, duży: szerokie zdjęcie nad tekstem
   const grid =
     size === "small"
       ? right
@@ -76,7 +74,7 @@ export function ImageModule(ctx: ModuleCtx<"image">) {
       >
         <div className={right && size !== "large" ? "md:order-last" : ""}>
           {p.imageUrl ? (
-            // Zwykłe <img> — adres podaje użytkownik, dowolna domena.
+            // zwykłe <img>
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={p.imageUrl}
@@ -141,7 +139,7 @@ export function StatsModule(ctx: ModuleCtx<"stats">) {
   const p = module.props;
   const items = Array.isArray(p.items) ? p.items : [];
 
-  // Mały: jeden pasek „liczba + opis” obok siebie.
+  // mały: jeden pasek, w którym liczba i opis są obok siebie
   if (size === "small") {
     return (
       <ModuleFrame style={style}>
@@ -251,7 +249,7 @@ export function CtaModule(ctx: ModuleCtx<"cta">) {
     </Link>
   ) : null;
 
-  // Mały: pasek — tekst po lewej, przycisk po prawej.
+  // mały: pasek
   if (size === "small") {
     return (
       <ModuleFrame
@@ -281,7 +279,7 @@ export function CtaModule(ctx: ModuleCtx<"cta">) {
     );
   }
 
-  // Duży: wyśrodkowany baner niezależnie od wyrównania.
+  // duży: wyśrodkowany baner bez względu na wyrównanie
   const large = size === "large";
   return (
     <ModuleFrame

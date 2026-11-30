@@ -1,11 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTenantBootstrap } from "@/lib/site/tenant";
 
-/**
- * CRM tylko dla istniejącego tenanta.
- * Middleware traktuje każdą poprawną subdomenę jako biuro — tu
- * weryfikujemy bootstrap z API (jak na stronie publicznej).
- */
+/** CRM działa tylko dla istniejącego biura */
 export default async function CrmLayout({
   children,
 }: {

@@ -1,6 +1,6 @@
 "use client";
 
-/** Cykl życia statusu umowy wg dozwolonych przejść z API. */
+/** Etapy statusu umowy według dozwolonych przejść z API */
 
 import {
   CONTRACT_STATUS_ORDER,

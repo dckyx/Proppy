@@ -1,12 +1,4 @@
-/**
- * „Mój profil” - rozbudowane okno edycji konta zalogowanego użytkownika,
- * otwierane z menu w prawym górnym rogu.
- *
- * Jeden widok: zdjęcie, imię, nazwisko, telefon, prywatny e-mail oraz sekcja
- * hasła. Zmiana hasła = nowe hasło tymczasowe wysłane na prywatny e-mail i
- * wylogowanie. Zmiana samego prywatnego e-maila (na niego idą resety haseł)
- * wymaga obecnego hasła.
- */
+/** Okno "Mój profil" do edycji konta zalogowanego użytkownika */
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -48,7 +40,6 @@ export function ProfileDialog({ onClose }: { onClose: () => void }) {
 
   const [saving, setSaving] = useState(false);
 
-  // --- Dane ---
   const [firstName, setFirstName] = useState(user?.first_name ?? "");
   const [lastName, setLastName] = useState(user?.last_name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
@@ -64,7 +55,6 @@ export function ProfileDialog({ onClose }: { onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
 
-  // --- Hasło ---
   const [confirmingPw, setConfirmingPw] = useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
 
@@ -213,7 +203,6 @@ export function ProfileDialog({ onClose }: { onClose: () => void }) {
       footer={footer}
     >
       <div className="space-y-5">
-        {/* Nagłówek profilu */}
         <div className="flex items-center gap-4">
           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full">
             <AnimatePresence mode="wait" initial={false}>

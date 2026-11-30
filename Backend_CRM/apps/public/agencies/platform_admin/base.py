@@ -1,4 +1,4 @@
-"""Wspólne elementy panelu platformy: bazowy widok z kontrolą dostępu i dziennik zdarzeń."""
+"""Wspólne rzeczy panelu platformy: bazowy widok z kontrolą dostępu i dziennik zdarzeń."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ AUDIT_KEEP = 2000
 
 
 def _audit(request, action: str, target: str = "", detail: str = "") -> None:
-    """Zapisuje zdarzenie w dzienniku (best effort - awaria dziennika nie psuje operacji)."""
+    """Zapisuje zdarzenie w dzienniku. Jeśli się nie uda, operacja i tak przechodzi dalej."""
     try:
         log = PlatformAuditLog.objects.create(
             action=action, target=target[:255], detail=detail[:500], ip=client_ip(request) or None
@@ -36,7 +36,7 @@ def _audit(request, action: str, target: str = "", detail: str = "") -> None:
 
 
 class AdminView(APIView):
-    """Baza widoków chronionych sesją administratora platformy."""
+    """Bazowy widok dla wszystkich widoków, które wymagają sesji administratora platformy."""
 
     authentication_classes: list = []
     permission_classes = [pa.IsPlatformAdmin]

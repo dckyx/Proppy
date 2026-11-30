@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Lista ofert filtruje się po stronie klienta (filtry + obszar mapy)
- * w czasie rzeczywistym — bez przeładowania strony.
- */
+/** Lista ofert filtruje się na żywo w przeglądarce (filtry i obszar mapy) */
 
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -60,7 +57,7 @@ export function MapFilteredListings({
 }) {
   const { t } = useLocale();
 
-  // Seed synchronicznie na kliencie — spójna hydracja z SSR.
+  // dane początkowe od razu w przeglądarce
   if (typeof window !== "undefined") {
     seedOffersFilters(initialFilters);
   }

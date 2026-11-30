@@ -1,8 +1,4 @@
-/**
- * Nakładka na mapę: dopóki użytkownik jej nie kliknie, blokuje interakcję (przewijanie
- * strony nie „wpada” w mapę, nie przesuwa się pinezka przez przypadek). Po opuszczeniu
- * mapy blokada wraca. Wspólna dla strony biura i panelu CRM.
- */
+/** Nakładka na mapę, która blokuje ją dopóki użytkownik jej nie kliknie (żeby mapa nie przechwytywała przewijania strony) */
 "use client";
 
 import { MousePointerClick } from "lucide-react";

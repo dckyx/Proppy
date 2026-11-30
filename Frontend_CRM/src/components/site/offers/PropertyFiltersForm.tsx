@@ -57,7 +57,7 @@ const SIZE_CLASS: Record<
 
 type FiltersLayout = "page" | "sidebar";
 
-/** Główne filtry — zmiany od razu filtrują listę i mapę (bez „Szukaj”). */
+/** Główne filtry ofert na stronie publicznej */
 export function PropertyFiltersForm({
   size = "medium",
   title,
@@ -76,7 +76,7 @@ export function PropertyFiltersForm({
   const searchParams = useSearchParams();
   const cityTimer = useRef<number | null>(null);
 
-  // Stabilny snapshot SSR — nowy obiekt w getServerSnapshot = infinite loop.
+  // stały stan początkowy z serwera
   const searchKey = searchParams.toString();
   const serverFilters = useMemo(
     () => filtersFromSearchParams(new URLSearchParams(searchKey)),
@@ -118,7 +118,7 @@ export function PropertyFiltersForm({
         setFilters(next);
         if (cityTimer.current) window.clearTimeout(cityTimer.current);
         cityTimer.current = window.setTimeout(() => {
-          // Wpisanie miasta → przełączenie z mapy na wyszukiwanie tekstowe.
+          // wpisanie miasta przełącza z mapy na wyszukiwanie tekstowe
           if (String(value ?? "").trim()) {
             setOffersMapArea(null);
           }

@@ -1,6 +1,4 @@
-/**
- * Wywołania API zadań CRM przez proxy Next (/api/crm/...).
- */
+/** Wywołania API zadań w CRM przez proxy Next (/api/crm/...) */
 
 import type { Task } from "@/types/crm";
 import { crmFetch } from "@/lib/crm/http";
@@ -19,7 +17,6 @@ export function listTasks(
     property?: number | string;
     agent?: number | string;
     q?: string;
-    /** Zakres terminu (ISO) — zadania bez terminu są pomijane. */
     due_from?: string;
     due_to?: string;
   } = {},

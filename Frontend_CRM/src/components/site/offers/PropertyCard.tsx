@@ -12,12 +12,7 @@ import { Photo } from "@/components/ui/Photo";
 import { useLocale } from "@/lib/i18n";
 import type { PropertyListItem } from "@/types";
 
-/**
- * Wariant karty — zależy od rozmiaru modułu ofert:
- *  - compact: wiersz listy (miniatura + dane),
- *  - card:    zwykła karta w siatce,
- *  - large:   duża karta z wyższym zdjęciem i krótkim opisem.
- */
+/** Wariant karty zależy od rozmiaru modułu ofert */
 export type PropertyCardVariant = "compact" | "card" | "large";
 
 type PropertyCardProps = {
@@ -55,7 +50,7 @@ function Badges({
   );
 }
 
-/** Zdjęcie jako prawdziwy <img> (zamiast tła CSS): leniwe ładowanie i srcset. */
+/** Zdjęcie jako zwykły <img> (zamiast tła CSS), dzięki temu ładuje się leniwie i ma srcset */
 function CardImage({
   item,
   sizes,
@@ -84,7 +79,7 @@ function PropertyCardInner({
   priority = false,
 }: PropertyCardProps) {
   const { locale, t } = useLocale();
-  // Bez zdjęcia — gradient w kolorach biura.
+  // bez zdjęcia
   const fallbackClass = mainImage(item)
     ? ""
     : "bg-gradient-to-br from-primary to-secondary";
@@ -133,7 +128,7 @@ function PropertyCardInner({
       >
         <CardImage
           item={item}
-          // Szerokość karty na stronie (kontener ma ograniczoną szerokość).
+          // szerokość karty na stronie (kontener ma ograniczoną szerokość)
           sizes={
             large
               ? "(min-width: 1024px) 560px, 100vw"
@@ -167,7 +162,7 @@ function PropertyCardInner({
   );
 }
 
-/** Karta oferty z serduszkiem „ulubione” w prawym górnym rogu. */
+/** Karta oferty z serduszkiem "ulubione" w prawym górnym rogu */
 export function PropertyCard(props: PropertyCardProps) {
   const compact = props.variant === "compact";
   return (

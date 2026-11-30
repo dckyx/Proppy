@@ -1,4 +1,4 @@
-/** Widżet pulpitu: trend średnich cen za m² w mieście (dane NBP wprowadzane przez platformę). */
+/** Widżet pulpitu z trendem średnich cen za m² w mieście */
 "use client";
 
 import { useEffect, useMemo, useState } from "react";

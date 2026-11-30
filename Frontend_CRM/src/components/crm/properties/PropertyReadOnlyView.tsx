@@ -1,8 +1,4 @@
-/**
- * Podgląd oferty tylko do odczytu - dla agenta, który nie jest jej opiekunem.
- * Układ i galeria (miniatury, strzałki, powiększanie) są takie jak na stronie
- * publicznej biura. Administrator i opiekun dostają pełny formularz edycji.
- */
+/** Podgląd oferty tylko do odczytu, dla agenta, który nie jest jej opiekunem */
 "use client";
 
 import Link from "next/link";
@@ -38,7 +34,7 @@ function names(list: { name: string }[] | undefined): string[] {
 export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
   const { t, locale } = useLocale();
   const pd = (key: string) => t(`public.propertyDetail.${key}`);
-  /** Etykieta znanej wartości (np. finish.good); nieznane zostają bez zmian. */
+  /** Zwraca opis znanej wartości (np. finish.good), a nieznane zostawia bez zmian */
   const val = (group: string, value: unknown) => {
     if (value === null || value === undefined || value === "") return null;
     const raw = String(value);
@@ -116,7 +112,7 @@ export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
       </div>
 
       <header className="space-y-3">
-        <p className="text-sm font-medium uppercase tracking-wider text-accent">
+        <p className="text-sm font-medium uppercase tracking-wider text-primary">
           {[
             transactionLabel(prop.transaction_type, locale),
             propertyTypeLabel(prop.property_type, locale),
@@ -129,7 +125,7 @@ export function PropertyReadOnlyView({ prop }: { prop: CrmPropertyDetail }) {
         <h1 className="font-heading text-3xl font-semibold text-foreground sm:text-4xl">
           {prop.title}
         </h1>
-        <p className="text-2xl font-semibold text-secondary">
+        <p className="text-2xl font-semibold text-primary">
           {formatPrice(prop.price, prop.currency, locale)}
           <span className="ml-3 text-base font-normal text-foreground/50">
             {prop.area} m²

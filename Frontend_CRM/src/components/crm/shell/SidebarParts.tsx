@@ -1,6 +1,4 @@
-/**
- * Elementy stopki i nagłówków sekcji menu bocznego.
- */
+/** Elementy stopki i nagłówków sekcji menu bocznego */
 "use client";
 
 import Link from "next/link";

@@ -1,7 +1,4 @@
-/**
- * Podpowiedź przy tworzeniu klienta: „taka osoba już jest w bazie”.
- * Niczego nie blokuje — ten sam klient może wrócić np. po kolejną nieruchomość.
- */
+/** Podpowiedź przy tworzeniu klienta, że taka osoba już jest w bazie (niczego nie blokuje) */
 "use client";
 
 import { useEffect, useState } from "react";

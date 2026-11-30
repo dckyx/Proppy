@@ -1,6 +1,4 @@
-/**
- * Wywołania API klientów / wymagań / matchingu przez proxy Next (/api/crm/...).
- */
+/** Wywołania API klientów, wymagań i dopasowań przez proxy Next (/api/crm/...) */
 
 import { crmFetch } from "@/lib/crm/http";
 
@@ -23,9 +21,7 @@ export type CrmClientRequirement = {
   area_max: number | null;
   search_point: { type: "Point"; coordinates: [number, number] } | null;
   radius_km: number | null;
-  /** Obszary na mapie: punkt + promień; oferta pasuje do któregokolwiek. */
   areas?: { lat: number; lng: number; radius_km: number; label: string }[];
-  /** Nazwane lokalizacje; pusta lista = brak ograniczenia nazwą. */
   locations: { city: string; district: string }[];
 };
 
@@ -48,7 +44,6 @@ export type CrmClientListItem = {
 
 export type CrmClientDetail = CrmClientListItem & {
   requirements: CrmClientRequirement | null;
-  /** Agent poprosił o usunięcie, czeka na zatwierdzenie administratora. */
   deletion_pending?: boolean;
 };
 
@@ -61,6 +56,8 @@ export type CrmMatch = {
   property: number;
   score: number;
   notified: boolean;
+  emailed_at?: string | null;
+  pdf_at?: string | null;
   feedback: string;
   client_name: string;
   property_title: string;
@@ -123,10 +120,7 @@ export function updateClient(id: number, body: unknown) {
   });
 }
 
-/**
- * Administrator usuwa od razu (brak treści odpowiedzi); agent składa wniosek,
- * który musi zatwierdzić administrator (`pending_approval`).
- */
+/** Administrator usuwa od razu (odpowiedź jest pusta) */
 export function softDeleteClient(id: number) {
   return crmFetch<{ pending_approval?: boolean; detail?: string } | undefined>(
     `clients/${id}`,
@@ -162,6 +156,18 @@ export function updateMatch(
 ) {
   return crmFetch<CrmMatch>(`matches/${id}`, {
     method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Wysyła klientowi e-mailem zaznaczone dopasowane oferty */
+export function sendMatchesToClient(body: {
+  match_ids: number[];
+  message?: string;
+}) {
+  return crmFetch<{ sent: number; email: string }>("matches/send", {
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });

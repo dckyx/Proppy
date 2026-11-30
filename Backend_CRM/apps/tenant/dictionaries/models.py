@@ -30,10 +30,7 @@ class AdditionalFeature(models.Model):
 
 
 class PropertyMedia(models.Model):
-    """
-    ER: property_media — powiązanie ofert ze słownikiem mediów
-    oraz location_status (na działce / w ulicy / planowane / …).
-    """
+    """Słowniki nieruchomości (np. media) i ich powiązania z ofertami."""
 
     LOCATION_STATUS_CHOICES = (
         ("on_site", "Na działce / w budynku"),
@@ -63,7 +60,7 @@ class PropertyMedia(models.Model):
     )
 
     class Meta:
-        # Zachowaj fizyczną tabelę z pierwotnego M2M / starego through
+        # zostawiamy tabelę z dawnego M2M (starego through)
         db_table = "properties_property_media"
         unique_together = (("property", "media_type"),)
         verbose_name = "Property media"

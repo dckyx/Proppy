@@ -1,6 +1,4 @@
-/**
- * Dziennik audytu (admin) — kto, co i kiedy zmienił; rozwinięcie pokazuje zmienione pola.
- */
+/** Dziennik audytu (admin): kto, co i kiedy zmienił */
 "use client";
 
 import { useResource } from "@/lib/core/use-resource";
@@ -39,7 +37,7 @@ const ACTION_STYLE: Record<string, { label: string; tone: BadgeTone }> = {
 
 type Change = { field: string; before: unknown; after: unknown };
 
-/** Pola, których wartość różni się między starym a nowym stanem. */
+/** Zwraca pola, których wartość jest inna w starym i nowym stanie */
 function changedFields(row: CrmAuditLog): Change[] {
   const before = row.old_data ?? {};
   const after = row.new_data ?? {};
@@ -73,7 +71,7 @@ function AuditList() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Dziennik audytu"
-        description="Historia zmian ofert i umów: kto, co i kiedy zmienił."
+        description="Kto i co zmienił"
         icon={ClipboardList}
       />
 

@@ -1,11 +1,4 @@
-"""
-Czyszczenie HTML opisu oferty po stronie serwera (biała lista znaczników).
-
-Opis trafia na publiczną stronę biura, więc nie ufamy temu, co przysłał klient API.
-Używamy prawdziwego parsera (html.parser), a każdy tekst i atrybut jest escapowany
-przy ponownym składaniu; nie ma tu wyrażeń regularnych na znacznikach.
-Zasady są takie same jak we froncie (lib/crm/sanitize-html.ts).
-"""
+"""Czyszczenie HTML z opisu oferty po stronie serwera."""
 
 from __future__ import annotations
 
@@ -18,7 +11,7 @@ ALLOWED_TAGS = frozenset(
      "ul", "ol", "li", "blockquote", "a", "hr", "span", "div"}
 )
 VOID_TAGS = frozenset({"br", "hr"})
-# Zawartość tych znaczników znika razem ze znacznikiem (nie tylko jego otwarcie).
+# zawartość tych znaczników znika razem ze znacznikiem
 DROP_CONTENT = frozenset({"script", "style", "iframe", "object", "embed", "form", "svg", "math", "template", "noscript"})
 ALLOWED_ALIGN = frozenset({"left", "center", "right", "justify"})
 _HREF_OK = re.compile(r"^(https?://|mailto:|tel:)", re.I)
@@ -81,7 +74,7 @@ class _Cleaner(HTMLParser):
             return
         name = "p" if tag == "div" else tag
         if name in self.open:
-            # Domykamy wszystko, co zostało otwarte w środku.
+            # domykamy wszystko, co zostało otwarte w środku
             while self.open:
                 last = self.open.pop()
                 self.out.append(f"</{last}>")
@@ -99,7 +92,7 @@ class _Cleaner(HTMLParser):
 
 
 def sanitize_description(value: str) -> str:
-    """HTML z listy dozwolonych znaczników; zwykły tekst zostaje bez zmian."""
+    """Zwraca HTML tylko z dozwolonymi znacznikami, a zwykły tekst zostaje bez zmian."""
     value = value or ""
     if not looks_like_html(value):
         return value

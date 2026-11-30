@@ -1,6 +1,4 @@
-/**
- * Przełącznik języka — segment PL | ENG (bez listy i bez flag).
- */
+/** Przełącznik języka PL | ENG (bez listy i bez flag) */
 "use client";
 
 import { useRouter } from "next/navigation";

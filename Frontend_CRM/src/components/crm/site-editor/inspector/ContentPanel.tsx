@@ -1,6 +1,4 @@
-/**
- * Zakładka „Treść” inspektora: pola modułu generowane z MODULE_FIELDS.
- */
+/** Zakładka "Treść": pola modułu generowane z MODULE_FIELDS */
 "use client";
 
 import { Plus, Trash2 } from "@/components/crm/icons";
@@ -27,10 +25,6 @@ export function ContentPanel({
   const props = module.props as Record<string, unknown>;
   return (
     <div className="space-y-3">
-      <p className="rounded-md bg-primary/[0.04] px-2 py-1.5 text-[11px] leading-snug text-foreground/55">
-        Każdy tekst ma wersję PL i EN. Podgląd pokazuje:{" "}
-        <strong>{contentLocale === "en" ? "English" : "Polski"}</strong>.
-      </p>
       {MODULE_FIELDS[module.type].map((field) => (
         <FieldInput
           key={field.key}
@@ -158,7 +152,7 @@ function FieldInput({
   );
 }
 
-/** Dwa pola PL / EN — aktywny język treści lekko podświetlony. */
+/** Dwa pola PL i EN, aktywny język treści jest lekko podświetlony */
 function LocalizedTextInputs({
   value,
   multiline,

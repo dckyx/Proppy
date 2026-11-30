@@ -1,10 +1,4 @@
-"""
-Znak wodny na zdjęciach ofert.
-
-Oryginał (bez znaku) zostaje na S3 bez zmian; obok powstaje kopia ze znakiem
-(`watermark_url`) i jej lekkie warianty WebP. Strona publiczna pokazuje kopię
-ze znakiem, CRM - zawsze oryginał.
-"""
+"""Znak wodny na zdjęciach ofert. Oryginał zostaje bez zmian, a obok powstaje kopia ze znakiem."""
 
 from __future__ import annotations
 
@@ -48,7 +42,7 @@ def _font(size: int) -> ImageFont.ImageFont:
 
 
 def _text_layer(text: str, target_width: int) -> Image.Image:
-    """Biały napis z delikatnym cieniem, tak dobrany, by miał `target_width` px."""
+    """Rysuje biały napis z delikatnym cieniem, dobrany tak, żeby miał `target_width` px."""
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     size = 40
     left, top, right, bottom = probe.textbbox((0, 0), text, font=_font(size))
@@ -96,7 +90,7 @@ def _anchor(position: str, base: tuple[int, int], mark: tuple[int, int]) -> tupl
 
 
 def _tile(base: Image.Image, mark: Image.Image) -> Image.Image:
-    """Powtarzany, lekko obrócony znak na całym zdjęciu (trudny do przycięcia)."""
+    """Rysuje powtarzany, lekko obrócony znak na całym zdjęciu, żeby trudno było go przyciąć."""
     rotated = mark.rotate(30, expand=True, resample=Image.Resampling.BICUBIC)
     step_x = int(rotated.width * 1.6)
     step_y = int(rotated.height * 2.2)
@@ -109,7 +103,7 @@ def _tile(base: Image.Image, mark: Image.Image) -> Image.Image:
 
 
 def _paste_clipped(layer: Image.Image, mark: Image.Image, x: int, y: int) -> None:
-    """alpha_composite nie przyjmuje ujemnych współrzędnych - tniemy znak ręcznie."""
+    """alpha_composite nie przyjmuje ujemnych współrzędnych, więc znak tniemy ręcznie."""
     sx, sy = max(0, -x), max(0, -y)
     dx, dy = max(0, x), max(0, y)
     w = min(mark.width - sx, layer.width - dx)
@@ -120,7 +114,7 @@ def _paste_clipped(layer: Image.Image, mark: Image.Image, x: int, y: int) -> Non
 
 
 def apply_watermark(img: Image.Image, wm: dict, logo_bytes: bytes | None) -> Image.Image | None:
-    """Zwraca obraz ze znakiem albo None, gdy znaku nie da się zbudować (np. brak logo)."""
+    """Zwraca obraz ze znakiem albo None, gdy znaku nie da się zrobić (np. brak logo)."""
     tiled = wm.get("position") == "tiled"
     width_pct = wm.get("size", 18) * (0.6 if tiled else 1)
     target = max(8, int(img.width * width_pct / 100))
@@ -148,7 +142,7 @@ def apply_watermark(img: Image.Image, wm: dict, logo_bytes: bytes | None) -> Ima
 def build_watermarked(
     content: bytes, wm: dict, logo_bytes: bytes | None
 ) -> WatermarkedImage | None:
-    """Kopia ze znakiem (+ warianty WebP) z już zoptymalizowanego oryginału."""
+    """Robi kopię ze znakiem (i warianty WebP) z już zoptymalizowanego oryginału."""
     loaded = _load_standard(content)
     if loaded is None:
         return None  # np. GIF - bez znaku
@@ -165,13 +159,7 @@ def build_watermarked(
 
 
 def remove_white_background(content: bytes, threshold: int = 238) -> bytes:
-    """
-    Usuwa jasne tło logo (zostaje PNG z przezroczystością).
-
-    Przezroczyste staje się tylko tło połączone z krawędzią obrazu, więc białe
-    elementy wewnątrz logo (np. litery w kółku) zostają. Brzeg dostaje miękkie
-    przejście, żeby wokół znaku nie został jasny obrys.
-    """
+    """Usuwa jasne tło logo, zostaje PNG z przezroczystością."""
     import numpy as np
     from PIL import ImageFilter
 
@@ -179,7 +167,7 @@ def remove_white_background(content: bytes, threshold: int = 238) -> bytes:
     arr = np.array(img)
     near_white = (arr[..., :3].min(axis=2) >= threshold) | (arr[..., 3] < 8)
 
-    # Tło = jasne piksele połączone z krawędzią (zalewanie od krawędzi).
+    # tło to jasne piksele połączone z krawędzią (zalewanie od krawędzi)
     mask = Image.fromarray(np.where(near_white, 255, 0).astype(np.uint8), "L").copy()  # zapisywalna kopia
     h, w = near_white.shape
     seeds = (
@@ -193,7 +181,7 @@ def remove_white_background(content: bytes, threshold: int = 238) -> bytes:
 
     alpha = arr[..., 3].astype(np.float32)
     alpha[background] = 0
-    # Miękki brzeg: piksele tuż przy tle, które są jasne, tracą część krycia.
+    # miękki brzeg: jasne piksele tuż przy tle tracą część krycia
     grown = np.array(
         Image.fromarray((background * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(5))
     ) > 0

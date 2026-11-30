@@ -1,6 +1,4 @@
-/**
- * Po zapisie układu strony — invalidacja cache WWW tenanta.
- */
+/** Czyści cache strony biura po zapisie układu strony */
 
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";

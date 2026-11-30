@@ -4,7 +4,7 @@ import { Heart } from "lucide-react";
 import { toggleFavorite, useFavorites } from "@/lib/site/favorites";
 import { copy, useLocale } from "@/lib/i18n";
 
-/** Serduszko „ulubione”: zapis tylko w przeglądarce, na świadome kliknięcie. */
+/** Serduszko "ulubione": zapis tylko w przeglądarce, po świadomym kliknięciu */
 export function FavoriteButton({
   id,
   className = "",
@@ -26,7 +26,7 @@ export function FavoriteButton({
       aria-label={active ? t.remove : t.add}
       title={active ? t.remove : t.add}
       onClick={(e) => {
-        // Przycisk leży nad kartą-linkiem: nie wolno otwierać oferty.
+        // przycisk leży nad kartą-linkiem, więc nie może otwierać oferty
         e.preventDefault();
         e.stopPropagation();
         toggleFavorite(id);

@@ -2,12 +2,7 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-/**
- * Content-Security-Policy. Next.js wstawia skrypty inline, więc script-src ma
- * 'unsafe-inline'; reszta ogranicza, skąd wolno ładować skrypty zewnętrzne,
- * ramki i połączenia (Turnstile, Clarity, mapy OpenStreetMap) oraz blokuje
- * obiekty, <base> i osadzanie strony w cudzych ramkach.
- */
+/** Content-Security-Policy, czyli ograniczenia tego, skąd strona może ładować skrypty i ramki */
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://www.clarity.ms https://scripts.clarity.ms`,
@@ -24,7 +19,7 @@ const csp = [
   "frame-ancestors 'self'",
 ].join("; ");
 
-// Podstawowe nagłówki bezpieczeństwa dla wszystkich odpowiedzi.
+// podstawowe nagłówki bezpieczeństwa dla wszystkich odpowiedzi
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -37,9 +32,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Mniejszy obraz Docker (kopiujemy .next/standalone)
+  // mniejszy obraz Dockera (kopiujemy .next/standalone)
   output: "standalone",
-  // Nie zdradzamy technologii w nagłówku odpowiedzi.
+  // nie zdradzamy w nagłówku, jakiej technologii używamy
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

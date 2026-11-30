@@ -1,6 +1,4 @@
-/**
- * Panel boczny biura w panelu platformy.
- */
+/** Panel boczny biura w panelu platformy */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -21,7 +19,7 @@ export function AgencyDrawer({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("data");
-  // Przy otwarciu innego biura wracamy do pierwszej zakładki (dla demo: zakładka Demo).
+  // przy otwarciu innego biura wracamy do pierwszej zakładki
   useEffect(
     () => setTab(agency?.is_demo ? "demo" : "data"),
     [agency?.id, agency?.is_demo],

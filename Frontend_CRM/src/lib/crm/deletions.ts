@@ -1,7 +1,4 @@
-/**
- * Wnioski o usunięcie klienta (agent prosi, administrator zatwierdza)
- * oraz potwierdzenie usunięcia konta linkiem z e-maila.
- */
+/** Wnioski o usunięcie klienta (agent prosi, a administrator zatwierdza) */
 
 import { crmFetch } from "@/lib/crm/http";
 

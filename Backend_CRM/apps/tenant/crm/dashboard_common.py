@@ -1,4 +1,4 @@
-"""Wspólne pomocnicze funkcje widoków pulpitu."""
+"""Wspólne funkcje pomocnicze dla widoków pulpitu."""
 
 from __future__ import annotations
 

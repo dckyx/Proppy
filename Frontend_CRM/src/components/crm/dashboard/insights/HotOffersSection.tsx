@@ -1,6 +1,4 @@
-/**
- * Pulpit: gorące oferty.
- */
+/** Pulpit: gorące oferty */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -40,7 +38,7 @@ export function HotOffersSection({ admin }: { admin: boolean }) {
     <section className="rounded-agency border border-primary/10 bg-background p-4 sm:p-5">
       <SectionHeader
         title={admin ? "Popularne oferty" : "Twoje popularne oferty"}
-        description="Aktywne oferty z największą liczbą prezentacji, leadów i spotkań."
+        description="Najczęściej oglądane oferty"
         actions={
           <Link
             href="/crm/properties"

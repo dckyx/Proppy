@@ -1,7 +1,4 @@
-/**
- * Znacznik statusu oferty: kolor + ikona, żeby status było widać od razu.
- * `solid` — pełne tło (na zdjęciu karty), `soft` — jasne tło z obwódką (tabele, listy).
- */
+/** Znacznik statusu oferty z kolorem i ikoną, żeby status było widać od razu */
 
 import {
   Archive,

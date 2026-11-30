@@ -1,4 +1,4 @@
-"""Umowy biura: lista, szczegóły, statusy i plik skanu."""
+"""Widoki umów biura: lista, szczegóły, statusy i plik skanu."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from apps.tenant.crm.contract_serializers import (
     AgencyContractSerializer,
     CONTRACT_STATUS_TRANSITIONS,
 )
+from apps.tenant.crm.client_status import sync_client_status
 from apps.tenant.crm.models import AgencyContract
 from apps.tenant.operations.notifications.events import emit, entity_changed
 from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
@@ -41,7 +42,7 @@ def _can_use_client(request, client) -> bool:
 
 
 def _grant_role_from_contract(contract) -> None:
-    """Klient tworzony jest z jedną rolą; umowa drugiego rodzaju dokłada mu drugą."""
+    """Klient jest tworzony z jedną rolą, a umowa drugiego rodzaju dokłada mu drugą."""
     field = "is_seller" if contract.client_role == "seller" else "is_buyer"
     client = contract.client
     if not getattr(client, field):
@@ -92,6 +93,7 @@ class ContractListCreateView(CrmAuthMixin, APIView):
             serializer.validated_data["agent"] = request.user
         contract = serializer.save()
         _grant_role_from_contract(contract)
+        sync_client_status(contract.client)
         return Response(
             AgencyContractSerializer(contract_queryset(request).get(pk=contract.pk)).data,
             status=status.HTTP_201_CREATED,
@@ -117,6 +119,7 @@ class ContractDetailView(CrmAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         refreshed = contract_queryset(request).get(pk=contract.pk)
+        sync_client_status(refreshed.client)
         new_snap = snapshot_fields(refreshed, tracked)
         if old_snap != new_snap:
             emit(
@@ -140,7 +143,7 @@ class ContractDetailView(CrmAuthMixin, APIView):
 
 
 class ContractStatusView(CrmAuthMixin, APIView):
-    """Zmiana statusu umowy wg dozwolonych przejść."""
+    """Zmiana statusu umowy zgodnie z dozwolonymi przejściami."""
 
     def post(self, request, pk):
         contract = contract_queryset(request).filter(pk=pk).first()
@@ -159,6 +162,7 @@ class ContractStatusView(CrmAuthMixin, APIView):
             )
         contract.status = next_status
         contract.save(update_fields=["status"])
+        sync_client_status(contract.client)
         return Response(
             AgencyContractSerializer(contract_queryset(request).get(pk=contract.pk)).data
         )
@@ -167,7 +171,7 @@ class ContractStatusView(CrmAuthMixin, APIView):
 class ContractFileView(CrmAuthMixin, APIView):
     """
     Skan / PDF podpisanej umowy.
-    GET — pobranie (tylko po zalogowaniu), POST — wgranie lub podmiana, DELETE — usunięcie.
+    GET - pobranie (tylko po zalogowaniu), POST - wgranie lub podmiana, DELETE - usunięcie.
     """
 
     def get(self, request, pk):
@@ -180,8 +184,7 @@ class ContractFileView(CrmAuthMixin, APIView):
         suffix = Path(contract.file_name).suffix.lower()
         content_type = mimetypes.guess_type(f"x{suffix}")[0] or "application/octet-stream"
         response = HttpResponse(content, content_type=content_type)
-        # PDF i obrazy można podejrzeć w przeglądarce; reszta zawsze jako pobranie.
-        # nosniff + sandbox: przeglądarka nie wykona treści pliku jako strony.
+        # PDF i obrazy można podejrzeć w przeglądarce, a resztę zawsze się pobiera
         previewable = content_type == "application/pdf" or content_type.startswith("image/")
         disposition = "inline" if previewable else "attachment"
         response["Content-Disposition"] = f'{disposition}; filename="umowa-{contract.pk}{suffix}"'

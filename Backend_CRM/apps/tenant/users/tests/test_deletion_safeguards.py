@@ -1,4 +1,4 @@
-"""Zabezpieczenia: tylko właściciel biura rządzi adminami, usuwanie wymaga zatwierdzenia."""
+"""Testy zabezpieczeń: tylko właściciel biura rządzi adminami, a usuwanie wymaga zatwierdzenia."""
 
 from django.contrib.auth import get_user_model
 from django_tenants.test.cases import TenantTestCase
@@ -37,7 +37,6 @@ class DeletionSafeguardTests(TenantTestCase):
         self.agent = mk(username="agent", email="agent@t.pl", password="x", role="user")
         self.agent2 = mk(username="agent2", email="agent2@t.pl", password="x", role="user")
 
-    # --- uprawnienia administratorów ---
     def test_nobody_invites_admin_in_crm(self):
         body = {"email": "n@t.pl", "personal_email": "n.p@t.pl", "role": "admin"}
         for who in (self.admin, self.owner):
@@ -61,7 +60,6 @@ class DeletionSafeguardTests(TenantTestCase):
         r = call(TeamUserDetailView, self.admin, "patch", data={"is_active": False}, pk=self.owner.pk)
         self.assertEqual(r.status_code, 403)
 
-    # --- usuwanie klientów ---
     def _client(self):
         return Client.objects.create(first_name="Jan", last_name="K", agent=self.agent)
 
@@ -101,7 +99,6 @@ class DeletionSafeguardTests(TenantTestCase):
         client = self._client()
         self.assertEqual(call(ClientDetailView, self.admin, "delete", pk=client.pk).status_code, 204)
 
-    # --- usuwanie kont: tylko superadmin platformy, bez maila ---
     def test_crm_cannot_delete_accounts(self):
         for who in (self.admin, self.owner):
             r = call(TeamUserDetailView, who, "delete", pk=self.agent.pk)
@@ -112,7 +109,7 @@ class DeletionSafeguardTests(TenantTestCase):
     def test_platform_deletion_rules_and_immediate_execution(self):
         self.assertEqual(deletion_blocked(self.owner).status_code, 403)
         self.assertIsNone(deletion_blocked(self.agent))
-        # admin, ale jest inny aktywny admin -> można; jedyny admin (po usunięciu reszty) -> nie
+        # admin, ale jest inny aktywny admin, więc można usunąć
         self.assertIsNone(deletion_blocked(self.admin))
         assignments, err = resolve_offer_assignments(self.agent, {})
         self.assertEqual((assignments, err), ({}, None))  # brak ofert: nic do przypisania

@@ -1,6 +1,4 @@
-/**
- * Poszczególne widżety pulpitu CRM.
- */
+/** Poszczególne widżety pulpitu CRM */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -320,7 +318,6 @@ export function QuickActionsWidget({ editing, onRemove }: WidgetProps) {
   return (
     <WidgetShell
       title="Szybkie akcje"
-      subtitle="Skróty do najczęstszych operacji"
       editing={editing}
       onRemove={onRemove}
     >

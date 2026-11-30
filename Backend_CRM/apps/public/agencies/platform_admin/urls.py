@@ -1,4 +1,4 @@
-"""Trasy panelu administratora platformy - tylko w schemacie publicznym (urls_public)."""
+"""Trasy panelu administratora platformy."""
 
 from django.urls import path
 

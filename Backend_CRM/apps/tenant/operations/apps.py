@@ -6,5 +6,5 @@ class OperationsConfig(AppConfig):
     name = 'apps.tenant.operations'
 
     def ready(self):
-        # Rejestracja odbiorników zdarzeń domenowych (audyt, powiadomienia)
+        # rejestracja odbiorników zdarzeń (audyt i powiadomienia)
         from apps.tenant.operations.notifications import handlers  # noqa: F401

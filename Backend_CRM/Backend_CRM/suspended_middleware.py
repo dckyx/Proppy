@@ -1,4 +1,4 @@
-"""Zawieszone lub usunięte biuro: API przestaje odpowiadać (strona i CRM pokazują komunikat)."""
+"""Middleware dla biur zawieszonych albo usuniętych. API przestaje wtedy odpowiadać."""
 
 from django.http import JsonResponse
 

@@ -1,6 +1,4 @@
-/**
- * Edytor strony publicznej biura — podgląd na żywo, drag & drop, motywy.
- */
+/** Edytor strony publicznej biura */
 "use client";
 
 import { RequireAdmin } from "@/components/crm/auth/RequireRole";
@@ -14,7 +12,7 @@ function SiteEditorPageInner() {
     <section className="space-y-4">
       <CrmPageHeader
         title="Strona WWW"
-        description="Edytuj strony biura z podglądem na żywo. Zmiany pojawią się na stronie po kliknięciu „Opublikuj”."
+        description="Edytor strony biura"
         icon={LayoutTemplate}
       />
       <SiteEditor />

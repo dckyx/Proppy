@@ -1,67 +1,89 @@
-# EstateCRM — system CRM dla biur nieruchomości (SaaS)
+# EstateCRM (Proppy)
 
-Praca inżynierska. Wielodostępna aplikacja (multi-tenant), w której każde biuro
-nieruchomości dostaje własne: **panel CRM**, **stronę wizytówkę** z ofertami oraz
-subdomenę. Platforma ma też własną stronę **SaaS** (oferta, rejestracja biura).
+EstateCRM to system CRM dla biur nieruchomości, udostępniany jako usługa (SaaS). Każde biuro ma własny panel CRM, stronę internetową z ofertami oraz osobną subdomenę. Projekt powstał jako praca inżynierska.
 
-## Architektura w skrócie
+## Funkcje
 
-```
-Przeglądarka
-   │  biuro.localhost:3000 / localhost:3000
-   ▼
-Next.js (Frontend_CRM)  ── proxy.ts rozpoznaje host i kieruje na:
-   │                        • /saas   – strona platformy
-   │                        • /site   – wizytówka biura (publiczna)
-   │                        • /crm    – panel CRM (po zalogowaniu)
-   │  /api/crm/*  – proxy dokładające token JWT z ciasteczka
-   ▼
-Django REST (Backend_CRM) + django-tenants
-   │  jedno biuro = jeden schemat PostgreSQL (izolacja danych)
-   ├── PostgreSQL + PostGIS   (oferty, mapa, współrzędne)
-   ├── Redis + Celery         (wyceny RCN, eksport na portale)
-   └── Media (dysk lub AWS S3)
-```
+- zarządzanie ofertami (mieszkania, domy, działki): galeria zdjęć, dokumenty, lokalizacja na mapie,
+- klienci, leady ze strony internetowej i umowy pośrednictwa,
+- dopasowanie klientów do ofert na podstawie ich wymagań,
+- wycena oferty na podstawie cen z Rejestru Cen Nieruchomości (RCN), z raportem w PDF,
+- kalendarz spotkań, zadania i powiadomienia,
+- edytor strony internetowej biura (moduły, motywy, język polski i angielski),
+- panel administratora platformy: zakładanie biur, domeny, biuro demonstracyjne.
 
-**Dlaczego tak:** osobny schemat bazy dla każdego biura gwarantuje, że dane
-klientów różnych biur nie mogą się pomieszać, a pojedyncza aplikacja obsługuje
-wszystkie biura (tańsze utrzymanie niż osobna instalacja dla każdego).
+## Technologie
 
-## Najważniejsze funkcje
-
-| Obszar | Co robi |
+| Część | Technologie |
 |---|---|
-| Oferty | Mieszkania, domy, działki; galeria, dokumenty, lokalizacja na mapie, edytor opisu |
-| Klienci i leady | Kupujący / sprzedający, wymagania, zapytania z wizytówki |
-| Dopasowania | Ocena 0–100 oferty do wymagań klienta (cena, powierzchnia, odległość) |
-| Wycena | Średnie ceny z Rejestru Cen Nieruchomości (RCN) z okolicy oferty |
-| Kalendarz i zadania | Spotkania, prezentacje, zadania agentów |
-| Wizytówka biura | Edytor stron (moduły, motyw, język), filtry ofert na mapie |
-| Platforma SaaS | Rejestracja biura, tworzenie schematu i subdomeny |
+| Frontend | Next.js, TypeScript, Tailwind CSS, Leaflet |
+| Backend | Django, Django REST Framework, django-tenants |
+| Baza danych | PostgreSQL z rozszerzeniem PostGIS |
+| Zadania w tle | Celery, Redis |
+| Uruchamianie | Docker Compose, Cloudflare Tunnel |
 
-## Struktura repozytorium
+## Architektura
+
+Aplikacja składa się z dwóch części: frontendu w Next.js i backendu w Django.
+
+- Frontend wybiera widok na podstawie adresu:
+  - domena główna: strona platformy,
+  - subdomena biura: publiczna strona z ofertami,
+  - subdomena biura z `/crm`: panel CRM.
+- Przeglądarka nie komunikuje się bezpośrednio z backendem. Zapytania z panelu trafiają do Next.js, który dodaje token logowania (JWT, przechowywany w ciasteczku) i przekazuje je do Django.
+- Każde biuro ma osobny schemat w bazie PostgreSQL, dzięki czemu dane biur są od siebie oddzielone.
+
+## Struktura projektu
 
 ```
-Inżynierka/
-├── Frontend_CRM/     Next.js (App Router) + TypeScript + Tailwind
-├── Backend_CRM/      Django + DRF + django-tenants
-├── docker-compose.yml       stack deweloperski
-├── docker-compose.prod.yml stack produkcyjny (Cloudflare Tunnel), zob. docs/DEPLOY.md
-├── docs/             DOCKER.md, DEPLOY.md, DEPLOY-PI.md (uruchomienie i wdrożenie)
-└── thesis/           materiały do pracy (diagramy, analizy) — poza kodem, nie w gicie
+Backend_CRM/    backend w Django
+Frontend_CRM/   frontend w Next.js
+docs/           dokumentacja uruchamiania i wdrożenia
+scripts/        skrypty pomocnicze
 ```
-
-Szczegóły w `Frontend_CRM/README.md` i `Backend_CRM/README.md`.
 
 ## Uruchomienie
 
+Wymagany jest Docker z Docker Compose.
+
 ```bash
-cp .env.docker.example .env      # opcjonalnie
+cp .env.docker.example .env
 docker compose up --build
 ```
 
-- SaaS: http://localhost:3000
-- Biuro demo (wizytówka / CRM): http://biuro.localhost:3000 , `/crm`
+Plik `.env` jest opcjonalny, bo domyślne wartości wystarczą do pracy lokalnej.
+
+Po uruchomieniu można załadować dane demonstracyjne:
+
+```bash
+docker compose exec backend python manage.py seed_demo_tenant
+```
+
+Adresy:
+
+- platforma: http://localhost:3000
+- biuro demonstracyjne: http://biuro.localhost:3000 (panel CRM pod adresem `/crm`)
 - API: http://localhost:8000
 
-Pełny opis i opcjonalny AWS S3: `docs/DOCKER.md`.
+## Testy
+
+Testy backendu:
+
+```bash
+docker compose exec backend python manage.py test apps.tenant.crm.tests apps.tenant.properties.tests apps.tenant.users.tests apps.tenant.operations.tests apps.public.agencies.tests Backend_CRM.tests --keepdb --parallel 4
+```
+
+Testy end-to-end frontendu (wymagają uruchomionego backendu):
+
+```bash
+cd Frontend_CRM
+npm run test:e2e
+```
+
+## Wdrożenie
+
+- serwer produkcyjny: `docker-compose.prod.yml` (ruch przez Cloudflare Tunnel, zmienne w `.env.prod` na podstawie `.env.prod.example`),
+- Raspberry Pi: dodatkowo `docker-compose.pi.yml`, a obrazy arm64 buduje skrypt `scripts/build-pi.sh`,
+- środowisko deweloperskie i opcjonalny AWS S3: [docs/DOCKER.md](docs/DOCKER.md).
+
+Wartości `NEXT_PUBLIC_*` są zapisywane podczas budowania obrazu, więc po ich zmianie trzeba zbudować go ponownie (`--build`).

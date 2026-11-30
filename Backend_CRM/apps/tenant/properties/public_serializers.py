@@ -19,7 +19,7 @@ from apps.tenant.properties.storage import image_urls, resolve_media_url
 
 
 class PropertyLocationSerializer(serializers.ModelSerializer):
-    """Lokalizacja dla CRM — pełny adres i współrzędne."""
+    """Lokalizacja w CRM, czyli pełny adres i współrzędne."""
 
     coordinates = serializers.SerializerMethodField()
 
@@ -46,7 +46,7 @@ class PropertyLocationSerializer(serializers.ModelSerializer):
 
 
 class PublicPropertyLocationSerializer(serializers.ModelSerializer):
-    """Lokalizacja publiczna — ukrywa ulicę, numer i pin według flag widoczności."""
+    """Lokalizacja publiczna, ukrywa ulicę, numer i pinezkę według ustawień widoczności."""
 
     coordinates = serializers.SerializerMethodField()
     street = serializers.SerializerMethodField()
@@ -81,7 +81,7 @@ class PublicPropertyLocationSerializer(serializers.ModelSerializer):
         lng, lat = obj.coordinates.x, obj.coordinates.y
         if obj.show_exact_location:
             return {"type": "Point", "coordinates": [lng, lat]}
-        # Przy ukrytym pinie — zaokrąglenie ~1 km (poziom dzielnicy)
+        # przy ukrytej pinezce zaokrąglamy ją do około 1 km
         return {
             "type": "Point",
             "coordinates": [round(lng, 2), round(lat, 2)],
@@ -89,13 +89,13 @@ class PublicPropertyLocationSerializer(serializers.ModelSerializer):
 
 
 def main_gallery_item(prop):
-    """Zdjęcie główne oferty (a gdy brak oznaczonego — pierwsze z galerii)."""
+    """Zwraca zdjęcie główne oferty (a jak żadne nie jest oznaczone, to pierwsze z galerii)."""
     gallery = list(prop.gallery.all())
     return next((g for g in gallery if g.is_main), gallery[0] if gallery else None)
 
 
 class PropertyGallerySerializer(serializers.ModelSerializer):
-    """`url` = duży wariant, `thumb_url` = miniatura, `srcset` = wszystkie warianty."""
+    """`url` to duży wariant, `thumb_url` to miniatura, a `srcset` zawiera wszystkie warianty."""
 
     url = serializers.SerializerMethodField()
     thumb_url = serializers.SerializerMethodField()
@@ -107,7 +107,7 @@ class PropertyGallerySerializer(serializers.ModelSerializer):
         fields = ("id", "url", "thumb_url", "srcset", "is_main", "order_num", "alt_text")
 
     def _urls(self, obj) -> dict:
-        # Adresy liczymy raz na zdjęcie (trzy pola korzystają z tego samego wyniku).
+        # adresy liczymy raz na zdjęcie, bo trzy pola korzystają z tego samego wyniku
         if not hasattr(obj, "_image_urls"):
             obj._image_urls = image_urls(obj.image_url, obj.variants)
         return obj._image_urls
@@ -126,7 +126,7 @@ class PropertyGallerySerializer(serializers.ModelSerializer):
 
 
 class PublicGallerySerializer(PropertyGallerySerializer):
-    """Galeria dla odwiedzających: kopia ze znakiem wodnym, gdy biuro go używa."""
+    """Galeria dla odwiedzających: kopia ze znakiem wodnym, jeśli biuro go używa."""
 
     def _urls(self, obj) -> dict:
         if not hasattr(obj, "_image_urls"):
@@ -143,7 +143,7 @@ class PropertyDocumentSerializer(serializers.ModelSerializer):
         fields = ("id", "url", "name", "category", "is_public")
 
     def get_url(self, obj):
-        # Publiczne dokumenty — dłuższy TTL; prywatne tylko przez CRM (krótki TTL).
+        # dokumenty publiczne mają dłuższą ważność linku, a prywatne tylko przez CRM
         return resolve_media_url(obj.file_url, private=not obj.is_public)
 
 
@@ -211,7 +211,7 @@ class PropertyListSerializer(serializers.ModelSerializer):
         return f"{base}-{obj.id}"
 
     def get_main_image_url(self, obj):
-        """Średni wariant (ok. 960 px) — wystarcza na kartach i listach."""
+        """Zwraca średni wariant zdjęcia (ok. 960 px)."""
         main = main_gallery_item(obj)
         return (
             image_urls(gallery_image_ref(main), main.variants)["medium_url"]
@@ -274,7 +274,7 @@ class PropertyDetailSerializer(PropertyListSerializer):
 
     def get_documents(self, obj):
         docs = obj.documents.filter(is_public=True)
-        # Publiczne API — tylko is_public; resolve z private=False
+        # publiczne API, tylko dokumenty z is_public
         return PropertyDocumentSerializer(docs, many=True).data
 
     def get_agent(self, obj):

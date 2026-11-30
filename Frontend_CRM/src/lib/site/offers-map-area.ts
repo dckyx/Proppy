@@ -1,7 +1,4 @@
-/**
- * Obszar wyszukiwania z mapy ofert — stan poza Next Routerem,
- * żeby zmiana pinezki nie przeładowywała strony (router.push).
- */
+/** Obszar wyszukiwania z mapy ofert */
 
 export type OffersMapArea = {
   lat: number;
@@ -36,7 +33,7 @@ export function setOffersMapArea(next: OffersMapArea | null): void {
   notify();
 }
 
-/** Czy panel mapy jest rozwinięty (ukrywa klasyczne wyszukiwanie). */
+/** Czy panel mapy jest rozwinięty (ukrywa klasyczne wyszukiwanie) */
 export function getOffersMapOpen(): boolean {
   return mapOpen;
 }
@@ -54,7 +51,7 @@ export function subscribeOffersMapArea(listener: Listener): () => void {
   };
 }
 
-/** Odległość w km (haversine). */
+/** Odległość w km (wzór haversine) */
 export function distanceKm(
   a: { lat: number; lng: number },
   b: { lat: number; lng: number },
@@ -71,7 +68,7 @@ export function distanceKm(
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** Aktualizuje query w pasku adresu bez soft-navigation Next.js. */
+/** Zmienia parametry w pasku adresu bez przejścia Next.js */
 export function replaceOffersSearchParams(qs: URLSearchParams): void {
   if (typeof window === "undefined") return;
   const path = qs.toString() ? `/oferty?${qs}` : "/oferty";

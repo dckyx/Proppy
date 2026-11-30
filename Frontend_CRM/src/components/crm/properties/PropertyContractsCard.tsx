@@ -1,6 +1,4 @@
-/**
- * Umowa pośrednictwa sprzedaży przy ofercie — zawarta z właścicielem tej nieruchomości.
- */
+/** Umowa pośrednictwa sprzedaży przy ofercie, zawarta z właścicielem nieruchomości */
 "use client";
 
 import { useEffect, useState } from "react";

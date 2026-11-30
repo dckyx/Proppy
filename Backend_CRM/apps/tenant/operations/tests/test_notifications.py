@@ -1,4 +1,4 @@
-"""Testy powiadomień e-mail o spotkaniach i leadach oraz pliku .ics."""
+"""Testy e-maili o spotkaniach i leadach oraz pliku .ics."""
 
 from datetime import timedelta
 
@@ -157,7 +157,7 @@ class LeadEmailTests(NotificationsTestCase):
 
 
 class ClientFixture(NotificationsTestCase):
-    """Dane wspólne: klient z e-mailem, agent z telefonem i oferta z lokalizacją."""
+    """Wspólne dane do testów: klient z e-mailem, agent z telefonem i oferta z lokalizacją."""
 
     def setUp(self):
         super().setUp()
@@ -260,7 +260,7 @@ class AcquisitionTests(NotificationsTestCase):
         self.assertTrue(ok.is_valid(), ok.errors)
 
     def test_required_data_depends_on_meeting_type(self):
-        # oględziny: klient + nieruchomość
+        # oględziny: klient i nieruchomość
         v = self.serializer(meeting_type="viewing", contact_name="X")
         self.assertFalse(v.is_valid())
         self.assertIn("client", v.errors)
@@ -460,7 +460,7 @@ class AttendeeTests(NotificationsTestCase):
         self.assertEqual(len(mails), 1)
         self.assertIn("Omówienie ofert", mails[0].body)
         self.assertIn("DESCRIPTION:", mails[0].attachments[0][1])
-        # widoczność: zaproszony tak, obcy agent nie
+        # widoczność: zaproszony widzi spotkanie, a obcy agent nie
         listed = self.api_as(self.colleague).get("/api/crm/appointments/")
         self.assertEqual(listed.data["count"], 1)
         self.assertEqual(self.api_as(self.stranger).get("/api/crm/appointments/").data["count"], 0)
@@ -497,7 +497,7 @@ class AttendeeTests(NotificationsTestCase):
             format="json",
         )
         self.assertEqual(Notification.objects.filter(user=self.colleague).count(), 1)
-        # przypomnienie godzinę przed idzie też do zaproszonego
+        # przypomnienie godzinę wcześniej idzie też do zaproszonego
         Appointment.objects.filter(pk=appt_id).update(
             start_time=timezone.now() + timedelta(minutes=30),
             end_time=timezone.now() + timedelta(minutes=90),

@@ -1,13 +1,4 @@
-/**
- * Kreator tworzenia konta agenta (administrator).
- *
- *   1. Dane: imię, nazwisko, e-mail, telefon.
- *   2. Rola i zdjęcie.
- *   3. Podsumowanie i utworzenie konta.
- *   4. Gotowe: hasło tymczasowe do skopiowania (pokazywane tylko raz).
- *
- * Konto powstaje dopiero w kroku 3; zdjęcie jest wgrywane zaraz po utworzeniu.
- */
+/** Kreator tworzenia konta agenta (dla administratora) */
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -50,7 +41,7 @@ const ROLE_HINT: Record<UserRole, string> = {
     "Pełny dostęp: zarządza zespołem, stroną biura i widzi wszystkie dane.",
 };
 
-/** Część lokalna adresu z imienia i nazwiska: jan.kowalski (bez polskich znaków). */
+/** Pierwsza część adresu z imienia i nazwiska, np. jan.kowalski (bez polskich znaków) */
 function localPartOf(first: string, last: string): string {
   const clean = (v: string) =>
     v
@@ -62,7 +53,7 @@ function localPartOf(first: string, last: string): string {
   return [clean(first), clean(last)].filter(Boolean).join(".");
 }
 
-/** Domena biura z adresu, pod którym działa panel (bez portu i „www.”). */
+/** Domena biura z adresu, pod którym działa panel (bez portu i "www.") */
 function agencyDomain(): string {
   return window.location.hostname.replace(/^www\./, "");
 }
@@ -71,7 +62,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Props = {
   onClose: () => void;
-  /** Wywoływane po utworzeniu konta (odświeżenie listy zespołu). */
   onCreated: () => void;
 };
 
@@ -84,7 +74,7 @@ export function CreateMemberWizard({ onClose, onCreated }: Props) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [domain] = useState(agencyDomain);
-  // Adres domyślnie wynika z imienia i nazwiska, dopóki użytkownik go nie zmieni.
+  // adres domyślnie wynika z imienia i nazwiska, dopóki użytkownik go nie zmieni
   const [localTouched, setLocalTouched] = useState(false);
   const [localEdit, setLocalEdit] = useState("");
   const [custom, setCustom] = useState(false);
@@ -173,7 +163,6 @@ export function CreateMemberWizard({ onClose, onCreated }: Props) {
     }
   }
 
-  /* ----------------------------- stopka ----------------------------- */
 
   const footer =
     step === 3 ? (
@@ -227,7 +216,6 @@ export function CreateMemberWizard({ onClose, onCreated }: Props) {
       </>
     );
 
-  /* ----------------------------- treść ----------------------------- */
 
   let body: React.ReactNode;
   if (step === 0) {

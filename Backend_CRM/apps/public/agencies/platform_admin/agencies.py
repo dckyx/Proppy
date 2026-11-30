@@ -1,4 +1,4 @@
-"""Panel platformy: biura, ich domeny, użytkownicy, ustawienia i wejście do CRM."""
+"""Widoki panelu platformy dla biur: ich domeny, użytkownicy, ustawienia."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def _agency_state(agency: Agency) -> str:
 
 
 def _counts(agency: Agency) -> dict:
-    """Liczba użytkowników i ofert w schemacie biura (błąd = brak danych, nie błąd panelu)."""
+    """Zlicza użytkowników i oferty w biurze."""
     from apps.tenant.properties.models import Property
     from django.contrib.auth import get_user_model
 
@@ -191,7 +191,7 @@ class AgencyDetailView(AdminView):
         return Response(_one(agency))
 
     def delete(self, request, pk: int):
-        """Usunięcie miękkie: dane zostają w bazie, biuro znika z sieci (można przywrócić)."""
+        """Miękkie usunięcie biura. Dane zostają w bazie, a biuro znika z sieci."""
         agency = self._agency(pk)
         if agency is None:
             return Response(status=404)
@@ -318,7 +318,7 @@ def _agency_admins(agency: Agency) -> list:
 
 
 class AgencyAdminsView(AdminView):
-    """Administratorzy biura (użytkownicy z rolą admin) - do odzyskiwania dostępu."""
+    """Zwraca administratorów biura (użytkowników z rolą admin)."""
 
     def get(self, request, pk: int):
         agency = _tenant_agencies().filter(pk=pk).first()
@@ -356,7 +356,7 @@ def _user_row(u, offers: int = 0) -> dict:
 
 
 class AgencyUsersView(AdminView):
-    """Wszyscy użytkownicy biura: tu superadmin nadaje uprawnienia administratora i usuwa konta."""
+    """Zwraca wszystkich użytkowników biura. To tutaj superadmin nadaje uprawnienia admina."""
 
     def get(self, request, pk: int):
         agency = _tenant_agencies().filter(pk=pk).first()
@@ -379,7 +379,7 @@ class AgencyUserDetailView(AdminView):
         return agency
 
     def patch(self, request, pk: int, user_id: int):
-        """Zmiana roli (admin/user). Konto właściciela i ostatni admin pozostają adminami."""
+        """Zmienia rolę użytkownika (admin albo user)."""
         agency = self._load(pk, user_id)
         if agency is None:
             return Response(status=404)
@@ -412,7 +412,7 @@ class AgencyUserDetailView(AdminView):
         return Response(row)
 
     def delete(self, request, pk: int, user_id: int):
-        """Usunięcie konta od razu, bez potwierdzenia e-mailem. Oferty trzeba komuś przepisać."""
+        """Usuwa konto od razu, bez potwierdzenia mailem."""
         agency = self._load(pk, user_id)
         if agency is None:
             return Response(status=404)
@@ -446,7 +446,7 @@ class AgencyUserDetailView(AdminView):
 
 
 class ResetAdminPasswordView(AdminView):
-    """Nowe hasło tymczasowe dla administratora biura (wysyłka na jego prywatny e-mail)."""
+    """Ustawia nowe hasło tymczasowe dla administratora biura."""
 
     def post(self, request, pk: int, user_id: int):
         agency = _tenant_agencies().filter(pk=pk).first()
@@ -493,7 +493,7 @@ OPERATOR_USERNAME = SUPERUSER_USERNAME
 
 
 def _operator_user(agency: Agency):
-    """Ukryte konto SUPERUSER w biurze (nie widać go w zespole, bez hasła, dane tylko do odczytu)."""
+    """Ukryte konto SUPERUSER w biurze, którego nie widać w zespole."""
     from django.contrib.auth import get_user_model
 
     User = get_user_model()
@@ -521,7 +521,7 @@ def _operator_user(agency: Agency):
 
 
 class AgencyEnterView(AdminView):
-    """Jednorazowy link logujący administratora platformy do CRM wybranego biura."""
+    """Tworzy jednorazowy link, którym admin platformy loguje się do CRM wybranego biura."""
 
     def post(self, request, pk: int):
         agency = _tenant_agencies().filter(pk=pk, deleted_at__isnull=True).first()

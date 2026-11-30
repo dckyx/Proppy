@@ -1,7 +1,7 @@
 """
-Seed demo: agenci, klienci, oferty (Warszawa + Białystok), wymagania, matching.
+Dane demo: agenci, klienci, oferty (Warszawa i Białystok), wymagania, dopasowania.
 
-Uruchomienie (w schemacie biura):
+Uruchomienie (w bazie biura):
   python manage.py tenant_command seed_demo_tenant --schema=hobby-housing
   python manage.py tenant_command seed_demo_tenant --schema=hobby-housing --clear
 """
@@ -110,8 +110,7 @@ class Command(BaseCommand):
         from django.conf import settings
         from django.core.management.base import CommandError
 
-        # Domyślne hasła agentów są znane - komenda ręczna działa tylko przy DEBUG=1.
-        # Demo zakładane z panelu platformy używa run() z losowymi hasłami.
+        # domyślne hasła agentów są znane, więc ta komenda działa tylko przy DEBUG=1
         if not settings.DEBUG:
             raise CommandError("seed_demo_tenant działa tylko przy DEBUG=1.")
         self.run(options)
@@ -154,7 +153,7 @@ class Command(BaseCommand):
         clients = Client.objects.filter(notes__contains=SEED_NOTE)
         n_c = clients.count()
         clients.delete()
-        # seedowi agenci (nie admin)
+        # agenci z seeda (bez admina)
         users = User.objects.filter(
             email__endswith="@seed.hobby-housing.local", role="user"
         )
@@ -361,7 +360,7 @@ class Command(BaseCommand):
         self.stdout.write(f"  + wymagania dla {len(buyers)} kupujących")
 
     def _make_activity(self, agents, buyers, props) -> None:
-        """Zgłoszenia ze strony, oględziny w kalendarzu i zadania: żeby pulpit i kalendarz nie były puste."""
+        """Dodaje zgłoszenia ze strony, oględziny w kalendarzu i zadania, żeby pulpit i kalendarz nie były puste."""
         active = [p for p in props if p.status == "active"] or props
         now = timezone.now().replace(minute=0, second=0, microsecond=0)
         for i in range(6):

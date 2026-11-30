@@ -1,4 +1,4 @@
-"""Lista zadań: szukanie tekstem oraz filtry po kliencie i ofercie."""
+"""Testy listy zadań: szukanie tekstem oraz filtry po kliencie i ofercie."""
 
 from datetime import timedelta
 
@@ -68,5 +68,5 @@ class TaskSearchTests(TenantTestCase):
             "due_from": now.isoformat(),
             "due_to": (now + timedelta(days=3)).isoformat(),
         }
-        # Zadania bez terminu i poza zakresem są pomijane.
+        # zadania bez terminu i poza zakresem są pomijane
         self.assertEqual(self._titles(**params), ["Zadzwonić"])

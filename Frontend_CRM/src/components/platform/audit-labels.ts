@@ -1,4 +1,4 @@
-/** Opisy i kategorie zdarzeń dziennika (wspólne dla przeglądu i strony dziennika). */
+/** Opisy i kategorie zdarzeń dziennika */
 export type AuditGroup = "login" | "agency" | "domain" | "config";
 
 export const AUDIT: Record<

@@ -1,4 +1,4 @@
-"""Oferty w panelu: lista, szczegóły, status, przywracanie i słowniki."""
+"""Widoki ofert w panelu: lista, szczegóły, status, przywracanie i słowniki."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def crm_property_queryset():
 
 
 def can_edit_assigned(user, agent_id) -> bool:
-    """Admin edytuje wszystko; agent - rekordy przypisane do niego lub bez agenta."""
+    """Admin edytuje wszystko, a agent tylko oferty przypisane do niego albo bez agenta."""
     return user_is_admin(user) or agent_id in (None, user.pk)
 
 
@@ -97,7 +97,7 @@ def edit_denied_response(message: str) -> Response:
 
 
 def _property_edit_denied(request, pk):
-    """403, gdy oferta jest przypisana do innego agenta (nieistniejąca - przepuszczamy)."""
+    """Zwraca 403, gdy oferta jest przypisana do innego agenta."""
     row = Property.objects.filter(pk=pk).values_list("agent_id", flat=True)[:1]
     if not row:
         return None
@@ -113,7 +113,7 @@ def _ensure_owner(request, owner_id):
         client = Client.objects.filter(pk=owner_id, deleted_at__isnull=True).first()
         if client:
             return client
-    # Praca inżynierska: jeśli brak właściciela — bierz lub utwórz klienta-sprzedawcę agenta
+    # praca inżynierska: jeśli oferta nie ma właściciela, bierzemy albo tworzymy klienta-sprzedawcę agenta
     client = (
         Client.objects.filter(
             agent=request.user, is_seller=True, deleted_at__isnull=True
@@ -144,14 +144,14 @@ def _ensure_agent(request, agent_id):
 
 
 def _ensure_dict(model, names):
-    """Uzupełnia słownik i usuwa duplikaty nazw (Strict Mode może wywołać seed dwa razy)."""
+    """Uzupełnia słownik i usuwa powtórzone nazwy."""
     existing = set(model.objects.values_list("name", flat=True))
     for name in names:
         if name not in existing:
             model.objects.get_or_create(name=name)
             existing.add(name)
 
-    # Zostaw wpis z najmniejszym id, resztę scal
+    # zostawiamy wpis z najmniejszym id, a resztę scalamy
     seen: dict[str, int] = {}
     for row in model.objects.order_by("id").only("id", "name"):
         keeper_id = seen.get(row.name)
@@ -163,7 +163,7 @@ def _ensure_dict(model, names):
 
 
 def _remap_dict_fk(model, *, from_id: int, to_id: int) -> None:
-    """Przenosi powiązania ofert z duplikatu słownika na właściwy wpis."""
+    """Przenosi powiązania ofert z powtórzonego wpisu na właściwy."""
     if model is MediaType:
         for link in list(PropertyMedia.objects.filter(media_type_id=from_id)):
             if PropertyMedia.objects.filter(
@@ -188,7 +188,7 @@ def _remap_dict_fk(model, *, from_id: int, to_id: int) -> None:
     if not keeper or not dup:
         return
 
-    # Domyślna nazwa odwrotna M2M bez related_name to property_set
+    # domyślna nazwa odwrotna dla M2M bez related_name to property_set
     related = getattr(dup, "property_set", None)
     if related is None:
         return
@@ -231,7 +231,7 @@ class PropertyListCreateView(CrmAuthMixin, APIView):
         elif archived == "include":
             pass
         else:
-            # Domyślnie ukryj archiwum, chyba że status= w query
+            # domyślnie ukrywamy archiwum, chyba że w zapytaniu jest status=
             status_param = (request.query_params.get("status") or "").strip().lower()
             if not status_param:
                 qs = qs.exclude(status="archived")
@@ -264,7 +264,7 @@ class PropertyListCreateView(CrmAuthMixin, APIView):
         if owner and str(owner).isdigit():
             qs = qs.filter(owner_id=int(owner))
 
-        # Wszyscy widzą oferty biura (agent=me zawęża do własnych); edycja - tylko przypisany/admin.
+        # wszyscy widzą oferty biura (agent=me zawęża je do własnych)
 
         from apps.tenant.properties.heat import annotate_heat
 
@@ -359,7 +359,7 @@ class PropertyDetailView(CrmAuthMixin, APIView):
             prop.save(update_fields=["agent"])
 
         update_typed_property(prop, data)
-        # Ponowne pobranie — odpowiedź bez przestarzałego prefetch
+        # pobieramy ofertę jeszcze raz, żeby odpowiedź nie miała przestarzałych danych
         prop = crm_property_queryset().get(pk=pk)
         new_snap = snapshot_fields(
             prop, ["title", "status", "price", "area", "agent_id", "owner_id"]
@@ -422,7 +422,7 @@ class PropertyStatusView(CrmAuthMixin, APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        # Wyjście ze szkicu (poza archiwizacją) wymaga kompletu podstawowych danych.
+        # wyjście ze szkicu (poza archiwizacją) wymaga kompletu podstawowych danych
         if prop.status == "draft" and new_status != "archived":
             missing = missing_for_activation(prop)
             if missing:

@@ -1,10 +1,4 @@
-/**
- * Okno umawiania / edycji oględzin. Zapis tworzy też termin w kalendarzu agenta
- * (synchronizacja po stronie API), więc oględziny od razu widać w „Kalendarzu”.
- *
- * Ofertę lub klienta można z góry ustalić (karta oferty, profil klienta) —
- * wtedy pole jest tylko do odczytu.
- */
+/** Okno umawiania i edycji oględzin */
 "use client";
 
 import { useState } from "react";
@@ -51,11 +45,9 @@ const DURATIONS = [
 ];
 
 type ViewingDialogProps = {
-  /** Edytowane oględziny; brak = nowe. */
   viewing?: CrmViewing | null;
   propertyId?: number;
   clientId?: number;
-  /** Proponowany termin nowych oględzin (np. kliknięta godzina w kalendarzu). */
   defaultStart?: Date;
   onClose: () => void;
   onSaved: (viewing: CrmViewing, created: boolean) => void;
@@ -196,7 +188,6 @@ export function ViewingDialog({
   return (
     <Modal
       title={editing ? "Oględziny" : "Nowy oglądający"}
-      subtitle="Termin trafi automatycznie do kalendarza."
       onClose={onClose}
       footer={
         <>

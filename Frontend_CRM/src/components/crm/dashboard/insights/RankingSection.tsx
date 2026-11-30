@@ -1,6 +1,4 @@
-/**
- * Pulpit: ranking agentów.
- */
+/** Pulpit: ranking agentów */
 "use client";
 
 import { useEffect, useState } from "react";

@@ -1,11 +1,4 @@
-/**
- * Klasy przycisków — trzy warianty wizualne i dwa rozmiary.
- *
- * Hierarchia (zasada kontrastu): jedna akcja główna na widok (primary),
- * pozostałe są cichsze (secondary / ghost), akcje destrukcyjne — czerwone.
- *
- * Użycie: <button className={buttonClass("primary")}>Zapisz</button>
- */
+/** Klasy przycisków: trzy warianty wyglądu i dwa rozmiary */
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 type Size = "md" | "sm";

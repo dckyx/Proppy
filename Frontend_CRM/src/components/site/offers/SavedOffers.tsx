@@ -1,4 +1,4 @@
-/** Ulubione i ostatnio oglądane oferty (lista ID z localStorage, dane z publicznego API). */
+/** Ulubione i ostatnio oglądane oferty */
 "use client";
 
 import { useEffect, useState } from "react";

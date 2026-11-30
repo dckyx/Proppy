@@ -1,6 +1,4 @@
-/**
- * Wywołania API umów CRM przez proxy Next (/api/crm/...).
- */
+/** Wywołania API umów w CRM przez proxy Next (/api/crm/...) */
 
 import type {
   AgencyContract,
@@ -75,7 +73,7 @@ export function changeContractStatus(id: number, status: string) {
   });
 }
 
-/** Wgrywa (albo podmienia) skan / PDF podpisanej umowy. */
+/** Wgrywa (albo podmienia) skan lub PDF podpisanej umowy */
 export function uploadContractFile(id: number, file: File) {
   const fd = new FormData();
   fd.append("file", file);

@@ -1,9 +1,4 @@
-/**
- * Formularz umowy pośrednictwa (create / edit).
- *
- * Umowa sprzedającego dotyczy jednej nieruchomości, umowa kupującego jest ogólna —
- * dlatego pole „Nieruchomość” pojawia się tylko dla roli sprzedającego.
- */
+/** Formularz umowy pośrednictwa (nowa i edycja) */
 "use client";
 
 import { ClientPicker } from "@/components/crm/clients/ClientSearchInput";
@@ -33,7 +28,6 @@ export type ContractFormState = {
   commission_value: string;
   start_date: string;
   end_date: string;
-  /** Nowy plik do wgrania po zapisaniu umowy. */
   file: File | null;
 };
 
@@ -44,13 +38,9 @@ export type ContractFormErrors = Partial<
 type ContractFormProps = {
   value: ContractFormState;
   onChange: (next: ContractFormState) => void;
-  /** Wybór klienta w formularzu; bez tego klient jest z góry ustalony (np. profil klienta). */
   selectClient?: boolean;
-  /** Lista agentów; pominięta — umowę zawiera bieżący użytkownik. */
   agents?: CrmAgentOption[];
-  /** Role, które można wybrać (np. tylko te, które klient faktycznie ma). */
   roles?: ContractClientRole[];
-  /** Nazwa pliku już dołączonego do umowy. */
   currentFileName?: string;
   errors?: ContractFormErrors;
   disabled?: boolean;
@@ -263,7 +253,7 @@ export function ContractForm({
   );
 }
 
-/** Zamienia stan formularza na body API (bez pliku — ten idzie osobnym żądaniem). */
+/** Zamienia stan formularza na dane dla API (bez pliku, bo ten idzie osobnym żądaniem) */
 export function contractFormToBody(form: ContractFormState) {
   return {
     client: Number(form.client),

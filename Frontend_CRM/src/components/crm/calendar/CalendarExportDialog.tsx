@@ -1,7 +1,4 @@
-/**
- * Eksport kalendarza: plik .ics (jednorazowo) albo subskrypcja (Apple / Google / Outlook),
- * która sama się odświeża po zmianach w CRM.
- */
+/** Eksport kalendarza: plik .ics (jednorazowo) albo subskrypcja, która sama się odświeża */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -16,7 +13,6 @@ export function CalendarExportDialog({
   agent,
   onClose,
 }: {
-  /** Kalendarz do pobrania jako plik (id agenta albo "all"); subskrypcja jest zawsze „moja”. */
   agent: string;
   onClose: () => void;
 }) {
@@ -63,7 +59,6 @@ export function CalendarExportDialog({
   return (
     <Modal
       title="Eksport kalendarza"
-      subtitle="Przenieś spotkania do Apple Calendar, Google, Outlooka lub Androida."
       onClose={onClose}
       footer={
         <button type="button" onClick={onClose} className={buttonClass("ghost", "md")}>

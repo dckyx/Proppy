@@ -1,10 +1,4 @@
-"""
-Oględziny ↔ kalendarz.
-
-Każde oględziny mają swój termin w kalendarzu (Appointment z meeting_type="viewing"),
-a termin oględzin dodany w kalendarzu tworzy wpis w dzienniku oględzin oferty.
-Zmiana po jednej stronie aktualizuje drugą; usunięcie usuwa oba rekordy.
-"""
+"""Synchronizacja oględzin z kalendarzem."""
 
 from __future__ import annotations
 
@@ -62,7 +56,7 @@ def viewing_from_appointment(appt: Appointment) -> PropertyViewing | None:
     if viewing is None:
         viewing = PropertyViewing(appointment=appt, client_feedback="")
     status = _VIEWING_STATUS.get(appt.status, "scheduled")
-    # „Oferta” to odbyte oględziny z propozycją ceny — kalendarz zna tylko „zakończone”.
+    # "Oferta" to odbyte oględziny z propozycją ceny
     if not (viewing.status == "offer" and status == "completed"):
         viewing.status = status
     viewing.agent_id = appt.agent_id

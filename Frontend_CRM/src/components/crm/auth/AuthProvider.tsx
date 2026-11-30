@@ -1,9 +1,4 @@
-/**
- * Kontekst sesji użytkownika CRM po stronie klienta.
- *
- * Inicjalizacja z danych serwera (layout) ogranicza „mignięcie” UI;
- * odświeżanie przez /api/crm/auth/me, wylogowanie czyści stan i przekierowuje.
- */
+/** Dane zalogowanego użytkownika CRM trzymane po stronie przeglądarki */
 "use client";
 
 import {
@@ -33,7 +28,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 type AuthProviderProps = {
   children: ReactNode;
-  /** Użytkownik z layoutu serwerowego (mniej migotania przy hydratacji). */
   initialUser?: AuthUser | null;
 };
 
@@ -110,7 +104,7 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
-/** Inny zapis hooka useAuth — wygodny import w komponentach CRM. */
+/** Inny zapis hooka useAuth, wygodniejszy do importu w komponentach CRM */
 export function useCurrentUser() {
   const { user, loading, isAdmin, hasRole, displayName, refresh, logout } =
     useAuth();

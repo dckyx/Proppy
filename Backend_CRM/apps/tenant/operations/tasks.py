@@ -1,6 +1,4 @@
-"""
-Zadania Celery: wycena oferty (RCN Geoportal) + synchro portali.
-"""
+"""Zadania Celery: wycena oferty (RCN Geoportal) i synchronizacja z portalami."""
 
 from __future__ import annotations
 
@@ -16,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def _fallback_from_offer(prop) -> tuple[Decimal, Decimal, Decimal, Decimal]:
-    """Gdy RCN puste / błąd — estymacja z ceny oferty."""
+    """Gdy RCN jest puste albo wystąpił błąd, liczymy szacunek na podstawie ceny oferty."""
     area = Decimal(prop.area or 1)
     if area <= 0:
         area = Decimal("1")
@@ -29,11 +27,7 @@ def _fallback_from_offer(prop) -> tuple[Decimal, Decimal, Decimal, Decimal]:
 
 
 def _analyze_rcn(prop, loc, radius: int):
-    """
-    Analiza RCN wokół oferty (kod ze skryptu autora w operations/rcn.py).
-    Moduł importujemy tu, nie na górze pliku — brak biblioteki nie może
-    wywrócić całego zadania, tylko zakończyć się estymacją z komunikatem.
-    """
+    """Analiza RCN wokół oferty (kod pochodzi ze skryptu autora)."""
     from apps.tenant.operations.valuation.rcn import analyze_address, analyze_around_point
 
     property_type = prop.property_type or "flat"
@@ -46,7 +40,7 @@ def _analyze_rcn(prop, loc, radius: int):
             radius_m=radius,
             area_m2=area,
         )
-    # Brak pinezki — jak w skrypcie: geokodowanie adresu przez ArcGIS.
+    # brak pinezki, więc zamieniamy adres na współrzędne przez ArcGIS
     return analyze_address(
         loc.city,
         loc.street,
@@ -63,7 +57,7 @@ RCN_LAYER_LABEL = {"lokale": "lokale", "budynki": "budynki", "dzialki": "działk
 
 
 def _comparables_payload(analysis) -> list[dict]:
-    """Podobne transakcje jako proste słowniki (JSON w bazie + tabela w PDF)."""
+    """Zwraca podobne transakcje jako proste słowniki (JSON w bazie i tabela w PDF)."""
     return [
         {
             "date": t.date,
@@ -82,7 +76,9 @@ def _comparables_payload(analysis) -> list[dict]:
 
 def _build_report(record, prop, loc, *, agency_name, stats, source, sample_size, radius,
                   comparables, outliers_removed, notes, logos=None, market=None) -> dict:
-    """Wszystko, czego potrzebuje PDF — jeden słownik zamiast listy linijek tekstu."""
+    """Zbiera wszystko, czego potrzebuje PDF."""
+    from apps.tenant.operations.valuation.pdf import property_photo
+
     area = float(prop.area) if prop.area else None
     price = prop.price_pln_calculated or prop.price
     price_m2 = float(price) / area if price and area else None
@@ -108,6 +104,7 @@ def _build_report(record, prop, loc, *, agency_name, stats, source, sample_size,
         "id": record.id,
         "agency": agency_name,
         "logo": (logos or {}).get("logo"),
+        "photo": property_photo(prop),
         "generated_at": timezone.localtime().strftime("%d.%m.%Y %H:%M"),
         "property": {
             "title": prop.title,
@@ -128,7 +125,7 @@ def _build_report(record, prop, loc, *, agency_name, stats, source, sample_size,
 
 
 def _load_logos(theme: dict) -> dict:
-    """Bajty logo biura ze storage; brak pliku = brak logo w PDF."""
+    """Zwraca bajty logo biura z magazynu plików."""
     from apps.tenant.properties.storage import download_stored
 
     ref = theme.get("logo_ref")
@@ -138,7 +135,7 @@ def _load_logos(theme: dict) -> dict:
 def _execute_valuation(
     record, schema_name: str, agency_name: str, logos: dict | None = None
 ) -> dict:
-    """Właściwa wycena: RCN (z fallbackiem na estymację) -> PDF -> zapis wyniku."""
+    """Właściwa wycena: najpierw RCN, a jak się nie uda, to szacunek."""
     from apps.tenant.operations.valuation.pdf import save_valuation_pdf
     from apps.tenant.operations.valuation.rcn import default_radius_for_type
 
@@ -266,18 +263,14 @@ def _execute_valuation(
     }
 
 
-# Wycena nie może trwać w nieskończoność: po 150 s przerywamy analizę RCN
-# i korzystamy z estymacji z ceny oferty; po 180 s zadanie jest ubijane.
+# wycena nie może trwać w nieskończoność: po 150 s przerywamy analizę RCN i bierzemy szacunek z ceny oferty
 @shared_task(
     name="operations.run_valuation_job",
     soft_time_limit=150,
     time_limit=180,
 )
 def run_valuation_job(schema_name: str, valuation_id: int) -> dict:
-    """
-    Wycena: pending → running → succeeded (albo failed z komunikatem).
-    Źródło: RCN (Geoportal) wokół pinu oferty; fallback = estymacja z ceny.
-    """
+    """Wycena przechodzi przez statusy: pending, running i succeeded (albo failed z komunikatem)."""
     from apps.tenant.operations.models import ValuationRecord
 
     with schema_context(schema_name):
@@ -317,10 +310,7 @@ def run_valuation_job(schema_name: str, valuation_id: int) -> dict:
 
 @shared_task(name="operations.run_rewatermark", soft_time_limit=1500, time_limit=1600)
 def run_rewatermark(schema_name: str) -> dict:
-    """
-    Buduje od nowa kopie zdjęć ze znakiem wodnym według bieżących ustawień biura
-    (np. po zmianie tekstu, pozycji albo logo). Oryginały nie są ruszane.
-    """
+    """Robi od nowa kopie zdjęć ze znakiem wodnym według bieżących ustawień biura."""
     from apps.tenant.properties.models import PropertyGallery
     from apps.tenant.properties.site_prefs import watermark_config
     from apps.tenant.properties.storage import (
@@ -367,7 +357,7 @@ def run_rewatermark(schema_name: str) -> dict:
 
 @shared_task(name="operations.send_appointment_reminders")
 def send_appointment_reminders() -> dict:
-    """Co kilka minut (celery beat): przypomnienia o spotkaniach we wszystkich biurach."""
+    """Zadanie odpalane co kilka minut (celery beat), które wysyła przypomnienia o spotkaniach we wszystkich biurach."""
     from apps.public.agencies.models import Agency
     from apps.tenant.operations.notifications.appointments import send_due_reminders
 

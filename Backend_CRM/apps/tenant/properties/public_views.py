@@ -1,4 +1,4 @@
-"""Publiczne API ofert biura nieruchomości (bez logowania): lista, szczegół, lead, branding."""
+"""Publiczne API ofert biura (bez logowania): lista, szczegóły, lead i branding."""
 
 import logging
 
@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 def public_statuses() -> set[str]:
-    """Statusy ofert widoczne na stronie (ustawia administrator biura)."""
+    """Zwraca statusy ofert widoczne na stronie (ustawia je administrator biura)."""
     return set(tenant_listing_settings()["public_statuses"])
 
 
@@ -58,7 +58,7 @@ def public_property_queryset():
 
 
 class AgencyPublicView(APIView):
-    """Dane biura bieżącego tenanta (nagłówek Host → schemat django-tenants)."""
+    """Zwraca dane biura z bieżącego hosta (nagłówek Host wybiera schemat w django-tenants)."""
 
     authentication_classes = []
     permission_classes = []
@@ -94,7 +94,7 @@ class AgencyPublicView(APIView):
                 "site_layout": getattr(tenant, "site_layout", None) or {},
                 "listing": public_flags(getattr(tenant, "listing_settings", None)),
                 "is_demo": bool(getattr(tenant, "is_demo", False)),
-                # Domena klienta: strona kanoniczna i lista do czyszczenia cache.
+                # domena klienta: główny adres strony i lista do czyszczenia cache
                 "canonical_host": canonical_domain(tenant),
                 "custom_domains": custom_domains(tenant),
             }
@@ -141,7 +141,7 @@ class PropertyListPublicView(APIView):
     def get(self, request):
         qs = public_property_queryset()
 
-        # Domyślnie tylko active; status=reserved|all poszerza listę
+        # domyślnie tylko aktywne oferty, a status=reserved albo all poszerza listę
         status_param = (request.query_params.get("status") or "active").strip().lower()
         if status_param == "all":
             pass
@@ -150,7 +150,7 @@ class PropertyListPublicView(APIView):
         else:
             qs = qs.filter(status="active")
 
-        # Ulubione / ostatnio oglądane: ?ids=1,2,3 (do 50 ofert, kolejność jak w żądaniu)
+        # ulubione i ostatnio oglądane: ?ids=1,2,3
         ids_param = (request.query_params.get("ids") or "").strip()
         wanted_ids: list[int] = []
         if ids_param:
@@ -183,7 +183,7 @@ class PropertyListPublicView(APIView):
             except ValueError:
                 pass
 
-        # Szukanie w promieniu od punktu (lng, lat) — PostGIS
+        # szukanie w promieniu od punktu (lng, lat)
         if lat and lng and radius_km:
             try:
                 center = Point(float(lng), float(lat), srid=4326)
@@ -197,8 +197,7 @@ class PropertyListPublicView(APIView):
             except (TypeError, ValueError):
                 pass
 
-        # Sortowanie: ?sort=... albo domyślne z ustawień biura (wyszukiwanie po
-        # promieniu zostaje posortowane wg odległości).
+        # sortowanie: ?sort=... albo domyślne z ustawień biura
         if not (lat and lng and radius_km):
             sort = request.query_params.get("sort") or tenant_listing_settings()["default_sort"]
             qs = qs.order_by(
@@ -250,10 +249,7 @@ class PropertyDetailPublicView(APIView):
 
 
 class PropertyViewPublicView(APIView):
-    """
-    Zlicza wyświetlenie oferty. Frontend woła to wyłącznie po zgodzie na cookies
-    analityczne; identyfikator odwiedzającego pochodzi z jego własnego ciasteczka.
-    """
+    """Zlicza wyświetlenie oferty."""
 
     authentication_classes = []
     permission_classes = []
@@ -283,7 +279,7 @@ class PropertyViewPublicView(APIView):
         PropertyView.objects.get_or_create(
             property=prop, visitor=hashed, day=timezone.localdate()
         )
-        # Retencja: dane starsze niż 25 miesięcy znikają (sprzątanie przy okazji zapisu).
+        # dane starsze niż 25 miesięcy znikają, sprzątamy przy okazji zapisu
         if random.random() < 0.02:
             PropertyView.objects.filter(
                 day__lt=timezone.localdate() - timedelta(days=760)
@@ -292,13 +288,13 @@ class PropertyViewPublicView(APIView):
 
 
 class LeadCreatePublicView(APIView):
-    """Formularz leada ze strony publicznej szczegółu oferty."""
+    """Formularz leada ze strony publicznej oferty."""
 
     authentication_classes = []
     permission_classes = []
 
     def post(self, request):
-        # Publiczny formularz: ochrona przed zalewaniem CRM spamem.
+        # to publiczny formularz, więc chronimy CRM przed zasypaniem spamem
         limited = too_many_requests(request, "lead", limit=10, window=600)
         if limited:
             return limited

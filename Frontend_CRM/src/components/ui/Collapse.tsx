@@ -1,13 +1,6 @@
 "use client";
 
-/**
- * Płynne zwijanie i rozwijanie bloku (wysokość + przezroczystość).
- *
- * Używane w AnimatePresence tam, gdzie jeden blok zastępuje drugi (mapa i
- * wyszukiwanie klasyczne): stary się zwija, nowy rozwija, więc treść pod
- * spodem przesuwa się płynnie zamiast skakać. Po rozwinięciu overflow wraca
- * do `visible`, żeby nie ucinać cieni i obwódek fokusa.
- */
+/** Płynne zwijanie i rozwijanie bloku (wysokość i przezroczystość) */
 
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";

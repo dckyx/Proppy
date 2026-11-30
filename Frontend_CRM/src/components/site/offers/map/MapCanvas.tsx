@@ -1,6 +1,4 @@
-/**
- * Płótno mapy Leaflet: znaczniki ofert, zaznaczanie obszaru i dymki.
- */
+/** Mapa Leaflet: znaczniki ofert, zaznaczanie obszaru i dymki */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -69,7 +67,7 @@ export function MapCanvas({
         maxZoom: 19,
       }).addTo(map);
 
-      // Osobna warstwa dymków nad pinezkami i kontrolkami mapy
+      // osobna warstwa dymków nad pinezkami i kontrolkami mapy
       map.createPane("agencyPopup");
       const popupPane = map.getPane("agencyPopup");
       if (popupPane) {
@@ -138,7 +136,7 @@ export function MapCanvas({
     };
   }, []);
 
-  // Pinezki z dymkiem podglądu przypiętym do kropki
+  // pinezki z dymkiem podglądu przypiętym do kropki
   useEffect(() => {
     const L = leafletRef.current;
     const layer = pinsRef.current;

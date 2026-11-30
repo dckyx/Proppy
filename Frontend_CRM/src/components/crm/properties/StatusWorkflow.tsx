@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Status oferty: aktualny stan i przyciski zmiany. Pokazujemy tylko statusy dozwolone
- * z obecnego stanu (dane z API); dla sprzedaży jest „Sprzedana”, dla wynajmu „Wynajęta”.
- */
+/** Status oferty: aktualny stan i przyciski zmiany */
 
 import { useState } from "react";
 import { STATUS_STYLES } from "@/components/crm/properties/PropertyStatusBadge";
@@ -28,14 +25,10 @@ type StatusWorkflowProps = {
   status: string;
   allowed: string[];
   busy?: boolean;
-  /** Nazwa oferty do okna potwierdzenia. */
   title?: string;
-  /** Który status końcowy ma sens dla oferty: sprzedaż albo wynajem. */
   finalStatus?: "sold" | "rented";
-  /** Braki blokujące aktywację szkicu (np. „cena”); puste = oferta kompletna. */
   missing?: string[];
   className?: string;
-  /** Panel dosunięty do belki zakładek (bez górnych zaokrągleń). */
   attached?: boolean;
   onChange: (next: string) => void;
 };
@@ -56,8 +49,7 @@ export function StatusWorkflow({
   const [pending, setPending] = useState<string | null>(null);
   const allowedSet = new Set(allowed);
 
-  // Statusy do wyboru: dozwolone przejścia bez „obcego” statusu końcowego
-  // (oferta sprzedaży nie ma „Wynajęta” i odwrotnie).
+  // statusy do wyboru: dozwolone przejścia bez "obcego" statusu końcowego
   const hidden = finalStatus === "sold" ? "rented" : "sold";
   const choices = STATUS_ORDER.filter(
     (s) => s !== status && s !== hidden && allowedSet.has(s),
@@ -154,7 +146,7 @@ export function StatusWorkflow({
             {choices.map((s) => {
               const st = STATUS_STYLES[s] ?? STATUS_STYLES.draft;
               const Icon = st.icon;
-              // Ze szkicu nie przejdziemy dalej (poza archiwum), dopóki brakuje danych.
+              // ze szkicu nie przejdziemy dalej (poza archiwum), dopóki brakuje danych
               const blocked =
                 status === "draft" && missing.length > 0 && s !== "archived";
               return (

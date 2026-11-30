@@ -1,7 +1,4 @@
-/**
- * Kreator nowej oferty — nagłówek + wizard (client, bo ikona Lucide).
- * `?owner=ID` — oferta od razu przypisana do klienta (przycisk w profilu sprzedającego).
- */
+/** Kreator nowej oferty */
 "use client";
 
 import { Suspense } from "react";
@@ -20,7 +17,7 @@ export default function NewPropertyPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Nowa oferta"
-        description="Wybierz typ nieruchomości, uzupełnij dane i wskaż lokalizację na mapie."
+        description="Nowa oferta"
         icon={CirclePlus}
       />
       <Suspense fallback={null}>

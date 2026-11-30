@@ -3,13 +3,12 @@ import type { ReactNode } from "react";
 type SectionCardProps = {
   title: string;
   subtitle?: string;
-  /** Element po prawej stronie nagłówka, np. przycisk. */
   action?: ReactNode;
   className?: string;
   children: ReactNode;
 };
 
-/** Biała karta z nagłówkiem — podstawowy blok układu formularzy CRM. */
+/** Biała karta z nagłówkiem, podstawowy blok układu formularzy CRM */
 export function SectionCard({
   title,
   subtitle,

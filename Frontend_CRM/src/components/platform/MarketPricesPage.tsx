@@ -1,4 +1,4 @@
-/** Ceny rynkowe (np. z raportów NBP): import CSV i przegląd miast. Dane widzą wszystkie biura. */
+/** Ceny rynkowe (np. z raportów NBP): import CSV i przegląd miast */
 "use client";
 
 import { Download, LineChart, Trash2, Upload } from "lucide-react";

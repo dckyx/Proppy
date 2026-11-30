@@ -1,6 +1,4 @@
-/**
- * Wybór właściciela oferty: istniejący klient albo szybkie dodanie sprzedawcy.
- */
+/** Wybór właściciela oferty: istniejący klient albo szybkie dodanie sprzedawcy */
 "use client";
 
 import { useState } from "react";
@@ -16,7 +14,6 @@ type OwnerPickerProps = {
   value: number | null;
   onChange: (ownerId: number | null) => void;
   disabled?: boolean;
-  /** Opcjonalny podpis nad polem. */
   label?: string;
 };
 
@@ -122,7 +119,7 @@ export function OwnerPicker({
             hint={
               value
                 ? undefined
-                : "Bez wyboru system przypisze tymczasowego właściciela agenta."
+                : "Bez wyboru system przypisze do oferty tymczasowego właściciela."
             }
           />
           <label className="flex items-center gap-2 text-xs text-foreground/70">
@@ -133,14 +130,13 @@ export function OwnerPicker({
               disabled={disabled}
               onChange={(e) => setOnlySellers(e.target.checked)}
             />
-            Podpowiadaj tylko sprzedających
+            Podpowiadaj klientów sprzedających
           </label>
         </div>
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-foreground/55">
-            Dodaj nowego klienta jako sprzedającego i od razu przypisz go do
-            oferty.
+            Dodaj nowego klienta sprzedającego i przypisz go do oferty.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs text-foreground/60">

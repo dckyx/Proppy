@@ -1,4 +1,4 @@
-"""Panel platformy: logowanie (hasło + odcisk palca), hasło i zarządzanie kluczami."""
+"""Logowanie do panelu platformy: hasło, odcisk palca i zarządzanie kluczami."""
 
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def _save_passkey(verified, name: str) -> None:
 
 
 class RegisterOptionsView(AdminView):
-    """Kolejny odcisk palca (np. drugie urządzenie) - tylko z aktywnej sesji."""
+    """Dodaje kolejny odcisk palca (np. z drugiego urządzenia)."""
 
     def post(self, request):
         options = _registration_options(exclude_existing=True)
@@ -108,7 +108,7 @@ class RegisterVerifyView(AdminView):
 
 
 class LoginStartView(APIView):
-    """Krok 1: login i hasło. Dopiero po nich dostajemy wyzwanie na odcisk palca."""  # brak odcisku = rejestracja
+    """Krok 1 logowania: sprawdzamy login i hasło. Brak odcisku palca oznacza, że to pierwsze logowanie (rejestracja)."""
 
     authentication_classes: list = []
     permission_classes: list = []
@@ -119,13 +119,13 @@ class LoginStartView(APIView):
             return limited
         username = str(request.data.get("username") or "").strip()[:60]
         password = str(request.data.get("password") or "")[:200]
-        # Po 3 nieudanych próbach dostęp jest zablokowany na 15 minut (także z poprawnym hasłem).
+        # po 3 nieudanych próbach dostęp jest zablokowany na 15 minut
         locked = lockout.locked_response(request, username)
         if locked:
             _audit(request, "login_blocked", username)
             return locked
         admin = PlatformAdmin.objects.filter(username__iexact=username).first()
-        # Hasło sprawdzamy zawsze (także dla nieistniejącego loginu) - bez zdradzania czasem odpowiedzi.
+        # hasło sprawdzamy zawsze, także dla loginu, którego nie ma
         valid = check_password(password, admin.password_hash if admin else DUMMY_HASH)
         if not (admin and valid):
             _audit(request, "login_failed", username)
@@ -139,7 +139,7 @@ class LoginStartView(APIView):
             )
         lockout.reset(request, username)
         if not PlatformPasskey.objects.exists():
-            # Pierwsze logowanie: urządzenie zapisuje odcisk palca (bez osobnego kreatora).
+            # przy pierwszym logowaniu urządzenie zapisuje odcisk palca
             reg = _registration_options(exclude_existing=False)
             ticket = pa.store_challenge(reg.challenge, "enroll", {"admin": admin.id})
             return Response({"enroll": True, "ticket": ticket, "options": _options_json(reg)})
@@ -155,7 +155,7 @@ class LoginStartView(APIView):
 
 
 class LoginEnrollView(APIView):
-    """Dokończenie pierwszego logowania: zapis odcisku palca i start sesji."""
+    """Kończy pierwsze logowanie: zapisuje odcisk palca i zakłada sesję."""
 
     authentication_classes: list = []
     permission_classes: list = []
@@ -179,7 +179,7 @@ class LoginEnrollView(APIView):
 
 
 class LoginVerifyView(APIView):
-    """Krok 2: odcisk palca (podpis WebAuthn z wymaganą weryfikacją użytkownika)."""
+    """Krok 2 logowania: sprawdzamy odcisk palca (podpis WebAuthn)."""
 
     authentication_classes: list = []
     permission_classes: list = []
@@ -223,7 +223,7 @@ class LoginVerifyView(APIView):
 
 
 class PasswordView(AdminView):
-    """Zmiana hasła administratora (wymaga aktualnego hasła)."""
+    """Zmiana hasła administratora. Trzeba podać aktualne hasło."""
 
     def post(self, request):
         limited = too_many_requests(request, "pa-password", limit=10, window=900)

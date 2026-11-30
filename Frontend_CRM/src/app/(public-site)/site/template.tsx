@@ -2,12 +2,7 @@
 
 import { MotionConfig, motion } from "motion/react";
 
-/**
- * Szablon stron wizytówki: remount przy każdej zmianie podstrony.
- * Treść wchodzi płynnie (zanik + lekkie przesunięcie), a nagłówek i stopka
- * z layoutu zostają na miejscu. Użytkownicy z ograniczeniem ruchu w systemie
- * dostają treść bez animacji (MotionConfig).
- */
+/** Szablon podstron wizytówki, przeładowuje się przy każdej zmianie podstrony */
 export default function SiteTemplate({
   children,
 }: {

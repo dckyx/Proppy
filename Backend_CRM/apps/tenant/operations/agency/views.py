@@ -1,4 +1,4 @@
-"""Ustawienia biura, branding i odświeżanie znaków wodnych."""
+"""Widoki ustawień biura, brandingu i odświeżania znaków wodnych."""
 
 from __future__ import annotations
 
@@ -39,14 +39,14 @@ SYSTEM_SCHEMAS = {"public", "tiger", "tiger_data", "topology"}
 
 
 def _tenant_schema(request) -> str | None:
-    """Schemat bieżącego biura (None dla schematów systemowych)."""
+    """Zwraca schemat bieżącego biura (None dla schematów systemowych)."""
     tenant = getattr(request, "tenant", None)
     schema = getattr(tenant, "schema_name", None) or getattr(connection, "schema_name", None)
     return None if not schema or schema in SYSTEM_SCHEMAS else schema
 
 
 def _active_agency(schema: str | None):
-    """Biuro (z puli publicznej) po schemacie; None, gdy brak albo usunięte."""
+    """Zwraca biuro z publicznej bazy po nazwie schematu."""
     if not schema:
         return None
     with schema_context("public"):
@@ -58,8 +58,8 @@ SOCIAL_KEYS = ("facebook", "instagram", "linkedin", "youtube", "tiktok", "x")
 
 class AgencySettingsView(CrmAuthMixin, APIView):
     """
-    GET/PATCH ustawień biura (theme, SEO, kontakt).
-    Zapis w schemacie publicznym (django-tenants Agency).
+    GET/PATCH ustawień biura (wygląd, SEO, kontakt).
+    Zapis w schemacie publicznym (Agency z django-tenants).
     """
 
     def _agency(self, request) -> Agency | None:
@@ -100,7 +100,7 @@ class AgencySettingsView(CrmAuthMixin, APIView):
 
         data = request.data if isinstance(request.data, dict) else {}
 
-        # Walidacja układu strony przed zapisem (edytor wizualny).
+        # sprawdzamy układ strony przed zapisem (edytor wizualny)
         site_layout = None
         if "site_layout" in data:
             try:
@@ -142,7 +142,7 @@ class AgencySettingsView(CrmAuthMixin, APIView):
 
             if "theme_settings" in data and isinstance(data["theme_settings"], dict):
                 merged = dict(agency.theme_settings or {})
-                # Logo zmieniamy tylko endpointem /agency/branding/ (pliki, nie URL-e).
+                # logo zmieniamy tylko przez endpoint /agency/branding/, bo to pliki, a nie adresy
                 incoming = {
                     k: v
                     for k, v in data["theme_settings"].items()
@@ -164,8 +164,7 @@ class AgencySettingsView(CrmAuthMixin, APIView):
                         )
                 previous_wm = with_defaults(agency.listing_settings)["watermark"]
                 agency.listing_settings = listing
-                # Zmieniony znak wodny (tekst, położenie, grafika, włączenie) - kopie zdjęć
-                # są już nieaktualne, więc budujemy je od nowa w tle.
+                # zmieniono znak wodny, więc kopie zdjęć trzeba zrobić od nowa
                 rebuild_wm = listing["watermark"]["enabled"] and listing["watermark"] != previous_wm
 
             if "seo_metadata" in data and isinstance(data["seo_metadata"], dict):
@@ -205,7 +204,7 @@ def _queue_rewatermark(schema: str) -> None:
 
 
 def _refresh_watermarks_if_used(schema: str, agency, kind: str) -> None:
-    """Zmieniono grafikę, której używa znak wodny - kopie zdjęć trzeba zbudować od nowa."""
+    """Zmieniono grafikę znaku wodnego, więc kopie zdjęć trzeba przerobić od nowa."""
     wm = with_defaults(agency.listing_settings)["watermark"]
     used = {"logo": "logo", "watermark_image": "image"}[kind]
     if wm["enabled"] and wm["kind"] == used:
@@ -214,8 +213,8 @@ def _refresh_watermarks_if_used(schema: str, agency, kind: str) -> None:
 
 class AgencyBrandingView(CrmAuthMixin, APIView):
     """
-    POST (multipart: kind=logo|watermark_image, file) - wgranie logo; DELETE ?kind=... - usunięcie.
-    Tylko administrator. Plik ląduje w storage biura (S3), w bazie zostaje referencja.
+    POST (multipart: kind=logo|watermark_image, file) - wgranie logo, DELETE ?kind=... - usunięcie.
+    Tylko administrator. Plik ląduje w magazynie biura (S3), a w bazie zostaje odwołanie do niego.
     """
 
     def _schema(self, request):
@@ -251,7 +250,7 @@ class AgencyBrandingView(CrmAuthMixin, APIView):
             raw = uploaded.read()
             name = uploaded.name
         elif remove_white:
-            # Bez pliku: obróbka grafiki już wgranej (np. po fakcie usuwamy białe tło).
+            # jeśli nie ma pliku, przerabiamy grafikę, która jest już wgrana
             current = _active_agency(schema)
             ref = ((current.theme_settings or {}).get(ref_key) if current else "") or ""
             from apps.tenant.properties.storage import download_stored
@@ -289,7 +288,7 @@ class AgencyBrandingView(CrmAuthMixin, APIView):
             folder="branding",
             kind="gallery",  # walidacja obrazów + SDR/sRGB; warianty niepotrzebne, ale niegroźne
         )
-        # Logo nie potrzebuje wariantów WebP z potoku galerii - zostaje jeden plik.
+        # logo nie potrzebuje wariantów WebP jak galeria
         delete_stored_variants(saved["url"], saved["variants"])
         with schema_context("public"):
             agency = Agency.objects.filter(schema_name=schema, deleted_at__isnull=True).first()
@@ -322,7 +321,7 @@ class AgencyBrandingView(CrmAuthMixin, APIView):
             theme = dict(agency.theme_settings or {})
             old = theme.pop(f"{kind}_ref", None)
             agency.theme_settings = theme
-            # Znak wodny z usuniętej grafiki nie ma sensu - wyłączamy go.
+            # znak wodny z usuniętej grafiki nie ma sensu, więc go wyłączamy
             wm_kind = {"logo": "logo", "watermark_image": "image"}[kind]
             listing = with_defaults(agency.listing_settings)
             if listing["watermark"]["kind"] == wm_kind and listing["watermark"]["enabled"]:
@@ -335,7 +334,7 @@ class AgencyBrandingView(CrmAuthMixin, APIView):
 
 
 class RewatermarkView(CrmAuthMixin, APIView):
-    """Nakłada aktualny znak wodny na wszystkie istniejące zdjęcia ofert (zadanie w tle)."""
+    """Nakłada aktualny znak wodny na wszystkie zdjęcia ofert (zadanie w tle)."""
 
     def post(self, request):
         denied = _require_admin(request)

@@ -1,6 +1,4 @@
-/**
- * BFF → Django /api/platform/slug-available/
- */
+/** Sprawdza, czy nazwa biura jest wolna (Django /api/platform/slug-available/) */
 
 import { NextResponse } from "next/server";
 import { API_INTERNAL_URL } from "@/lib/core/config";

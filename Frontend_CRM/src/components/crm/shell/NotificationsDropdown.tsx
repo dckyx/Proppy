@@ -1,6 +1,4 @@
-/**
- * Dropdown dzwonka: nieprzeczytane, deep-linki, oznacz jako przeczytane.
- */
+/** Lista pod dzwonkiem: nieprzeczytane powiadomienia, linki do szczegółów i oznaczanie jako przeczytane */
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -47,7 +45,7 @@ export function NotificationsDropdown() {
       setUnread(countRes.count);
       setItems(listRes.results.slice(0, 8));
     } catch {
-      /* ignore when offline / unauth */
+      /* pomijamy, gdy brak internetu albo użytkownik jest niezalogowany */
     }
   }, []);
 
@@ -89,7 +87,7 @@ export function NotificationsDropdown() {
           prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)),
         );
       } catch {
-        /* ignore */
+        /* pomijamy */
       }
     }
     if (n.link_url?.startsWith("/crm")) {
@@ -103,7 +101,7 @@ export function NotificationsDropdown() {
       setUnread(0);
       setItems((prev) => prev.map((x) => ({ ...x, is_read: true })));
     } catch {
-      /* ignore */
+      /* pomijamy */
     }
   }
 

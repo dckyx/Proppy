@@ -1,7 +1,4 @@
-/**
- * Ciche odnowienie krótkiego tokenu dostępu na podstawie tokenu odświeżania.
- * Wywoływane w proxy.ts, gdy ciasteczko dostępu wygasło, a odświeżające jeszcze żyje.
- */
+/** Ciche odnowienie krótkiego tokenu dostępu na podstawie tokenu odświeżania */
 import { API_INTERNAL_URL, TENANT_HOST_HEADER } from "@/lib/core/config";
 
 export async function refreshAccessToken(

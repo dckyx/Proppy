@@ -123,8 +123,7 @@ class CrmPropertyListSerializer(serializers.ModelSerializer):
 
 
 class CrmPropertyDetailSerializer(CrmPropertyListSerializer):
-    # Pełna galeria tylko w szczegółach: na liście wystarczy zdjęcie główne
-    # (każde zdjęcie to kilka podpisanych adresów, co mocno puchło przy wielu ofertach).
+    # pełna galeria jest tylko w szczegółach, bo na liście wystarczy zdjęcie główne
     gallery = PropertyGallerySerializer(many=True, read_only=True)
     description = serializers.CharField()
     documents = PropertyDocumentSerializer(many=True, read_only=True)
@@ -142,7 +141,7 @@ class CrmPropertyDetailSerializer(CrmPropertyListSerializer):
     views = serializers.SerializerMethodField()
 
     def get_views(self, obj):
-        """Wyświetlenia strony oferty (tylko odwiedzający, którzy zgodzili się na analitykę)."""
+        """Zlicza wyświetlenia strony oferty."""
         from datetime import timedelta
 
         from django.utils import timezone
@@ -276,8 +275,7 @@ class CrmPropertyWriteSerializer(serializers.Serializer):
         required=False,
     )
     title = serializers.CharField(max_length=255)
-    # Szkic może powstać bez opisu, powierzchni i ceny; pełne dane są wymagane
-    # od aktywacji (patrz validate() i `missing_for_activation`).
+    # szkic może powstać bez opisu, powierzchni i ceny
     description = serializers.CharField(required=False, allow_blank=True, default="")
     area = serializers.FloatField(min_value=0, required=False, default=0)
     price = serializers.FloatField(min_value=0, required=False, default=0)
@@ -313,7 +311,7 @@ class CrmPropertyWriteSerializer(serializers.Serializer):
         return sanitize_description(value)
 
     def validate(self, attrs):
-        # Poza szkicem oferta musi mieć komplet podstawowych danych.
+        # poza szkicem oferta musi mieć komplet podstawowych danych
         if (attrs.get("status") or "draft") != "draft":
             missing = {}
             if not _plain_text(attrs.get("description")):
@@ -328,5 +326,5 @@ class CrmPropertyWriteSerializer(serializers.Serializer):
 
 
 def _plain_text(html) -> str:
-    """Tekst opisu bez znaczników (edytor zapisuje HTML, np. pusty akapit)."""
+    """Zwraca tekst opisu bez znaczników HTML."""
     return re.sub(r"<[^>]*>", " ", html or "").replace("&nbsp;", " ").strip()

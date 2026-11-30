@@ -1,4 +1,4 @@
-/** Karty zespołu biura — używane przez moduł „Zespół” (strona „Nasz zespół” i inne). */
+/** Karty zespołu biura używane przez moduł "Zespół" */
 import { Mail, Phone } from "lucide-react";
 import type { TeamMember } from "@/lib/site/tenant";
 import type { ModuleSize } from "@/lib/site/layout";
@@ -54,7 +54,7 @@ export function TeamGrid({
     return <p className="text-sm text-foreground/55">{emptyText}</p>;
   }
 
-  // Mały: kompaktowa lista (awatar + imię + stanowisko).
+  // mały: zwarta lista (awatar, imię i stanowisko)
   if (size === "small") {
     return (
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

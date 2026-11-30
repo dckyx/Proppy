@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Gotowe kolory znaczników; dla statusów można podać własne klasy (`className`). */
+/** Gotowe kolory znaczników, dla statusów można podać własne klasy */
 const TONES = {
   neutral: "bg-foreground/8 text-foreground/65",
   info: "bg-sky-500/10 text-sky-900",
@@ -16,9 +16,7 @@ export type BadgeTone = keyof typeof TONES;
 type BadgeProps = {
   children: ReactNode;
   tone?: BadgeTone;
-  /** Gdy podane, zastępuje kolor z `tone` (np. wynik funkcji `clientStatusTone`). */
   className?: string;
-  /** Kropka przed tekstem — wyraźniej sygnalizuje stan (status). */
   dot?: boolean;
 };
 

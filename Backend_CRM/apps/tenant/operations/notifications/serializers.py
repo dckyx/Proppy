@@ -9,7 +9,7 @@ from apps.tenant.operations.models import AuditLog, Notification
 
 
 class NotificationSerializer(serializers.ModelSerializer):
-    """Aliasy FE: body ← message."""
+    """Alias dla frontendu: body to to samo co message."""
 
     body = serializers.CharField(source="message", read_only=True)
 
@@ -32,7 +32,7 @@ class NotificationSerializer(serializers.ModelSerializer):
 
 
 class AuditLogSerializer(serializers.ModelSerializer):
-    """Aliasy FE: actor/action/model_name/object_id/old_data/new_data/created_at."""
+    """Aliasy pól dla frontendu."""
 
     actor = serializers.IntegerField(source="user_id", read_only=True, allow_null=True)
     actor_label = serializers.SerializerMethodField()

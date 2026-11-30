@@ -1,7 +1,4 @@
-/**
- * Oglądane nieruchomości kupującego: co ma zaplanowane i co już widział
- * (z opinią i ewentualną propozycją ceny).
- */
+/** Nieruchomości, które ogląda kupujący: co ma zaplanowane i co już widział */
 "use client";
 
 import { useEffect, useMemo, useState } from "react";

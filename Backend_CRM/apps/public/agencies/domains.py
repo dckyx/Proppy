@@ -1,8 +1,4 @@
-"""Własne domeny biur: rozróżnianie domen platformy od domen klientów.
-
-Strona publiczna biura może działać pod domeną klienta (np. www.moje-biuro.pl),
-a CRM zawsze zostaje pod adresem platformy (biuro.<DOMAIN>/crm).
-"""
+"""Własne domeny biur. Pomagają odróżnić domenę platformy od domeny klienta."""
 
 from __future__ import annotations
 
@@ -23,31 +19,26 @@ def normalize_host(host: str) -> str:
 
 
 def is_platform_host(host: str) -> bool:
-    """True dla hosta pod domeną platformy (biuro.<root>) lub samego rootu."""
+    """Zwraca True, gdy host jest pod domeną platformy (np. biuro.<root>) albo jest samym rootem."""
     h = normalize_host(host)
     root = platform_root()
     return h == root or h.endswith(f".{root}")
 
 
 def custom_domains(tenant) -> list[str]:
-    """Domeny klienta (spoza platformy): główna pierwsza, potem wg kolejności dodania."""
+    """Zwraca domeny klienta (spoza platformy), najpierw główną, a potem resztę w kolejności dodania."""
     rows = Domain.objects.filter(tenant=tenant).order_by("-is_primary", "id")
     return [d.domain for d in rows if not is_platform_host(d.domain)]
 
 
 def canonical_domain(tenant) -> str | None:
-    """Domena, pod którą strona publiczna ma być kanoniczna (albo None)."""
+    """Zwraca domenę, pod którą strona biura ma być główna, albo None."""
     domains = custom_domains(tenant)
     return domains[0] if domains else None
 
 
 def platform_host_for(host: str) -> str | None:
-    """Dla domeny klienta zwraca adres platformy tego biura (do walidacji hosta i routingu).
-
-    Dzięki temu ALLOWED_HOSTS nie musi znać domen klientów: do Django trafia host
-    pod domeną platformy, a oryginalny zostaje w `X-Original-Host`. Zwraca None, gdy
-    domena nie jest przypisana do żadnego biura. Wynik trzymamy chwilę w cache.
-    """
+    """Dla domeny klienta zwraca adres platformy tego biura, dzięki temu ALLOWED_HOSTS nie musi znać domen klientów."""
     h = normalize_host(host)
     if not h:
         return None

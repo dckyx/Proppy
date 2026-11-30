@@ -1,6 +1,4 @@
-/**
- * Stałe układu: limity, strony, typy modułów, etykiety i podpowiedzi rozmiarów.
- */
+/** Stałe układu: limity, strony, typy modułów, podpisy i podpowiedzi rozmiarów */
 
 import { ModuleSize, SiteModuleType, SitePageKey } from "./model";
 
@@ -52,7 +50,7 @@ export const SITE_PAGE_META: Record<
   },
 };
 
-/** Ścieżka publiczna → klucz strony edytora (null = nieedytowalna). */
+/** Ścieżka publiczna zamieniana na klucz strony w edytorze (null to strona nieedytowalna) */
 export function pageKeyFromPath(pathname: string): SitePageKey | null {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/" || path === "") return "home";
@@ -83,7 +81,7 @@ export const MODULE_TYPES: SiteModuleType[] = [
   "map",
 ];
 
-/** Moduły ogólne — dostępne na każdej stronie treściowej. */
+/** Moduły ogólne */
 const CONTENT_MODULES: SiteModuleType[] = [
   "hero",
   "featured",
@@ -95,10 +93,7 @@ const CONTENT_MODULES: SiteModuleType[] = [
   "team",
 ];
 
-/**
- * Jakie moduły można dodać na danej stronie. Strona ofert ma własny
- * zestaw (wyszukiwarka, mapa, wyniki) + kilka ogólnych do opisu.
- */
+/** Jakie moduły można dodać na danej stronie */
 export const PAGE_MODULE_TYPES: Record<SitePageKey, SiteModuleType[]> = {
   home: CONTENT_MODULES,
   offers: [
@@ -149,10 +144,7 @@ export const MODULE_DESCRIPTIONS: Record<SiteModuleType, string> = {
   map: "Wyszukiwanie po obszarze",
 };
 
-/**
- * Opis wyglądu każdego rozmiaru dla danego typu — pokazywany w inspektorze,
- * żeby użytkownik wiedział, co zmieni przełącznik Mały / Średni / Duży.
- */
+/** Opis wyglądu każdego rozmiaru dla danego typu */
 export const SIZE_HINTS: Record<SiteModuleType, Record<ModuleSize, string>> = {
   hero: {
     small: "Niski pasek z nagłówkiem i przyciskami w jednym rzędzie",

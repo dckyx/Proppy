@@ -4,7 +4,7 @@ import { requestHostFromHeaders } from "@/lib/auth/session";
 import { leadCreateSchema } from "@/schemas/lead";
 import { createLead } from "@/lib/site/tenant";
 
-/** BFF: lead ze strony → Django /api/public/leads/ */
+/** Wysyła lead ze strony do Django /api/public/leads/ */
 export async function POST(request: Request) {
   const host = requestHostFromHeaders(request.headers);
 

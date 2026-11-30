@@ -1,7 +1,4 @@
-/**
- * Narzędzie „Ceny transakcyjne”: mapa + lista transakcji z rejestru RCN wokół wskazanego punktu.
- * Kafelki przełączają mieszkania / domy / działki, filtry zawężają metraż, piętro, pokoje i datę.
- */
+/** Narzędzie "Ceny transakcyjne": mapa i lista transakcji z rejestru RCN wokół wskazanego punktu */
 "use client";
 
 import dynamic from "next/dynamic";
@@ -56,7 +53,7 @@ export function TransactionsTool() {
   const [type, setType] = useState<TransactionType>("flat");
   const [center, setCenter] = useState<Coords | null>(null);
   const [radius, setRadius] = useState(500);
-  /** Wyszukiwanie uruchamia dopiero przycisk; do tego czasu zmiana punktu i promienia tylko podgląda okrąg. */
+  /** Wyszukiwanie rusza dopiero po kliknięciu przycisku, wcześniej zmiana punktu i promienia tylko pokazuje okrąg */
   const [search, setSearch] = useState<{ center: Coords; radius: number; type: TransactionType } | null>(null);
   const [data, setData] = useState<TransactionsResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,7 +63,7 @@ export function TransactionsTool() {
   const seq = useRef(0);
 
   const [query, setQuery] = useState("");
-  // Pobranie transakcji po kliknięciu „Szukaj transakcji w obszarze” (albo zmianie typu po wyszukiwaniu).
+  // transakcje pobieramy po kliknięciu "Szukaj transakcji w obszarze" (albo po zmianie typu po wyszukiwaniu)
   useEffect(() => {
     if (!search) return;
     const run = ++seq.current;

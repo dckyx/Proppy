@@ -33,12 +33,12 @@ export function getMarketPrices(city?: string): Promise<MarketPrices> {
   });
 }
 
-/** Ostatni punkt serii (najnowszy kwartał) albo null. */
+/** Ostatni punkt serii (najnowszy kwartał) albo null */
 export function lastPoint(points?: MarketPoint[]): MarketPoint | null {
   return points && points.length ? points[points.length - 1] : null;
 }
 
-/** Zmiana r/r w procentach (porównanie z tym samym kwartałem rok wcześniej). */
+/** Zmiana r/r w procentach (porównanie z tym samym kwartałem rok wcześniej) */
 export function yoyChange(points?: MarketPoint[]): number | null {
   const last = lastPoint(points);
   if (!last || !points) return null;

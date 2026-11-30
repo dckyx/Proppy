@@ -1,10 +1,4 @@
-/**
- * BFF panelu administratora platformy -> Django /api/platform/admin/*.
- *
- * Sesja (token po zalogowaniu passkeyem) leży w ciasteczku httpOnly, więc skrypt na stronie
- * nigdy jej nie widzi. Dostępne tylko na domenie głównej platformy - na domenach biur
- * odpowiada 404, jakby trasy nie było.
- */
+/** Pośrednik panelu administratora platformy do Django /api/platform/admin/* */
 
 import { CLIENT_IP_HEADER, clientIpFrom } from "@/lib/core/client-ip";
 import { NextResponse } from "next/server";
@@ -88,7 +82,7 @@ async function handle(request: Request, context: RouteContext) {
     return new NextResponse(null, { status: 204, headers: NO_STORE });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 
-  // Logowanie: token trafia do ciasteczka, nie do przeglądarki.
+  // logowanie: token trafia do ciasteczka, a nie do przeglądarki
   if (
     (route === "login/verify" || route === "login/enroll") &&
     res.ok &&

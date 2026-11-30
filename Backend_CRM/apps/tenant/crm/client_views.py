@@ -1,4 +1,4 @@
-"""Klienci, dopasowania oraz wnioski o usunięcie klienta."""
+"""Widoki klientów, dopasowań i wniosków o usunięcie klienta."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def match_queryset():
 
 
 class AgentOptionsView(CrmAuthMixin, APIView):
-    """Lista agentów do przypisania klienta."""
+    """Zwraca listę agentów, których można przypisać klientowi."""
 
     def get(self, request):
         qs = User.objects.filter(
@@ -62,12 +62,12 @@ class AgentOptionsView(CrmAuthMixin, APIView):
 
 
 class ClientListCreateView(CrmAuthMixin, APIView):
-    """Lista / tworzenie klientów (oraz krótka lista pod select właściciela)."""
+    """Lista klientów i tworzenie nowego klienta (jest też krótka lista do wyboru właściciela)."""
 
     def get(self, request):
         qs = client_queryset().filter(deleted_at__isnull=True)
 
-        # Kompatybilność ze starym ClientOptionsView (?options=1 albo ?brief=1)
+        # zgodność ze starym ClientOptionsView (?options=1 albo ?brief=1)
         brief = request.query_params.get("options") in {"1", "true"} or request.query_params.get(
             "brief"
         ) in {"1", "true"}
@@ -80,7 +80,7 @@ class ClientListCreateView(CrmAuthMixin, APIView):
                 | Q(email__icontains=q)
                 | Q(phone__icontains=q)
             )
-            # „Jan Kowalski” / „Kowalski Jan” — dopasowanie po częściach imienia i nazwiska
+            # dopasowanie po częściach imienia i nazwiska ("Jan Kowalski" i "Kowalski Jan" to to samo)
             parts = [p for p in q.split() if p]
             if len(parts) >= 2:
                 first, last = parts[0], parts[-1]
@@ -106,7 +106,7 @@ class ClientListCreateView(CrmAuthMixin, APIView):
         elif agent_id:
             qs = qs.filter(agent_id=agent_id)
 
-        # Wszyscy widzą wszystkich klientów biura; edycja - tylko przypisany/admin.
+        # wszyscy widzą wszystkich klientów biura, ale edytować może tylko przypisany agent albo admin
 
         if brief:
             rows = [
@@ -128,7 +128,7 @@ class ClientListCreateView(CrmAuthMixin, APIView):
     def post(self, request):
         serializer = ClientWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        # Domyślnie przypisz bieżącego agenta, jeśli nie podano
+        # jeśli nikogo nie podano, przypisujemy zalogowanego agenta
         agent = serializer.validated_data.get("agent")
         if agent is None and "agent" not in request.data and "assigned_agent" not in request.data:
             serializer.validated_data["agent"] = request.user
@@ -183,7 +183,7 @@ class ClientDetailView(CrmAuthMixin, APIView):
             client.save(update_fields=["deleted_at"])
             return Response(status=status.HTTP_204_NO_CONTENT)
 
-        # Agent nie usuwa sam: powstaje wniosek, który zatwierdza administrator.
+        # agent sam nie usuwa klienta, tylko składa wniosek, który zatwierdza administrator
         from apps.tenant.crm.models import DeletionRequest
 
         req, created = DeletionRequest.objects.get_or_create(
@@ -207,7 +207,7 @@ class ClientDetailView(CrmAuthMixin, APIView):
 
 
 class ClientRequirementView(CrmAuthMixin, APIView):
-    """GET / PUT / PATCH wymagań klienta (OneToOne — upsert)."""
+    """GET, PUT i PATCH wymagań klienta. Każdy klient ma jedne wymagania, więc zapis je dodaje albo aktualizuje."""
 
     def _client(self, request, pk):
         return Client.objects.filter(pk=pk, deleted_at__isnull=True).first()
@@ -259,11 +259,7 @@ class ClientRequirementView(CrmAuthMixin, APIView):
 
 
 class ClientRunMatchingView(CrmAuthMixin, APIView):
-    """
-    Uruchamia matching dla klienta.
-    Synchronicznie (thesis-simple), ale odpowiedź ma status=completed
-    — FE pokazuje spinner / stan „w toku”.
-    """
+    """Uruchamia dopasowanie ofert dla klienta."""
 
     def post(self, request, pk):
         client = Client.objects.filter(pk=pk, deleted_at__isnull=True).first()
@@ -281,14 +277,14 @@ class ClientRunMatchingView(CrmAuthMixin, APIView):
             )
 
         result = run_matching_for_client(client)
-        # Dołącz świeżą listę matchy klienta
+        # dołączamy świeżą listę dopasowań klienta
         matches = match_queryset().filter(client=client)
         result["matches"] = MatchSerializer(matches, many=True).data
         return Response(result)
 
 
 class MatchListView(CrmAuthMixin, APIView):
-    """Skrzynka dopasowań — filtr po kliencie / notified / feedback."""
+    """Skrzynka dopasowań, można filtrować po kliencie."""
 
     def get(self, request):
         qs = match_queryset()
@@ -322,8 +318,84 @@ class MatchListView(CrmAuthMixin, APIView):
         )
 
 
+def _selected_matches(ids):
+    """Zwraca (dopasowania jednego klienta, odpowiedź z błędem) dla listy id z żądania."""
+    if not isinstance(ids, list) or not ids:
+        return None, Response({"detail": "Zaznacz co najmniej jedną ofertę."}, status=400)
+    try:
+        ids = [int(i) for i in ids][:20]
+    except (TypeError, ValueError):
+        return None, Response({"detail": "Nieprawidłowa lista ofert."}, status=400)
+    matches = list(match_queryset().filter(pk__in=ids).order_by("-match_score"))
+    if len(matches) != len(set(ids)):
+        return None, Response({"detail": "Nie znaleziono części dopasowań."}, status=404)
+    if any(m.client_id != matches[0].client_id for m in matches):
+        return None, Response({"detail": "Oferty muszą dotyczyć jednego klienta."}, status=400)
+    return matches, None
+
+
+class MatchSendView(CrmAuthMixin, APIView):
+    """POST wysyła klientowi e-mailem zaznaczone dopasowane oferty i oznacza je jako powiadomione."""
+
+    def post(self, request):
+        from apps.tenant.operations.notifications.client_mail import site_base_url
+        from apps.tenant.operations.notifications.matches_mail import send_matches_email
+
+        matches, failure = _selected_matches(request.data.get("match_ids"))
+        if failure:
+            return failure
+        client = matches[0].client
+        if not can_edit_assigned(request.user, client.agent_id):
+            return edit_denied_response(
+                "Ten klient jest przypisany do innego agenta - możesz go tylko przeglądać."
+            )
+        if not (client.email or "").strip():
+            return Response({"detail": "Klient nie ma wpisanego adresu e-mail."}, status=400)
+        note = str(request.data.get("message") or "").strip()[:1000]
+        sent = send_matches_email(
+            client,
+            [m.property for m in matches],
+            request.user,
+            site_base_url(request),
+            note,
+        )
+        if not sent:
+            return Response(
+                {"detail": "Nie udało się wysłać wiadomości. Spróbuj ponownie."}, status=502
+            )
+        ClientPropertyMatch.objects.filter(pk__in=[m.pk for m in matches]).update(
+            is_notified=True, emailed_at=timezone.now()
+        )
+        return Response({"sent": len(matches), "email": client.email})
+
+
+class MatchPdfView(CrmAuthMixin, APIView):
+    """GET zwraca PDF z zaznaczonymi ofertami (?ids=1,2,3), zamiast wysyłki e-mailem."""
+
+    def get(self, request):
+        from django.http import HttpResponse
+
+        from apps.tenant.crm.matches_pdf import build_matches_pdf, matches_pdf_filename
+        from apps.tenant.operations.notifications.client_mail import site_base_url
+
+        raw = [p for p in (request.query_params.get("ids") or "").split(",") if p.strip()]
+        matches, failure = _selected_matches(raw)
+        if failure:
+            return failure
+        ClientPropertyMatch.objects.filter(pk__in=[m.pk for m in matches]).update(
+            is_notified=True, pdf_at=timezone.now()
+        )
+        data = build_matches_pdf(
+            matches[0].client, [m.property for m in matches], site_base_url(request)
+        )
+        response = HttpResponse(data, content_type="application/pdf")
+        name = matches_pdf_filename(matches[0].client)
+        response["Content-Disposition"] = f'attachment; filename="{name}"'
+        return response
+
+
 class MatchDetailView(CrmAuthMixin, APIView):
-    """Aktualizacja feedbacku / flagi notified."""
+    """Zmiana feedbacku albo flagi notified."""
 
     def _get(self, request, pk):
         return match_queryset().filter(pk=pk).first()
@@ -349,7 +421,7 @@ class MatchDetailView(CrmAuthMixin, APIView):
 
 
 class DeletionRequestListView(CrmAuthMixin, APIView):
-    """Oczekujące wnioski o usunięcie klientów: admin widzi wszystkie, agent własne."""
+    """Wnioski o usunięcie klienta, które czekają na decyzję. Admin widzi wszystkie, a agent tylko swoje."""
 
     def get(self, request):
         from apps.tenant.crm.models import DeletionRequest
@@ -378,7 +450,7 @@ class DeletionRequestListView(CrmAuthMixin, APIView):
 
 
 class DeletionRequestDecisionView(CrmAuthMixin, APIView):
-    """Administrator zatwierdza (klient zostaje usunięty) albo odrzuca wniosek agenta."""
+    """Administrator zatwierdza wniosek (klient zostaje usunięty) albo go odrzuca."""
 
     def post(self, request, pk, decision):
         from apps.tenant.crm.models import DeletionRequest

@@ -32,7 +32,7 @@ def _norm(text: str) -> str:
 
 
 def parse_csv(text: str) -> tuple[list[dict], list[str]]:
-    """Zwraca (poprawne wiersze, błędy po polsku). Błąd w jakimkolwiek wierszu = brak importu."""
+    """Zwraca poprawne wiersze oraz błędy napisane po polsku."""
     text = (text or "").lstrip("﻿")
     if not text.strip():
         return [], ["Plik jest pusty."]
@@ -98,7 +98,7 @@ def parse_csv(text: str) -> tuple[list[dict], list[str]]:
 
 @transaction.atomic
 def import_rows(rows: list[dict], source: str = "NBP") -> tuple[int, int]:
-    """Upsert po kluczu (miasto, rynek, rodzaj, rok, kwartał). Zwraca (dodane, zaktualizowane)."""
+    """Dodaje albo aktualizuje wpis wg klucza (miasto, rynek, rodzaj, rok, kwartał) i zwraca liczbę dodanych i zaktualizowanych."""
     created = updated = 0
     for r in rows:
         key = {k: r[k] for k in ("city", "segment", "price_type", "year", "quarter")}

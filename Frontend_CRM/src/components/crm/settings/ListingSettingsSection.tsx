@@ -1,7 +1,4 @@
-/**
- * Preferencje wyświetlania ofert na stronie biura + znak wodny na zdjęciach.
- * Ukryte dane nie opuszczają serwera: filtruje je publiczne API, a nie interfejs.
- */
+/** Ustawienia wyświetlania ofert na stronie biura i znak wodny na zdjęciach */
 "use client";
 
 import { useState } from "react";
@@ -20,10 +17,8 @@ import type {
 type Props = {
   value: AgencyListingSettings;
   onChange: (next: AgencyListingSettings) => void;
-  /** Czy biuro wgrało logo (potrzebne do znaku wodnego z logo). */
   watermarkImageUrl?: string | null;
   onWatermarkImage: (theme: AgencyThemeSettings) => void;
-  /** Zapisuje ustawienia; „Zastosuj” działa na zapisanych ustawieniach. */
   onSaveBeforeApply: () => Promise<boolean>;
   logoUrl?: string | null;
 };
@@ -198,14 +193,14 @@ export function ListingSettingsSection({
     const next = on
       ? [...value.public_statuses, status]
       : value.public_statuses.filter((s) => s !== status);
-    // Zawsze musi zostać przynajmniej jeden status (inaczej strona byłaby pusta).
+    // zawsze musi zostać przynajmniej jeden status, bo inaczej strona byłaby pusta
     if (next.length) set("public_statuses", next);
   }
 
   async function applyToExisting() {
     setApplying(true);
     try {
-      // Serwer nakłada znak z zapisanych ustawień, więc najpierw je zapisujemy.
+      // serwer nakłada znak z zapisanych ustawień, więc najpierw je zapisujemy
       if (!(await onSaveBeforeApply())) return;
       const r = await rewatermarkPhotos();
       success(
@@ -251,7 +246,7 @@ export function ListingSettingsSection({
       <div className="grid gap-4 md:grid-cols-2">
         <FormField
           label="Dokładność adresu na stronie"
-          hint="Ukryte części adresu nie są wysyłane do przeglądarki."
+          hint="Ukryte dane nie trafiają do przeglądarki"
         >
           <select
             value={value.address_level}
@@ -370,7 +365,7 @@ export function ListingSettingsSection({
                 compact
                 kind="watermark_image"
                 title="Grafika znaku wodnego"
-                hint="Używana tylko jako znak wodny na zdjęciach ofert (nie pojawia się na stronie ani w PDF)."
+                hint="Tylko jako znak wodny na zdjęciach"
                 url={watermarkImageUrl}
                 onChange={onWatermarkImage}
               />

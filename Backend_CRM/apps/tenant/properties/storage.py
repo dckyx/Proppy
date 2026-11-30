@@ -1,7 +1,7 @@
-"""Zapis plików galerii i dokumentów — lokalnie MEDIA_ROOT lub opcjonalnie S3/MinIO.
+"""Zapis plików galerii i dokumentów - lokalnie w MEDIA_ROOT albo opcjonalnie S3/MinIO.
 
-Multi-tenant: klucze zawsze z prefiksem tenants/{schema}/…
-Bucket prywatny: API zwraca presigned URL (krótszy TTL dla dokumentów prywatnych).
+Wiele biur: klucze zawsze mają prefiks tenants/{schema}/…
+Bucket prywatny: API daje tymczasowe linki (krótsza ważność dla dokumentów prywatnych).
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from django.db import connection
 
 from apps.tenant.properties.images import optimize_gallery_image
 
-# --- limity uploadu ---------------------------------------------------------
 
 logger = logging.getLogger(__name__)
 
@@ -54,8 +53,7 @@ DOCUMENT_ALLOWED_EXT = frozenset(
 DEFAULT_GALLERY_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
 DEFAULT_DOCUMENT_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
 
-# Zdjęcia publiczne: długi czas ważności, bo adres jest zapamiętany i stały —
-# dzięki temu przeglądarka może trzymać zdjęcia w pamięci podręcznej.
+# zdjęcia publiczne mają długą ważność linku, bo adres jest zapamiętany i stały
 DEFAULT_PUBLIC_URL_TTL = 6 * 24 * 3600  # 6 dni — galeria / dokumenty publiczne
 DEFAULT_PRIVATE_URL_TTL = 300  # 5 min — dokumenty prywatne (CRM)
 
@@ -63,7 +61,7 @@ _S3_REF_RE = re.compile(r"^s3://([^/]+)/(.+)$")
 
 
 class UploadValidationError(ValueError):
-    """Nieprawidłowy typ, rozszerzenie lub rozmiar pliku."""
+    """Błąd dla złego typu, rozszerzenia albo rozmiaru pliku."""
 
 
 def _media_root() -> Path:
@@ -123,8 +121,7 @@ def _s3_client(cfg: dict):
         return None
 
     client_kwargs: dict = {
-        # SigV4 + regional endpoint — inaczej presigned URL trafia w us-east-1
-        # (SignatureDoesNotMatch / AuthorizationQueryParametersError).
+        # SigV4 i regionalny endpoint, bo inaczej link trafia w us-east-1
         "config": Config(
             signature_version="s3v4",
             s3={"addressing_style": "virtual"},
@@ -143,12 +140,12 @@ def _s3_client(cfg: dict):
 
 
 def _storage_ref(bucket: str, key: str) -> str:
-    """Stabilna referencja w DB (nie presigned URL)."""
+    """Zwraca stałe odwołanie zapisane w bazie (nie tymczasowy link)."""
     return f"s3://{bucket}/{key}"
 
 
 def parse_storage_ref(stored: str | None) -> tuple[str, str] | None:
-    """Zwraca (bucket, key) dla referencji s3:// lub znanego URL S3/MinIO."""
+    """Zwraca bucket i key dla odwołania s3:// albo znanego adresu S3/MinIO."""
     if not stored:
         return None
     stored = stored.strip()
@@ -185,7 +182,7 @@ def parse_storage_ref(stored: str | None) -> tuple[str, str] | None:
     return None
 
 
-# Sygnatury początku pliku: rozszerzenie i MIME podaje klient, więc sprawdzamy zawartość.
+# na początku pliku sprawdzamy sygnaturę, bo rozszerzenie i MIME podaje klient
 _SIGNATURES: dict[str, tuple[bytes, ...]] = {
     ".jpg": (b"\xff\xd8\xff",),
     ".jpeg": (b"\xff\xd8\xff",),
@@ -221,10 +218,7 @@ def _max_bytes(kind: str) -> int:
 
 
 def validate_upload(uploaded_file, *, kind: str = "document") -> tuple[str, str, bytes]:
-    """
-    Waliduje MIME, rozszerzenie i rozmiar.
-    Zwraca (normalized_mime, ext, content).
-    """
+    """Sprawdza MIME, rozszerzenie i rozmiar pliku."""
     raw_name = getattr(uploaded_file, "name", "file") or "file"
     ext = Path(raw_name).suffix.lower()[:20]
     content_type = (
@@ -243,12 +237,12 @@ def validate_upload(uploaded_file, *, kind: str = "document") -> tuple[str, str,
             f"Niedozwolone rozszerzenie dla {label}: {ext or '(brak)'}."
         )
     if content_type not in allowed_mime:
-        # niektórzy klienci wysyłają application/octet-stream — ufaj rozszerzeniu
+        # niektórzy klienci wysyłają application/octet-stream
         if content_type not in {"application/octet-stream", "binary/octet-stream"}:
             raise UploadValidationError(
                 f"Niedozwolony typ MIME dla {label}: {content_type}."
             )
-        # zmapuj z rozszerzenia
+        # w takim wypadku bierzemy typ z rozszerzenia
         mime_from_ext = {
             ".jpg": "image/jpeg",
             ".jpeg": "image/jpeg",
@@ -281,12 +275,11 @@ def validate_upload(uploaded_file, *, kind: str = "document") -> tuple[str, str,
 def _upload_s3(
     key: str, content: bytes, content_type: str, cache_control: str | None = None
 ) -> str | None:
-    """Zapis do S3/MinIO; zwraca s3://bucket/key. Bez konfiguracji — None."""
+    """Zapisuje plik do S3/MinIO i zwraca s3://bucket/key."""
     cfg = _s3_config()
     if not cfg:
         return None
-    # Wymagaj kluczy albo domyślnego łańcucha credentials (rola IAM).
-    # Bez access+secret boto3 i tak spróbuje env/instance role.
+    # potrzebne są klucze albo domyślne dane dostępu (rola IAM)
     client = _s3_client(cfg)
     if client is None:
         return None
@@ -326,8 +319,8 @@ def resolve_media_url(
     expires_in: int | None = None,
 ) -> str | None:
     """
-    Zamienia referencję z DB na URL do pobrania.
-    Dla S3 (bucket prywatny) — presigned GET; legacy http(s) lokalne — bez zmian.
+    Zamienia odwołanie z bazy na adres do pobrania.
+    Dla S3 (bucket prywatny) - tymczasowy link GET, a stare lokalne http(s) zostają bez zmian.
     """
     if not stored:
         return None
@@ -341,7 +334,7 @@ def resolve_media_url(
     if not cfg:
         return stored
 
-    # Dev/MinIO z publicznym bucketem — opcjonalnie stały URL
+    # dev/MinIO z publicznym bucketem, opcjonalnie stały adres
     if not cfg["private"] and not private:
         return _public_object_url(cfg, key)
 
@@ -355,8 +348,7 @@ def resolve_media_url(
                 getattr(settings, "MEDIA_PUBLIC_URL_TTL", DEFAULT_PUBLIC_URL_TTL)
             )
 
-    # Adres podpisany zapamiętujemy: gdyby zmieniał się przy każdym zapytaniu
-    # (znacznik czasu w podpisie), przeglądarka nie użyłaby swojej pamięci podręcznej.
+    # podpisany adres zapamiętujemy, bo inaczej zmieniałby się przy każdym zapytaniu i przeglądarka nie użyłaby cache
     expires_in = max(60, expires_in)
     cache_key = f"media-url:{bucket}:{key}:{int(private)}"
     cached = cache.get(cache_key)
@@ -367,7 +359,7 @@ def resolve_media_url(
     if client is None:
         return stored
 
-    # Przeglądarka może trzymać zdjęcie do doby (dokumenty prywatne — tylko chwilę).
+    # przeglądarka może trzymać zdjęcie do doby
     browser_ttl = min(expires_in, 300 if private else 86_400)
     try:
         url = client.generate_presigned_url(
@@ -385,23 +377,23 @@ def resolve_media_url(
         logger.warning("S3: nie udało się podpisać adresu %s", stored, exc_info=True)
         return stored
 
-    # Nieco krócej niż ważność podpisu, żeby nie oddać adresu tuż przed wygaśnięciem.
+    # ważność jest trochę krótsza niż podpis, żeby nie oddać adresu tuż przed wygaśnięciem
     cache.set(cache_key, url, timeout=int(expires_in * 0.8))
     return url
 
 
-# Nazwy plików mają losowy UUID, więc zawartość pliku nigdy się nie zmienia.
+# nazwy plików mają losowy UUID, więc zawartość pliku nigdy się nie zmienia
 IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 
 
 def variant_ref(stored: str, width: int) -> str:
-    """Referencja wariantu WebP: .../abc.jpg -> .../abc_480.webp"""
+    """Zwraca odwołanie do wariantu WebP: .../abc.jpg zamienia na .../abc_480.webp."""
     base, _ext = os.path.splitext(stored)
     return f"{base}_{width}.webp"
 
 
 def _local_path(stored: str) -> Path | None:
-    """Ścieżka pliku w MEDIA_ROOT dla lokalnej referencji (None dla S3 / obcych URL)."""
+    """Zwraca ścieżkę pliku w MEDIA_ROOT dla lokalnego odwołania."""
     marker = "/media/"
     idx = stored.find(marker)
     if idx >= 0:
@@ -414,7 +406,7 @@ def _local_path(stored: str) -> Path | None:
 def write_stored(
     ref: str, content: bytes, content_type: str, cache_control: str | None = None
 ) -> bool:
-    """Zapisuje plik pod istniejącą referencją (S3 albo lokalny MEDIA)."""
+    """Zapisuje plik pod istniejącym odwołaniem (S3 albo lokalny MEDIA)."""
     parsed = parse_storage_ref(ref)
     if parsed is not None:
         return _upload_s3(parsed[1], content, content_type, cache_control) is not None
@@ -427,7 +419,7 @@ def write_stored(
 
 
 def download_stored(stored: str) -> bytes | None:
-    """Pobiera zawartość pliku z S3 lub z lokalnego MEDIA (None, gdy się nie da)."""
+    """Pobiera zawartość pliku z S3 albo z lokalnego MEDIA (None, gdy się nie da)."""
     parsed = parse_storage_ref(stored)
     if parsed is not None:
         cfg = _s3_config()
@@ -444,19 +436,12 @@ def download_stored(stored: str) -> bytes | None:
 
 
 def _pick_width(widths: list[int], target: int) -> int:
-    """Najmniejszy wariant nie mniejszy niż `target` (a jeśli brak — największy)."""
+    """Zwraca najmniejszy wariant, który nie jest mniejszy niż `target`."""
     return next((w for w in widths if w >= target), widths[-1])
 
 
 def image_urls(stored: str | None, variants: list[int] | None) -> dict:
-    """
-    Adresy zdjęcia dla API:
-      url        — duży wariant (podgląd, lightbox),
-      medium_url — średni (karty na listach),
-      thumb_url  — mały (miniatury),
-      srcset     — wszystkie warianty dla atrybutu <img srcset>.
-    Zdjęcia sprzed optymalizacji (bez wariantów) wracają jako jeden adres oryginału.
-    """
+    """Zwraca adresy zdjęcia dla API: url, medium_url, thumb_url i srcset."""
     widths = sorted(variants or [])
     if not stored:
         return {"url": None, "medium_url": None, "thumb_url": None, "srcset": ""}
@@ -474,14 +459,14 @@ def image_urls(stored: str | None, variants: list[int] | None) -> dict:
 
 
 def delete_stored_variants(stored: str | None, variants: list[int] | None) -> None:
-    """Usuwa warianty WebP zdjęcia (razem z oryginałem usuwa je wywołujący)."""
+    """Usuwa warianty WebP zdjęcia (oryginał usuwa ten, kto woła funkcję)."""
     if stored:
         for width in variants or []:
             delete_stored(variant_ref(stored, width))
 
 
 def delete_stored(stored: str | None) -> bool:
-    """Usuwa obiekt z S3 lub plik lokalny. True gdy coś usunięto / nie było czego."""
+    """Usuwa obiekt z S3 albo plik lokalny."""
     if not stored:
         return True
 
@@ -501,7 +486,7 @@ def delete_stored(stored: str | None) -> bool:
             logger.warning("S3: nie udało się usunąć %s", key, exc_info=True)
             return False
 
-    # lokalny MEDIA: pełny URL …/media/key lub samo relative
+    # lokalny MEDIA: pełny adres …/media/key albo sam względny
     media_marker = "/media/"
     idx = stored.find(media_marker)
     if idx >= 0:
@@ -532,13 +517,13 @@ def save_upload(
     """
     Zapisuje plik i zwraca {url, name, size, mime, key}.
     Dla galerii z `watermark` zapisuje też kopię ze znakiem (`watermark_url`).
-    `url` to stabilna referencja (s3://… lub publiczny /media/…), nie presigned.
+    `url` to stałe odwołanie (s3://… albo publiczny /media/…), a nie tymczasowy link.
     Klucz: tenants/{schema}/{folder}/{uuid}{ext}.
     """
     content_type, ext, content = validate_upload(uploaded_file, kind=kind)
     variants: dict[int, bytes] = {}
     if kind == "gallery":
-        # SDR/sRGB (bez HDR), oryginał do 2400 px i lekkie warianty WebP.
+        # zdjęcie zamieniamy na SDR/sRGB (bez HDR), oryginał do 2400 px i lekkie warianty WebP
         optimized = optimize_gallery_image(content, content_type)
         content, content_type, variants = (
             optimized.content,
@@ -547,7 +532,7 @@ def save_upload(
         )
     raw_name = getattr(uploaded_file, "name", "file") or "file"
     schema = _tenant_schema(request)
-    # folder np. properties/12/gallery — bez leading slash
+    # folder jest bez ukośnika na początku (np. properties/12/gallery)
     folder = folder.strip("/").replace("..", "")
     key = f"tenants/{schema}/{folder}/{uuid.uuid4().hex}{ext}"
 
@@ -580,13 +565,7 @@ def save_upload(
 
 
 def watermark_ref(stored: str) -> str:
-    """
-    Referencja kopii ze znakiem: .../abc.jpg -> .../abc_wm1a2b3c4d.jpg.
-
-    Każda przebudowa dostaje nowy, losowy sufiks. Pliki mają nagłówek "immutable",
-    więc przy tej samej nazwie przeglądarka i optymalizator obrazów pokazywałyby
-    stary znak (np. po zmianie logo) mimo poprawnego pliku na S3.
-    """
+    """Zwraca odwołanie do kopii ze znakiem: .../abc.jpg zamienia na .../abc_wm1a2b3c4d.jpg."""
     base, ext = os.path.splitext(stored)
     return f"{base}_wm{uuid.uuid4().hex[:8]}{ext}"
 
@@ -599,10 +578,7 @@ def save_watermarked_copy(
     *,
     request=None,
 ) -> str:
-    """
-    Buduje i zapisuje kopię ze znakiem obok oryginału (ten sam folder, końcówka _wm)
-    razem z wariantami WebP. Zwraca jej referencję albo "" (np. GIF, brak logo).
-    """
+    """Robi i zapisuje kopię ze znakiem obok oryginału (razem z wariantami WebP)."""
     from apps.tenant.properties.watermark import build_watermarked
 
     marked = build_watermarked(content, watermark, logo_bytes)

@@ -1,4 +1,4 @@
-"""Leady: lista, szczegóły, umawianie spotkania i konwersja na klienta."""
+"""Widoki leadów: lista, szczegóły, umawianie spotkania i zamiana leada na klienta."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def lead_queryset():
 
 
 def _lead_denied(request, lead):
-    """403, gdy lead należy do opiekuna innej oferty (admin może wszystko)."""
+    """Zwraca 403, gdy lead należy do opiekuna innej oferty (admin może wszystko)."""
     if can_edit_assigned(request.user, lead.property.agent_id):
         return None
     return edit_denied_response(
@@ -48,7 +48,7 @@ def _split_name(name: str) -> tuple[str, str]:
 
 
 class LeadListCreateView(CrmAuthMixin, APIView):
-    """Skrzynka leadów ze strony publicznej (+ ręczne dodanie)."""
+    """Skrzynka leadów ze strony publicznej. Lead można też dodać ręcznie."""
 
     def get(self, request):
         qs = lead_queryset()
@@ -116,7 +116,7 @@ class LeadDetailView(CrmAuthMixin, APIView):
         return Response(LeadSerializer(lead_queryset().get(pk=lead.pk)).data)
 
     def delete(self, request, pk):
-        """Usuwa zrealizowany (skonwertowany) lead; klient z niego zostaje."""
+        """Usuwa lead, który został już zamieniony na klienta."""
         lead = self._get(pk)
         if not lead:
             return Response({"detail": "Nie znaleziono leada."}, status=404)
@@ -132,7 +132,7 @@ class LeadDetailView(CrmAuthMixin, APIView):
 
 
 def _convert_lead(lead, agent) -> Client:
-    """Tworzy klienta (kupującego) z leada i oznacza lead jako skonwertowany."""
+    """Tworzy z leada klienta (kupującego) i oznacza lead jako zamieniony."""
     first_name, last_name = _split_name(lead.name)
     notes_parts = []
     if lead.message:
@@ -159,11 +159,11 @@ def _convert_lead(lead, agent) -> Client:
 
 
 def _client_for_lead(lead, agent) -> Client:
-    """Klient tego leada: powiązany, dopasowany po e-mailu/telefonie albo nowy."""
+    """Zwraca klienta tego leada: już powiązanego, znalezionego po e-mailu albo telefonie, albo nowego."""
     if lead.client_id and lead.client.deleted_at is None:
         return lead.client
     if lead.status == "converted":
-        # Lead skonwertowany przed dodaniem powiązania: szukamy klienta po kontakcie
+        # lead został zamieniony, zanim dodano powiązanie, więc szukamy klienta po kontakcie
         match = Client.objects.filter(deleted_at__isnull=True)
         if lead.email:
             found = match.filter(email__iexact=lead.email).first()
@@ -179,11 +179,7 @@ def _client_for_lead(lead, agent) -> Client:
 
 
 class LeadScheduleView(CrmAuthMixin, APIView):
-    """Umawia spotkanie z autorem leada prosto z okna leada.
-
-    W jednym kroku: klient z leada (utworzony, jeśli jeszcze go nie ma), spotkanie
-    dotyczące oferty z leada i - na życzenie - e-mail do klienta z terminem.
-    """
+    """Umawia spotkanie z autorem leada prosto z okna leada."""
 
     def post(self, request, pk):
         from django.db import transaction
@@ -237,7 +233,7 @@ class LeadScheduleView(CrmAuthMixin, APIView):
 
 
 class LeadConvertView(CrmAuthMixin, APIView):
-    """Konwersja leada → Client (kupujący, active)."""
+    """Zamienia lead na klienta (kupujący, aktywny)."""
 
     def post(self, request, pk):
         lead = lead_queryset().filter(pk=pk).first()

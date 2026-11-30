@@ -1,4 +1,4 @@
-"""Odbiorniki zdarzeń domenowych: audyt i powiadomienia (rejestrowane w OperationsConfig.ready)."""
+"""Odbiorniki zdarzeń: audyt i powiadomienia."""
 
 from __future__ import annotations
 

@@ -1,7 +1,4 @@
-/**
- * Wnioski agentów o usunięcie klienta: administrator zatwierdza albo odrzuca.
- * Panel pojawia się tylko, gdy są oczekujące wnioski.
- */
+/** Wnioski agentów o usunięcie klienta: administrator je zatwierdza albo odrzuca */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -17,7 +14,6 @@ import {
 export function ClientDeletionRequests({
   onApproved,
 }: {
-  /** Po zatwierdzeniu odświeżamy listę klientów. */
   onApproved: () => void;
 }) {
   const { success, error } = useToast();

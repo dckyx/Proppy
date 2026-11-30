@@ -1,8 +1,4 @@
-/**
- * Globalne powiadomienia toast w CRM (kontekst + provider).
- *
- * Krótkie komunikaty sukcesu/błędu/info; auto-zniknięcie, max kilka na ekranie.
- */
+/** Powiadomienia typu toast w CRM (kontekst i provider) */
 "use client";
 
 import {
@@ -66,7 +62,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         description: input.description,
         tone: input.tone ?? "info",
       };
-      // Maks. cztery toasty naraz na ekranie.
       setItems((prev) => [...prev, item].slice(-4));
       window.setTimeout(() => dismiss(id), input.durationMs ?? 3800);
     },

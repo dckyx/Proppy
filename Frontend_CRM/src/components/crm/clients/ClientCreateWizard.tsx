@@ -1,14 +1,4 @@
-/**
- * Kreator nowego klienta.
- *
- *   1. Dane klienta i jedna rola — sprzedaż albo kupno (kupujący może od razu
- *      dostać umowę pośrednictwa kupna). Umowę drugiego rodzaju dodaje się w profilu.
- *   2. Nieruchomość — tylko dla sprzedającego: oferta tworzona od razu z tym klientem
- *      jako właścicielem (można dodać kilka albo pominąć).
- *   3. Umowy i podsumowanie — umowa sprzedaży przy każdej nieruchomości, potem profil.
- *
- * Klient jest zapisywany po kroku 1, bo oferta i umowa muszą wskazywać istniejący rekord.
- */
+/** Kreator nowego klienta: dane klienta, nieruchomość sprzedającego i umowy */
 "use client";
 
 import { PropertyStatusBadge } from "@/components/crm/properties/PropertyStatusBadge";
@@ -124,7 +114,7 @@ export function ClientCreateWizard() {
 
     const draft = form.is_buyer ? buyerContract : null;
     if (draft) {
-      // Klient jeszcze nie istnieje — na czas walidacji wstawiamy dowolny numer.
+      // klient jeszcze nie istnieje, więc na czas sprawdzania formularza wstawiamy dowolny numer
       const draftErrors = validateContractForm({ ...draft, client: "1" });
       setBuyerContractErrors(draftErrors);
       if (Object.keys(draftErrors).length > 0) return;
@@ -243,7 +233,6 @@ export function ClientCreateWizard() {
         <div className="space-y-4">
           <SectionCard
             title={`Oferta nieruchomości, właściciel: ${client.first_name} ${client.last_name}`}
-            subtitle="Po zapisaniu oferta pojawi się w podsumowaniu, gdzie dodasz do niej umowę pośrednictwa."
           >
             <PropertyCreateWizard
               key={properties.length}
@@ -421,7 +410,7 @@ type RoleContractHintProps = {
   onBuyerContractChange: (next: ContractFormState | null) => void;
 };
 
-/** Pod wyborem roli: umowa kupna od razu w formularzu, umowa sprzedaży — w kroku z ofertą. */
+/** Pod wyborem roli: umowa kupna jest od razu w formularzu, a umowa sprzedaży w kroku z ofertą */
 function RoleContractHint({
   isBuyer,
   isSeller,

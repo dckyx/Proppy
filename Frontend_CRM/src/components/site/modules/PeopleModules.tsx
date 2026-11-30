@@ -1,6 +1,4 @@
-/**
- * Moduły strony publicznej: team, contact.
- */
+/** Moduły strony publicznej: team, contact */
 import { Mail, Phone } from "lucide-react";
 import { EditableText } from "@/components/site/editor/EditableText";
 import { TeamGrid } from "@/components/site/layout/TeamGrid";
@@ -67,7 +65,7 @@ export function ContactModule(ctx: ModuleCtx<"contact">) {
       </p>
     ) : null;
 
-  // Mały: jedna linia — tytuł i dane obok siebie.
+  // mały: jedna linia
   if (size === "small") {
     return (
       <ModuleFrame
@@ -104,7 +102,7 @@ export function ContactModule(ctx: ModuleCtx<"contact">) {
     );
   }
 
-  // Duży: kafelki e-mail / telefon.
+  // duży: kafelki e-mail i telefon
   if (size === "large") {
     const tile = `flex items-center gap-4 rounded-agency border p-6 text-left transition ${tone.dark ? "border-background/20 hover:bg-background/10" : "border-primary/10 bg-background hover:border-accent/50 hover:shadow-md"}`;
     return (

@@ -17,7 +17,7 @@ from apps.tenant.users.permissions import CrmAuthMixin, user_is_admin
 
 
 def _month_start(d, back: int):
-    """Pierwszy dzień miesiąca przesunięty o `back` miesięcy wstecz."""
+    """Zwraca pierwszy dzień miesiąca cofnięty o `back` miesięcy."""
     y, m = d.year, d.month - back
     while m <= 0:
         m += 12
@@ -26,7 +26,7 @@ def _month_start(d, back: int):
 
 
 class DashboardOfficeStatsView(CrmAuthMixin, APIView):
-    """Statystyki biura (tylko administrator): dane pod wykresy na pulpicie."""
+    """Statystyki biura dla administratora, z których robimy wykresy na pulpicie."""
 
     def get(self, request):
         if not user_is_admin(request.user):

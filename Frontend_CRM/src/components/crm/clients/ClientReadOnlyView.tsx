@@ -1,7 +1,4 @@
-/**
- * Widok klienta tylko do odczytu - dla agenta, który nie jest jego opiekunem.
- * Administrator i opiekun klienta dostają pełny formularz edycji (ClientEditPage).
- */
+/** Widok klienta tylko do odczytu, dla agenta, który nie jest jego opiekunem */
 "use client";
 
 import Link from "next/link";
@@ -138,7 +135,6 @@ export function ClientReadOnlyView({
           {client.is_buyer ? (
             <SectionCard
               title="Wymagania"
-              subtitle="Na ich podstawie dopasowywane są oferty."
             >
               {req ? (
                 <>

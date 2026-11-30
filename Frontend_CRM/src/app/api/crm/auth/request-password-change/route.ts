@@ -5,10 +5,7 @@ import { AUTH_COOKIES } from "@/lib/core/config";
 import { clearAuthCookies } from "@/lib/auth/cookies";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 
-/**
- * BFF: zmiana hasła z profilu. Backend wysyła nowe hasło tymczasowe na
- * prywatny adres; po sukcesie czyścimy ciasteczka (użytkownik jest wylogowany).
- */
+/** Zmiana hasła z profilu */
 export async function POST(request: Request) {
   const jar = await cookies();
   const token = jar.get(AUTH_COOKIES.access)?.value;

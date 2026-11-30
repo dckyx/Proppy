@@ -1,9 +1,9 @@
 """
-Uzupełnia lekkie warianty WebP dla zdjęć galerii dodanych przed optymalizacją.
+Dodaje lekkie warianty WebP dla zdjęć z galerii dodanych przed optymalizacją.
 
-Dla każdego zdjęcia bez wariantów: pobiera oryginał, tworzy warianty 480/960/1600 px,
+Dla każdego zdjęcia bez wariantów: pobiera oryginał, robi warianty 480/960/1600 px,
 zapisuje je obok oryginału (nowe pliki) i zapamiętuje ich szerokości w bazie.
-Oryginałów nie zmienia ani nie usuwa — polecenie można bezpiecznie uruchamiać wielokrotnie.
+Oryginałów nie zmienia ani nie usuwa, więc polecenie można bezpiecznie uruchamiać wiele razy.
 
     python manage.py optimize_gallery --dry-run
     python manage.py optimize_gallery

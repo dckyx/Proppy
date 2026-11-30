@@ -1,6 +1,4 @@
-/**
- * Nowy klient CRM — kreator (dane → nieruchomość sprzedającego → umowy).
- */
+/** Strona nowego klienta CRM (kreator) */
 "use client";
 
 import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
@@ -12,7 +10,7 @@ export default function CrmClientNewPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Nowy klient"
-        description="Dane i rola klienta, nieruchomość (przy sprzedaży) oraz umowa pośrednictwa."
+        description="Dane klienta i umowa"
         icon={UserPlus}
       />
       <ClientCreateWizard />

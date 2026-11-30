@@ -1,6 +1,4 @@
-/**
- * Stan menu bocznego CRM: pozycje, zwijanie, wykrywanie desktopu i dymki po najechaniu.
- */
+/** Stan menu bocznego CRM: pozycje, zwijanie, wykrywanie komputera i dymki po najechaniu */
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
@@ -57,7 +55,7 @@ function readNavCollapsed(): boolean {
   }
 }
 
-/** Czy menu jest zwinięte do ikon — zapamiętane w przeglądarce. */
+/** Czy menu jest zwinięte do ikon (zapamiętane w przeglądarce) */
 export function useNavCollapsed() {
   const collapsed = useSyncExternalStore(
     subscribeNav,
@@ -69,7 +67,7 @@ export function useNavCollapsed() {
     try {
       localStorage.setItem(NAV_COLLAPSE_KEY, collapsed ? "0" : "1");
     } catch {
-      /* tryb prywatny — stan nie zostanie zapamiętany */
+      /* tryb prywatny, więc stan nie zostanie zapamiętany */
     }
     navListeners.forEach((notify) => notify());
   }
@@ -79,7 +77,7 @@ export function useNavCollapsed() {
 
 const DESKTOP_QUERY = "(min-width: 768px)";
 
-/** Czy ekran jest szerszy niż 768 px (od tego miejsca menu jest stałe). */
+/** Czy ekran jest szerszy niż 768 px (od tego miejsca menu jest stałe) */
 export function useIsDesktop(): boolean {
   return useSyncExternalStore(
     (onChange) => {
@@ -92,7 +90,7 @@ export function useIsDesktop(): boolean {
   );
 }
 
-/** Czy pokazywać etykietę przy hover (nie na telefonach / touch). */
+/** Czy pokazywać podpis po najechaniu (nie na telefonach i ekranach dotykowych) */
 function canShowFlyout(): boolean {
   if (typeof window === "undefined") return false;
   if (window.innerWidth < 768) return false;

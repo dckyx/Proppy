@@ -1,6 +1,4 @@
-/**
- * Etykiety ofert — proste mapy PL/EN.
- */
+/** Podpisy ofert */
 import { copy, DEFAULT_LOCALE, LOCALE_TAG, type Locale } from "@/lib/i18n";
 import type { PropertyStatus, PropertyType, TransactionType } from "@/types";
 
@@ -80,7 +78,7 @@ export const STATUS_ORDER: PropertyStatus[] = [
   "archived",
 ];
 
-/** Domyślnie PL — kompatybilność ze starymi importami. */
+/** Domyślnie PL */
 export const PROPERTY_TYPE_LABELS = TYPE.pl;
 export const TRANSACTION_LABELS = TRANSACTION.pl;
 export const STATUS_LABELS = STATUS.pl;

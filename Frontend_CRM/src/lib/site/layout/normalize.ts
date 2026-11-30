@@ -1,6 +1,4 @@
-/**
- * Wczytywanie i zapis układu: migracja starego formatu, normalizacja, serializacja.
- */
+/** Wczytywanie i zapis układu: zamiana starego formatu, porządkowanie i zapis */
 
 import { createModule, defaultSitePages } from "./factory";
 import { MODULE_FIELDS } from "./fields";
@@ -32,7 +30,7 @@ function localizeModuleProps(
   return next;
 }
 
-/** Oczyszczenie listy modułów z surowego JSON. */
+/** Oczyszczenie listy modułów z surowego JSON-a */
 function normalizeModuleList(raw: unknown): SiteModule[] {
   if (!Array.isArray(raw)) return [];
   const modules: SiteModule[] = [];
@@ -55,10 +53,7 @@ function normalizeModuleList(raw: unknown): SiteModule[] {
   return modules;
 }
 
-/**
- * Bezpieczne wczytanie układu z API — uzupełnia brakujące strony
- * i migruje stary format { homepage: [...] }.
- */
+/** Bezpieczne wczytanie układu z API */
 export function normalizeSiteLayout(
   raw: unknown,
   agencyName?: string,
@@ -75,7 +70,7 @@ export function normalizeSiteLayout(
 
   const pages = { ...defaults };
 
-  // Nowy format: pages.{home,about,...} — pusta lista = celowo pusta strona.
+  // nowy format: pages.{home,about,...}
   if (obj.pages && typeof obj.pages === "object") {
     for (const key of SITE_PAGE_KEYS) {
       if (key in obj.pages) {
@@ -86,7 +81,7 @@ export function normalizeSiteLayout(
     }
   }
 
-  // Stary format: homepage na korzeniu (nadpisuje pages.home, gdy jest niepusty).
+  // stary format: homepage na górze (nadpisuje pages.home, gdy nie jest pusty)
   const legacyHome = normalizeModuleList(obj.homepage).filter((m) =>
     isModuleAllowed("home", m.type),
   );
@@ -95,7 +90,7 @@ export function normalizeSiteLayout(
   return { pages, homepage: pages.home };
 }
 
-/** Serializacja do API — zawsze pełny obiekt pages (+ alias homepage). */
+/** Zapis do API */
 export function serializeSiteLayout(pages: SitePages): SiteLayout {
   return { pages, homepage: pages.home };
 }

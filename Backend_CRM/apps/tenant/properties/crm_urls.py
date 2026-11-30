@@ -1,4 +1,4 @@
-"""Trasy URL API CRM dla modułu nieruchomości (prefiks montowany wyżej w projekcie)."""
+"""Trasy URL API CRM dla nieruchomości."""
 
 from django.urls import include, path
 
@@ -71,7 +71,7 @@ urlpatterns = [
         DocumentDetailView.as_view(),
         name="crm-property-document-item",
     ),
-    # Wycena + portale
+    # wycena i portale
     path(
         "properties/<int:pk>/valuation/",
         PropertyValuationView.as_view(),
@@ -107,6 +107,6 @@ urlpatterns = [
         DictionaryListView.as_view(),
         name="crm-dictionaries",
     ),
-    # Klienci, matching, pipeline, umowy
+    # klienci, dopasowania, lejek i umowy
     path("", include("apps.tenant.crm.crm_urls")),
 ]

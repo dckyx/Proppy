@@ -1,6 +1,4 @@
-/**
- * Endpoint geokodowania dla frontu — wywołuje Nominatim po stronie serwera.
- */
+/** Geokodowanie adresów dla frontendu */
 
 import { NextResponse } from "next/server";
 import { geocodeCity, reverseGeocode, suggestAddresses } from "@/lib/site/geocode";

@@ -1,11 +1,4 @@
-"""
-ASGI config for Backend_CRM project.
-
-It exposes the ASGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/6.0/howto/deployment/asgi/
-"""
+"""Konfiguracja ASGI dla projektu Backend_CRM. Udostępnia zmienną `application`, której używa serwer."""
 
 import os
 

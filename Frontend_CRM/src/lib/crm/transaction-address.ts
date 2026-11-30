@@ -1,8 +1,4 @@
-/**
- * Adresy transakcji RCN bez adresu: ustalane po lokalizacji (geokodowanie odwrotne),
- * w formacie „Miasto, ulica numer”. Zapytania idą pojedynczo (limit Nominatim: 1/s),
- * najpierw dla zaznaczonej transakcji, potem po kolei dla widocznych wierszy.
- */
+/** Adresy transakcji RCN, które nie mają adresu: ustalamy je po lokalizacji */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -10,19 +6,19 @@ import type { CrmTransaction } from "@/lib/crm/transactions";
 
 type Pos = { lat: number; lng: number };
 
-/** null = nie udało się ustalić; brak wpisu = jeszcze nie sprawdzano. */
+/** null oznacza, że nie udało się ustalić adresu, a brak wpisu, że jeszcze nie sprawdzano */
 const cache = new Map<string, string | null>();
 const key = (p: Pos) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Geo = { displayName?: string; city?: string; street?: string; buildingNumber?: string };
 
-/** Miasto (albo wieś), ulica i numer: bez dzielnic, gmin i kodów. „Knyszyn, Obozowa 14”. */
+/** Miasto (albo wieś), ulica i numer, bez dzielnic, gmin i kodów */
 export function formatAddress(geo: Geo): string | null {
   const parts = (geo.displayName ?? "").split(",").map((p) => p.trim()).filter(Boolean);
   const end = parts.findIndex((p) => /^(gmina|powiat|województwo)\b/i.test(p));
   const lead = (end === -1 ? parts : parts.slice(0, end)).filter((p) => !/^\d{2}-\d{3}$/.test(p));
-  // Nominatim potrafi podać „gmina X” jako miasto dla przysiółków: wtedy bierzemy nazwę miejscowości z opisu.
+  // Nominatim potrafi podać "gmina X" jako miasto dla przysiółków
   let place = geo.city ?? "";
   if (!place || /^(gmina|powiat)\b/i.test(place)) {
     place = lead.length > 0 ? lead[lead.length - 1] : "";
@@ -34,7 +30,7 @@ export function formatAddress(geo: Geo): string | null {
   return [place, [street, number].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 }
 
-/** Adres z RCN („Warszawa ulica Hoża 39”) w tym samym formacie co ustalone po lokalizacji. */
+/** Adres z RCN ("Warszawa ulica Hoża 39") w takim samym formacie jak ten */
 export function normalizeRcnAddress(address: string): string {
   return address.replace(/^(.+?)\s+ulica\s+(.+)$/i, "$1, $2");
 }
@@ -72,7 +68,7 @@ export function useResolvedAddresses(
             continue; // przejściowy błąd: spróbujemy przy następnym renderze
           }
         } catch {
-          /* adres to tylko dodatek, brak sieci nie jest błędem */
+          /* adres to tylko dodatek, brak internetu to nie błąd */
         }
         cache.set(k, value);
         if (!cancelled) setTick((t) => t + 1);
@@ -84,7 +80,7 @@ export function useResolvedAddresses(
     };
   }, [rows, selected]);
 
-  /** Adres z RCN, ustalony po lokalizacji, null (nie ustalono) albo undefined (jeszcze trwa). */
+  /** Adres z RCN, ustalony po lokalizacji */
   return (row: CrmTransaction): string | null | undefined => {
     if (row.address) return normalizeRcnAddress(row.address);
     if (!row.position) return null;

@@ -1,10 +1,4 @@
-"""
-Cloudflare Turnstile - weryfikacja tokenu z formularza po stronie serwera.
-
-Widżet we froncie zwraca jednorazowy token; tu sprawdzamy go w usłudze Cloudflare
-(siteverify) kluczem tajnym. Bez `TURNSTILE_SECRET_KEY` weryfikacja jest wyłączona
-(środowisko deweloperskie). Przy awarii usługi Cloudflare odrzucamy żądanie (fail closed).
-"""
+"""Weryfikacja Cloudflare Turnstile po stronie serwera. Sprawdzamy token z formularza w usłudze Cloudflare."""
 
 import json
 import logging
@@ -41,10 +35,7 @@ def _verify(token: str, ip: str) -> bool:
 
 
 def turnstile_failed(request):
-    """
-    None, gdy żądanie przeszło weryfikację (albo Turnstile jest wyłączony);
-    w przeciwnym razie gotowa odpowiedź 400.
-    """
+    """Funkcja zwraca None, gdy żądanie przeszło sprawdzenie (albo Turnstile jest wyłączony), a w przeciwnym razie odpowiedź 400."""
     if not turnstile_enabled():
         return None
     data = request.data if hasattr(request.data, "get") else {}

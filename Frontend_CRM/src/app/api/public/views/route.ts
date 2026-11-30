@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError, apiPost } from "@/lib/core/api";
 import { requestHostFromHeaders } from "@/lib/auth/session";
 
-/** BFF: zliczenie wyświetlenia oferty → Django /api/public/properties/<id>/view/ */
+/** Zlicza wyświetlenie oferty w Django /api/public/properties/<id>/view/ */
 export async function POST(request: Request) {
   const host = requestHostFromHeaders(request.headers);
   let json: { property?: unknown; visitor?: unknown };

@@ -1,8 +1,4 @@
-/**
- * Ulubione oferty i ostatnio oglądane: tylko w przeglądarce (localStorage), bez serwera.
- * Ulubione zapisujemy na świadome kliknięcie użytkownika (niezbędne do usługi, o którą prosi).
- * „Ostatnio oglądane” to personalizacja ze zgodą analityczną.
- */
+/** Ulubione i ostatnio oglądane oferty: tylko w przeglądarce (localStorage) */
 "use client";
 
 import { useSyncExternalStore } from "react";
@@ -26,7 +22,7 @@ function write(key: string, ids: number[]) {
   try {
     localStorage.setItem(key, JSON.stringify(ids));
   } catch {
-    /* pełna pamięć lub tryb prywatny: pomijamy */
+    /* pełna pamięć albo tryb prywatny, więc pomijamy */
   }
   window.dispatchEvent(new Event(EVENT));
 }
@@ -40,7 +36,7 @@ function subscribe(cb: () => void) {
   };
 }
 
-/** Surowy zapis jako snapshot (string jest stabilny między odczytami). */
+/** Surowy zapis jako stan do odczytu (tekst jest stały między odczytami) */
 function useList(key: string): number[] {
   const raw = useSyncExternalStore(
     subscribe,
@@ -76,7 +72,7 @@ export function clearRecent() {
   try {
     localStorage.removeItem(RECENT_KEY);
   } catch {
-    /* ignore */
+    /* pomijamy */
   }
   window.dispatchEvent(new Event(EVENT));
 }

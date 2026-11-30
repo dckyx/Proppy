@@ -1,6 +1,6 @@
 "use client";
 
-/** Wielokrotny wybór pozycji ze słownika (ogrzewanie, media itd.). */
+/** Wybór wielu pozycji ze słownika (ogrzewanie, media itd.) */
 
 import type { CrmDictItem } from "@/lib/crm/properties";
 

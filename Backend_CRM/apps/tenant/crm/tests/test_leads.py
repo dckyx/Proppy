@@ -1,4 +1,4 @@
-"""Leady wpisywane ręcznie."""
+"""Testy leadów dodawanych ręcznie."""
 
 from django.contrib.auth import get_user_model
 from django_tenants.test.cases import TenantTestCase
@@ -9,7 +9,7 @@ from apps.tenant.properties.models import Property
 
 
 class ManualLeadTests(TenantTestCase):
-    """Lead wpisany ręcznie (np. telefon od klienta)."""
+    """Test leada wpisanego ręcznie (np. po telefonie od klienta)."""
 
     def setUp(self):
         self.admin = get_user_model().objects.create_user(
@@ -44,7 +44,7 @@ class ManualLeadTests(TenantTestCase):
 
 
 class LeadAssignmentAndDeleteTests(TenantTestCase):
-    """Lead należy do opiekuna oferty; zrealizowany (skonwertowany) lead można usunąć."""
+    """Test sprawdza, że lead należy do opiekuna oferty."""
 
     def setUp(self):
         User = get_user_model()

@@ -1,7 +1,4 @@
-/**
- * Lewy panel edytora: paleta modułów (przeciągnij na podgląd albo kliknij)
- * oraz lista warstw — struktura strony z sortowaniem (dnd-kit).
- */
+/** Lewy panel edytora: lista modułów (przeciągnij na podgląd albo kliknij) i lista warstw */
 "use client";
 
 import {
@@ -66,22 +63,20 @@ export const MODULE_ICONS: Record<SiteModuleType, LucideIcon> = {
   map: MapPin,
 };
 
-/** Skrót rozmiaru na liście warstw. */
+/** Skrót rozmiaru na liście warstw */
 const SIZE_BADGE: Record<ModuleSize, string> = {
   small: "S",
   medium: "M",
   large: "L",
 };
 
-/** Krótki opis modułu na liście warstw (pierwszy tekst z treści). */
+/** Krótki opis modułu na liście warstw (pierwszy tekst z treści) */
 function moduleSummary(mod: SiteModule): string {
   const p = mod.props as Record<string, unknown>;
   return resolveLocalized(p.headline ?? p.title ?? "", "pl");
 }
 
-/* ------------------------------------------------------------------ */
-/* Paleta                                                              */
-/* ------------------------------------------------------------------ */
+/* lista modułów */
 
 export function ModulePalette({
   count,
@@ -90,10 +85,8 @@ export function ModulePalette({
   onPaletteDrag,
 }: {
   count: number;
-  /** Moduły dostępne na bieżącej stronie (strona ofert ma własny zestaw). */
   types?: readonly SiteModuleType[];
   onAdd: (type: SiteModuleType) => void;
-  /** Informacja dla podglądu, że trwa przeciąganie z palety (null = koniec). */
   onPaletteDrag: (type: SiteModuleType | null) => void;
 }) {
   const full = count >= MAX_MODULES;
@@ -154,9 +147,7 @@ export function ModulePalette({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Warstwy                                                             */
-/* ------------------------------------------------------------------ */
+/* warstwy */
 
 export function LayersList({
   modules,

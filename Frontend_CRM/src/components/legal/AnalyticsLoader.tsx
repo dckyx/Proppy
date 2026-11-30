@@ -1,9 +1,4 @@
-/**
- * Ładuje Microsoft Clarity (mapy ciepła, nagrania) WYŁĄCZNIE po zgodzie na cookies
- * analityczne. Wycofanie zgody czyści ciasteczka Clarity i przeładowuje stronę,
- * żeby skrypt przestał działać. Bez NEXT_PUBLIC_CLARITY_ID nic nie robi.
- * Osadzamy go tylko na stronie głównej platformy, nigdy w panelach CRM/admina.
- */
+/** Ładuje Microsoft Clarity (mapy ciepła, nagrania) tylko po zgodzie na cookies analityczne */
 "use client";
 
 import { useEffect } from "react";
@@ -45,7 +40,7 @@ export function AnalyticsLoader() {
       return;
     }
     if (document.getElementById("clarity-script")) {
-      // Zgoda cofnięta po załadowaniu skryptu: sprzątamy i przeładowujemy.
+      // zgoda cofnięta po wczytaniu skryptu, więc sprzątamy i przeładowujemy stronę
       clearClarityCookies();
       location.reload();
     } else {

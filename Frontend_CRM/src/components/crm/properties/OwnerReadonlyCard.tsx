@@ -1,6 +1,4 @@
-/**
- * Karta właściciela oferty: podgląd danych + zmiana przez wyszukiwarkę klienta.
- */
+/** Karta właściciela oferty: podgląd danych i zmiana przez wyszukiwarkę klienta */
 "use client";
 
 import { useState } from "react";

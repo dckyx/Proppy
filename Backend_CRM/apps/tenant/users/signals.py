@@ -13,7 +13,7 @@ from .platform_sync import (
 
 @receiver(post_save, sender=get_user_model())
 def mirror_public_superuser_to_tenants(sender, instance, **kwargs):
-    """Po zapisie superużytkownika publicznego — skopiuj go do każdego tenanta."""
+    """Po zapisie superużytkownika publicznego kopiujemy go do każdego biura."""
     if connection.schema_name != get_public_schema_name():
         return
     if not instance.is_superuser:
@@ -23,7 +23,7 @@ def mirror_public_superuser_to_tenants(sender, instance, **kwargs):
 
 @receiver(post_schema_sync)
 def mirror_superusers_into_new_tenant(sender, tenant, **kwargs):
-    """Po utworzeniu schematu biura — wgraj superużytkowników ze schematu publicznego."""
+    """Po utworzeniu schematu biura wgrywamy do niego superużytkowników ze schematu publicznego."""
     schema_name = getattr(tenant, "schema_name", None)
     if not schema_name:
         return

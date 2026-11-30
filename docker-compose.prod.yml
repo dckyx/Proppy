@@ -1,17 +1,16 @@
-# Stack PRODUKCYJNY: gunicorn + zbudowany Next.js + Cloudflare Tunnel.
-# Nic nie wystawia portów na świat - ruch wchodzi wyłącznie przez tunel (kontener cloudflared).
+# Wersja PRODUKCYJNA: gunicorn, zbudowany Next.js i Cloudflare Tunnel.
+# Nic nie otwiera portów na świat, ruch wchodzi tylko przez tunel (kontener cloudflared).
 #
 #   cp .env.prod.example .env.prod   # i uzupełnij
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 #
-# Instrukcja krok po kroku: docs/DEPLOY.md
 
 x-backend-env: &backend-env
   SECRET_KEY: ${SECRET_KEY:?ustaw SECRET_KEY (min. 40 znaków)}
   DEBUG: "0"
-  # "backend" = Host, którym łączy się frontend wewnątrz sieci Dockera
+  # "backend" to host, którym frontend łączy się wewnątrz sieci Dockera
   ALLOWED_HOSTS: backend,${DOMAIN:?ustaw DOMAIN},.${DOMAIN}
-  # TLS kończy Cloudflare; wewnątrz sieci Docker ruch idzie po http
+  # TLS kończy Cloudflare, a w sieci Dockera ruch idzie po http
   SECURE_SSL_REDIRECT: "0"
   PLATFORM_TENANT_ROOT: ${DOMAIN}
   PLATFORM_RP_ID: ${DOMAIN}
@@ -71,7 +70,7 @@ services:
     build:
       context: ./Backend_CRM
     restart: unless-stopped
-    # CMD z Dockerfile: gunicorn. Migracje robi entrypoint.
+    # CMD z Dockerfile: gunicorn, a migracje robi entrypoint
     environment:
       <<: *backend-env
       RUN_MIGRATIONS: "1"
@@ -102,7 +101,7 @@ services:
     build:
       context: ./Frontend_CRM
       args:
-        # Wartości NEXT_PUBLIC_* są wbijane w build, więc po zmianie zrób --build.
+        # wartości NEXT_PUBLIC_* są wbijane przy budowaniu, więc po zmianie trzeba zrobić --build
         NEXT_PUBLIC_API_URL: https://${DOMAIN}
         NEXT_PUBLIC_ROOT_DOMAIN: ${DOMAIN}
         NEXT_PUBLIC_TENANT_HEADER: X-Tenant-Host
@@ -118,8 +117,8 @@ services:
     depends_on:
       - backend
 
-  # Brama do świata: tunel wychodzący do Cloudflare (bez otwierania portów na serwerze).
-  # Hostnames ustawiasz w panelu Cloudflare (Zero Trust -> Networks -> Tunnels):
+  # Wyjście na świat: tunel do Cloudflare (bez otwierania portów na serwerze).
+  # Nazwy hostów ustawiasz w panelu Cloudflare (Zero Trust -> Networks -> Tunnels):
   #   DOMAIN   -> http://frontend:3000
   #   *.DOMAIN -> http://frontend:3000
   cloudflared:

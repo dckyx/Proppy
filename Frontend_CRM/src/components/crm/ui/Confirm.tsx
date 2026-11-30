@@ -1,11 +1,4 @@
-/**
- * Potwierdzenia w panelu: zamiast window.confirm.
- *
- *   const confirm = useConfirm();
- *   if (!(await confirm({ title: "Usunąć umowę?", danger: true }))) return;
- *
- * Provider montuje jedno okno (Modal) i rozwiązuje obietnicę po wyborze.
- */
+/** Potwierdzenia w panelu zamiast window.confirm */
 "use client";
 
 import {
@@ -25,7 +18,6 @@ export type ConfirmOptions = {
   description?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Czerwony przycisk potwierdzenia (usuwanie, akcje nieodwracalne). */
   danger?: boolean;
 };
 
@@ -44,7 +36,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const resolver = useRef<((value: boolean) => void) | null>(null);
 
   const confirm = useCallback<ConfirmFn>((options) => {
-    // Nowe pytanie, gdy poprzednie wisi: poprzednie traktujemy jak „nie”.
+    // nowe pytanie, gdy poprzednie jeszcze wisi: poprzednie traktujemy jak "nie"
     resolver.current?.(false);
     return new Promise<boolean>((resolve) => {
       resolver.current = resolve;

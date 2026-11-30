@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Mapa Leaflet z kilkoma obszarami wyszukiwania klienta: klik dodaje punkt z promieniem,
- * klik w istniejący punkt go zaznacza. Okręgi pokazują promień każdego obszaru.
- */
+/** Mapa Leaflet z kilkoma obszarami wyszukiwania klienta: klik dodaje punkt z promieniem */
 
 import { useEffect, useRef, useState } from "react";
 import { MapClickLock } from "@/components/ui/MapClickLock";
@@ -12,7 +9,6 @@ export type RequirementArea = {
   lat: number;
   lng: number;
   radius_km: number;
-  /** Nazwa miejsca ustalona z mapy (np. „Białystok · Bojary”). */
   label: string;
 };
 
@@ -52,6 +48,7 @@ export function AreasMap({
   useEffect(() => {
     let cancelled = false;
     let map: import("leaflet").Map | null = null;
+    let observer: ResizeObserver | null = null;
     async function init() {
       const el = containerRef.current;
       if (!el) return;
@@ -72,17 +69,21 @@ export function AreasMap({
       mapRef.current = map;
       setReady(true);
       requestAnimationFrame(() => map?.invalidateSize());
+      // mapa bywa tworzona w ukrytej zakładce albo w trakcie animacji, więc przy każdej zmianie rozmiaru przeliczamy kafelki (inaczej zostają szare)
+      observer = new ResizeObserver(() => map?.invalidateSize());
+      observer.observe(el);
     }
     void init();
     return () => {
       cancelled = true;
+      observer?.disconnect();
       map?.remove();
       mapRef.current = null;
       layerRef.current = null;
     };
   }, []);
 
-  // Punkty i okręgi.
+  // rysujemy punkty i okręgi
   useEffect(() => {
     const L = leafletRef.current;
     const layer = layerRef.current;
@@ -113,7 +114,7 @@ export function AreasMap({
       });
       bounds.extend(circle.getBounds());
     });
-    // Przybliżenie do obszarów tylko raz (przy wczytaniu), potem mapą steruje użytkownik.
+    // przybliżamy mapę do obszarów tylko raz (przy wczytaniu), potem steruje nią użytkownik
     if (areas.length > 0 && !fittedRef.current && bounds.isValid()) {
       fittedRef.current = true;
       map.fitBounds(bounds, { padding: [24, 24], maxZoom: 12 });

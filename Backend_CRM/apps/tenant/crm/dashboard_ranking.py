@@ -26,10 +26,7 @@ RANKING_METRICS = ("sold", "clients", "listings")
 
 
 class DashboardRankingView(CrmAuthMixin, APIView):
-    """
-    Ranking agentów wg jednej wybranej statystyki (bez punktów).
-    period=week|month · metric=sold|clients|listings
-    """
+    """Ranking agentów według jednej wybranej statystyki."""
 
     def get(self, request):
         if not user_is_admin(request.user):
@@ -178,7 +175,7 @@ class DashboardRankingView(CrmAuthMixin, APIView):
 
 
 class DashboardHotOffersView(CrmAuthMixin, APIView):
-    """Najbardziej „oblegane” oferty — admin: biuro, agent: własne."""
+    """Zwraca najbardziej oblegane oferty."""
 
     def get(self, request):
         admin = user_is_admin(request.user)

@@ -1,4 +1,4 @@
-"""Zmiana statusu oferty, szkice, zdjęcie główne i blokada nielegalnych przejść."""
+"""Testy zmiany statusu oferty, szkiców i zdjęcia głównego."""
 
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
@@ -43,7 +43,7 @@ class PropertyStatusTests(TenantTestCase):
 
 
 class DraftOfferTests(TenantTestCase):
-    """Szkic oferty powstaje z minimum danych; aktywacja wymaga kompletu."""
+    """Szkic oferty powstaje z minimum danych, a aktywacja wymaga kompletu."""
 
     def setUp(self):
         self.admin = get_user_model().objects.create_user(

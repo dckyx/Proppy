@@ -1,6 +1,6 @@
 "use client";
 
-/** Mapa Leaflet — klik ustawia współrzędne pinezki oferty. */
+/** Mapa Leaflet, klik ustawia współrzędne pinezki oferty */
 
 import { useEffect, useRef, useState } from "react";
 import { MapClickLock } from "@/components/ui/MapClickLock";
@@ -26,7 +26,7 @@ export function LocationPinPicker({
   const onChangeRef = useRef(onChange);
   const [ready, setReady] = useState(false);
 
-  // Ref aktualizujemy w efekcie (nie podczas renderu), by zawsze wołać świeży callback.
+  // ref zmieniamy w efekcie (nie podczas rysowania), żeby zawsze wołać aktualną funkcję
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
@@ -34,6 +34,8 @@ export function LocationPinPicker({
   useEffect(() => {
     let cancelled = false;
     let map: import("leaflet").Map | null = null;
+
+    let observer: ResizeObserver | null = null;
 
     async function init() {
       const el = containerRef.current;
@@ -76,16 +78,20 @@ export function LocationPinPicker({
       mapRef.current = map;
       setReady(true);
       requestAnimationFrame(() => map?.invalidateSize());
+      // przy zmianie rozmiaru (ukryta zakładka, animacja) przeliczamy kafelki, inaczej zostają szare
+      observer = new ResizeObserver(() => map?.invalidateSize());
+      observer.observe(el);
     }
 
     void init();
     return () => {
       cancelled = true;
+      observer?.disconnect();
       map?.remove();
       mapRef.current = null;
       markerRef.current = null;
     };
-    // Mapa montowana raz — synchronizacja pinezki w osobnym efekcie poniżej
+    // mapa tworzy się raz, a pinezkę synchronizujemy w osobnym efekcie poniżej
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -94,7 +100,7 @@ export function LocationPinPicker({
     if (!map || !value || !ready) return;
     const { lat, lng } = value;
     const current = markerRef.current?.getLatLng();
-    // Klik na mapie już przesunął pinezkę — nie powtarzaj flyTo (wrażenie „odświeżenia”).
+    // klik na mapie już przesunął pinezkę, więc nie powtarzamy flyTo
     const alreadyThere =
       current != null &&
       Math.abs(current.lat - lat) < 1e-7 &&

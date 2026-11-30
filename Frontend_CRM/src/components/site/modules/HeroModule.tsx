@@ -1,6 +1,4 @@
-/**
- * Moduły strony publicznej: hero.
- */
+/** Moduły strony publicznej: hero */
 import Link from "next/link";
 import { EditableText } from "@/components/site/editor/EditableText";
 import type { ModuleCtx } from "./module-ctx";
@@ -69,7 +67,7 @@ export function HeroModule(ctx: ModuleCtx<"hero">) {
     />
   );
 
-  // Mały: niski pasek, tekst po lewej, przyciski po prawej.
+  // mały: niski pasek, tekst po lewej, a przyciski po prawej
   if (size === "small") {
     return (
       <ModuleFrame

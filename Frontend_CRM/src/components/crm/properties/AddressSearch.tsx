@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Wyszukiwarka adresu z podpowiedziami (Nominatim przez /api/public/geocode).
- * Wspólna dla edytora lokalizacji oferty i narzędzia „Ceny transakcyjne”.
- */
+/** Wyszukiwarka adresu z podpowiedziami (Nominatim przez /api/public/geocode) */
 
 import { useEffect, useId, useRef, useState } from "react";
 import { inputClass } from "@/components/crm/ui";
@@ -12,13 +9,10 @@ import type { GeocodeResult } from "@/lib/site/geocode";
 type AddressSearchProps = {
   value: string;
   onChange: (value: string) => void;
-  /** Wybrana podpowiedź; pole tekstu ustawiane jest na jej pełny opis. */
   onSelect: (item: GeocodeResult) => void;
   label?: string;
   placeholder?: string;
-  /** Zielona informacja pod polem (np. „Adres znaleziony na mapie”). */
   hint?: string | null;
-  /** Szary tekst pomocniczy, gdy nie ma `hint`. */
   help?: string;
 };
 
@@ -29,7 +23,7 @@ export function AddressSearch({
   label = "Szukaj adresu",
   placeholder = "np. ul. Marszałkowska 1, Warszawa",
   hint = null,
-  help = "Zacznij pisać (min. 3 znaki), potem wybierz podpowiedź.",
+  help = "System automatycznie zastosuje podpowiedzi do wpisanego adresu.",
 }: AddressSearchProps) {
   const listId = useId();
   const [suggestions, setSuggestions] = useState<GeocodeResult[]>([]);
@@ -37,7 +31,7 @@ export function AddressSearch({
   const [loading, setLoading] = useState(false);
   const blurTimer = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  /** Tekst ustawiony przez wybór podpowiedzi: nie szukamy podpowiedzi do niego ponownie. */
+  /** Tekst ustawiony po wyborze podpowiedzi, nie szukamy do niego podpowiedzi jeszcze raz */
   const pickedRef = useRef<string | null>(null);
 
   useEffect(() => {

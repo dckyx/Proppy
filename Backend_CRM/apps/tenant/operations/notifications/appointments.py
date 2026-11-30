@@ -1,4 +1,4 @@
-"""Powiadomienia o spotkaniach: nowe, zmiana terminu i przypomnienie godzinę przed."""
+"""Powiadomienia o spotkaniach: nowe spotkanie, zmiana terminu i przypomnienie godzinę wcześniej."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ _SUBJECT = {
 }
 
 
-# Biura są w Polsce; serwer działa w UTC, więc godziny podajemy jawnie po polsku.
+# biura są w Polsce, a serwer działa w UTC, więc godziny podajemy po polsku wprost
 DISPLAY_TZ = ZoneInfo("Europe/Warsaw")
 
 
@@ -37,7 +37,7 @@ def _when(appt) -> str:
 
 
 def property_address(prop) -> str:
-    """Pełny adres oferty do wpisania w kalendarz (agent i klient go znają)."""
+    """Zwraca pełny adres oferty do wpisania w kalendarz."""
     loc = getattr(prop, "location", None)
     if loc is None:
         return ""
@@ -85,7 +85,7 @@ def _agent_label(agent) -> str:
 
 
 def _recipients(appt) -> list:
-    """Prowadzący spotkanie i zaproszeni agenci (aktywni, bez duplikatów)."""
+    """Zwraca prowadzącego spotkanie i zaproszonych agentów (aktywnych, bez powtórzeń)."""
     users = [appt.agent]
     for u in appt.attendees.all():
         if u.pk != appt.agent_id and u.is_active and u.deleted_at is None:
@@ -94,11 +94,7 @@ def _recipients(appt) -> list:
 
 
 def notify_appointment(appt, kind: str, *, actor=None, only=None) -> None:
-    """Dzwonek + e-mail dla prowadzącego i zaproszonych agentów.
-
-    Dzwonek pomijamy osobie, która sama wykonała akcję. E-mail idzie zawsze
-    (jeśli włączony), bo zawiera plik do kalendarza.
-    """
+    """Wysyła dzwonek i e-mail do prowadzącego i zaproszonych agentów."""
     title = appointment_title(appt)
     minutes_left = max(
         1, round((appt.start_time - timezone.now()).total_seconds() / 60)
@@ -154,7 +150,7 @@ def notify_appointment(appt, kind: str, *, actor=None, only=None) -> None:
 
 
 def send_due_reminders() -> int:
-    """Przypomnienia dla spotkań zaczynających się w ciągu godziny (bieżący schemat)."""
+    """Wysyła przypomnienia o spotkaniach, które zaczynają się w ciągu godziny."""
     from apps.tenant.crm.models import Appointment
 
     now = timezone.now()
@@ -172,8 +168,7 @@ def send_due_reminders() -> int:
     )
     sent = 0
     for appt in due:
-        # Znacznik ustawiamy przed wysyłką: lepiej pominąć jedno przypomnienie
-        # niż wysyłać je co kilka minut przy awarii poczty.
+        # znacznik ustawiamy przed wysyłką, bo lepiej pominąć jedno przypomnienie niż wysyłać je co kilka minut, gdy poczta nie działa
         claimed = Appointment.objects.filter(
             pk=appt.pk, reminder_sent_at__isnull=True
         ).update(reminder_sent_at=now)

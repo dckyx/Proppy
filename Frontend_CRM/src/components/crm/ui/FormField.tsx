@@ -3,18 +3,13 @@ import { labelTextClass } from "@/components/crm/ui/form";
 
 type FormFieldProps = {
   label: string;
-  /** Krótka podpowiedź pod polem (np. format danych). */
   hint?: string;
-  /** Komunikat błędu — wyświetlany pod polem na czerwono. */
   error?: string | null;
   className?: string;
   children: ReactNode;
 };
 
-/**
- * Etykieta + pole + podpowiedź / błąd.
- * `<label>` obejmuje pole, więc kliknięcie w tekst ustawia fokus w polu.
- */
+/** Podpis, pole i podpowiedź albo błąd */
 export function FormField({
   label,
   hint,

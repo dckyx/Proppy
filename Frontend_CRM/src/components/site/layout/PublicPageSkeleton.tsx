@@ -1,4 +1,4 @@
-/** Szkielety ładowania strony publicznej (SSR / Suspense). */
+/** Szkielety ładowania strony publicznej */
 
 export function PublicListingsSkeleton() {
   return (

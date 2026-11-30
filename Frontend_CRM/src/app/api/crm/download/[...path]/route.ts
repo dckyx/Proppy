@@ -1,10 +1,4 @@
-/**
- * Pobieranie prywatnych plików z Django (raport PDF wyceny, skan umowy).
- *
- * Pliki są dostępne tylko po zalogowaniu. Ta trasa dokłada token z ciasteczka
- * i przekazuje plik do przeglądarki, więc wystarczy zwykły link <a href>.
- * Przykład: /api/crm/download/contracts/12/file → Django /api/crm/contracts/12/file/
- */
+/** Pobieranie prywatnych plików z Django (raport PDF wyceny, skan umowy) */
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -14,7 +8,11 @@ import { requestHostFromHeaders } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_PATHS = [/^valuations\/\d+\/pdf$/, /^contracts\/\d+\/file$/];
+const ALLOWED_PATHS = [
+  /^valuations\/\d+\/pdf$/,
+  /^contracts\/\d+\/file$/,
+  /^matches\/pdf$/,
+];
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -31,7 +29,8 @@ export async function GET(request: Request, context: RouteContext) {
   }
 
   const host = requestHostFromHeaders(request.headers);
-  const upstream = await apiFetchRaw(host, `/api/crm/${target}/`, token);
+  const { search } = new URL(request.url);
+  const upstream = await apiFetchRaw(host, `/api/crm/${target}/${search}`, token);
 
   if (!upstream.ok) {
     return NextResponse.json(

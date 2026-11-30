@@ -1,6 +1,4 @@
-/**
- * API ustawień biura (/api/crm/agency/settings/).
- */
+/** API ustawień biura (/api/crm/agency/settings/) */
 
 import type {
   AgencyListingSettings,
@@ -52,7 +50,7 @@ export function updateAgencySettings(
 
 export type LogoKind = "logo" | "watermark_image";
 
-/** Wgranie logo (znak biura albo pełne logo) - zwraca zaktualizowany motyw. */
+/** Wgranie logo (znak biura albo pełne logo) */
 export function uploadAgencyLogo(
   kind: LogoKind,
   file: File | null,
@@ -61,7 +59,7 @@ export function uploadAgencyLogo(
   const fd = new FormData();
   fd.append("kind", kind);
   if (file) fd.append("file", file);
-  // Bez pliku + remove_white: serwer obrabia już wgraną grafikę.
+  // bez pliku i remove_white serwer przerabia grafikę, która już jest wgrana
   if (removeWhite) fd.append("remove_white", "1");
   return crmFetch<{ theme_settings: AgencyThemeSettings }>("agency/branding", {
     method: "POST",
@@ -76,7 +74,7 @@ export function deleteAgencyLogo(kind: LogoKind) {
   });
 }
 
-/** Nakłada aktualny znak wodny na wszystkie istniejące zdjęcia ofert (w tle). */
+/** Nakłada aktualny znak wodny na wszystkie istniejące zdjęcia ofert (w tle) */
 export function rewatermarkPhotos() {
   return crmFetch<{ queued: boolean; photos?: number }>("agency/rewatermark", {
     method: "POST",

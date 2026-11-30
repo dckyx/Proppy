@@ -1,6 +1,4 @@
-/**
- * Pomocnicze funkcje i stałe kalendarza: daty, siatka godzin, wygląd kafelków, układ nakładających się spotkań.
- */
+/** Funkcje pomocnicze i stałe kalendarza: daty, siatka godzin, wygląd kafelków i układ nakładających się spotkań */
 import { Building2, Clock, Eye, Phone, Users } from "@/components/crm/icons";
 import type { CrmAppointment } from "@/lib/crm/appointments";
 
@@ -38,7 +36,7 @@ export function sameDay(a: Date, b: Date) {
   );
 }
 
-/** Wygląd kafelka spotkania wg rodzaju: kolor akcentu + ikona. */
+/** Wygląd kafelka spotkania zależny od rodzaju: kolor i ikona */
 export const EVENT_STYLE: Record<
   string,
   { box: string; dot: string; icon: typeof Eye; label: string }
@@ -81,7 +79,7 @@ export const SNAP_MIN = 15; // przeciąganie co 15 minut
 export const GRID_START_MIN = HOURS[0] * 60;
 export const GRID_END_MIN = (HOURS[HOURS.length - 1] + 1) * 60;
 
-/** Minuty od północy → piksele w kolumnie dnia (przycięte do siatki). */
+/** Zamienia minuty od północy na piksele w kolumnie dnia (przycięte do siatki) */
 export function minToPx(min: number) {
   const m = Math.min(Math.max(min, GRID_START_MIN), GRID_END_MIN);
   return ((m - GRID_START_MIN) / 60) * HOUR_PX;
@@ -91,7 +89,7 @@ export function minutesOf(d: Date) {
   return d.getHours() * 60 + d.getMinutes();
 }
 
-/** Układa nakładające się spotkania obok siebie (kolumny w obrębie grupy). */
+/** Układa nakładające się spotkania obok siebie (w kolumnach w obrębie grupy) */
 export function layoutLanes(items: CrmAppointment[]) {
   const sorted = [...items].sort(
     (a, b) => +new Date(a.start_time) - +new Date(b.start_time),

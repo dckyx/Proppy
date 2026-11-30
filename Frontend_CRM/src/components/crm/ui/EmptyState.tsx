@@ -1,8 +1,4 @@
-/**
- * Pusty stan listy / widoku w CRM (brak rekordów po filtrach).
- *
- * Ikona domyślnie Lucide `List`; można podać własną.
- */
+/** Pusty widok listy w CRM (brak rekordów po filtrach) */
 "use client";
 
 import type { LucideIcon } from "@/components/crm/icons";

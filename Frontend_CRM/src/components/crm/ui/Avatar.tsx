@@ -1,7 +1,4 @@
-/**
- * Okrągły awatar z inicjałami. Kolor wynika z imienia i nazwiska, więc ta sama
- * osoba ma zawsze ten sam kolor — łatwiej ją odnaleźć wzrokiem na liście.
- */
+/** Okrągły awatar z inicjałami, kolor zależy od imienia i nazwiska */
 
 const TONES = [
   "bg-sky-500/15 text-sky-800",
@@ -19,7 +16,7 @@ const SIZES = {
 } as const;
 
 function initialsOf(name: string): string {
-  // Do inicjałów bierzemy tylko człony zaczynające się od litery.
+  // do inicjałów bierzemy tylko części zaczynające się od litery
   const parts = name
     .trim()
     .split(/\s+/)

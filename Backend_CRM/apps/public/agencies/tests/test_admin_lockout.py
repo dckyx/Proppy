@@ -1,4 +1,4 @@
-"""Logowanie do panelu platformy: 3 nieudane próby blokują dostęp na 15 minut."""
+"""Test logowania do panelu platformy: 3 nieudane próby blokują dostęp na 15 minut."""
 
 from unittest import mock
 

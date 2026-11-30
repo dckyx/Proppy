@@ -1,7 +1,4 @@
-/**
- * Provider języka — cookie + kontekst React.
- * Locale startowe z SSR (cookie); wybór użytkownika zapisujemy na rok.
- */
+/** Provider języka */
 "use client";
 
 import {

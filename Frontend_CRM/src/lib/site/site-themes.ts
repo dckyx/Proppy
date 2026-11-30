@@ -1,9 +1,4 @@
-/**
- * Gotowe motywy strony biura + zestawy czcionek i zaokrągleń.
- *
- * Motyw to po prostu fragment theme_settings (kolory). Czcionki korzystają
- * z fontów systemowych, żeby nie dociągać dodatkowych plików.
- */
+/** Gotowe motywy strony biura oraz zestawy czcionek i zaokrągleń */
 import type { AgencyThemeSettings } from "@/types";
 
 type ThemePreset = {
@@ -108,7 +103,7 @@ type FontPair = {
   body: string | null;
 };
 
-/** null = domyślna czcionka aplikacji (Geist). */
+/** null oznacza domyślną czcionkę aplikacji (Geist) */
 export const FONT_PAIRS: FontPair[] = [
   { id: "modern", name: "Nowoczesny", heading: null, body: null },
   {
@@ -155,7 +150,7 @@ export const COLOR_FIELDS: {
   { key: "text_color", label: "Tekst" },
 ];
 
-/** Który preset pasuje do aktualnych kolorów (do podświetlenia w UI). */
+/** Który gotowy motyw pasuje do aktualnych kolorów */
 export function matchPreset(theme: AgencyThemeSettings): string | null {
   const found = THEME_PRESETS.find((p) =>
     COLOR_FIELDS.every(

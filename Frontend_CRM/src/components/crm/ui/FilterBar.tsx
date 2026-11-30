@@ -11,28 +11,19 @@ import {
 import { Avatar } from "@/components/crm/ui/Avatar";
 import { inputClass } from "@/components/crm/ui/form";
 
-/** Etykieta nad polem lub grupą filtrów w pasku. */
+/** Podpis nad polem albo grupą filtrów w pasku */
 const filterLabelClass =
   "text-[11px] font-semibold uppercase tracking-wide text-foreground/45";
 import { copy, useLocale } from "@/lib/i18n";
 
 type FilterBarProps = {
   children: ReactNode;
-  /** Liczba wyników po filtrach — pokazywana po prawej stronie. */
   resultCount?: number;
-  /** Czy jakiś filtr jest aktywny (wtedy pojawia się „Wyczyść”). */
   hasActiveFilters?: boolean;
   onReset?: () => void;
 };
 
-/**
- * Pasek filtrów nad listą: karta z nagłówkiem (tytuł, licznik wyników,
- * „Wyczyść”) i polami filtrów pod spodem.
- *
- * Nagłówek ma stałą wysokość, a licznik stoi przy prawej krawędzi, więc
- * pojawianie się „Wyczyść”, ładowanie wyników czy zmiana liczby nie
- * przesuwają niczego w pasku.
- */
+/** Pasek filtrów nad listą: karta z nagłówkiem (tytuł, licznik wyników, "Wyczyść") i polami filtrów */
 export function FilterBar({
   children,
   resultCount,
@@ -54,7 +45,7 @@ export function FilterBar({
       results: "results",
     },
   });
-  // Nagłówek rezerwuje miejsce także podczas ładowania (licznik = undefined).
+  // nagłówek zostawia miejsce też podczas ładowania (licznik = undefined)
   const hasHeader = Boolean(onReset) || resultCount !== undefined;
   const showClear = Boolean(hasActiveFilters && onReset);
 
@@ -174,7 +165,6 @@ type FilterSelectProps = {
   value: string;
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
-  /** Tekst pierwszej opcji (brak filtra). */
   allLabel?: string;
 };
 
@@ -219,14 +209,14 @@ type SegmentedControlProps<T extends string> = {
   ariaLabel: string;
 };
 
-/** Przełącznik widoku / szybki filtr: kilka przycisków obok siebie, jeden aktywny. */
+/** Przełącznik widoku / szybki filtr: kilka przycisków obok siebie, jeden aktywny */
 export function SegmentedControl<T extends string>({
   value,
   onChange,
   options,
   ariaLabel,
 }: SegmentedControlProps<T>) {
-  // Unikalne id: kilka przełączników na stronie nie może dzielić jednego „pilla”.
+  // unikalne id, bo kilka przełączników na stronie nie może dzielić jednej "tabletki"
   const pillId = useId();
   return (
     <LayoutGroup id={pillId}>
@@ -272,7 +262,7 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-/** Etykieta nad grupą filtrów (przełącznik, chipy) w tym samym stylu co pola. */
+/** Podpis nad grupą filtrów (przełącznik, chipy) w tym samym stylu co pola */
 export function FilterGroup({
   label,
   children,
@@ -293,9 +283,7 @@ export function FilterGroup({
 type FilterChipOption = {
   value: string;
   label: string;
-  /** Klasa koloru kropki przed etykietą, np. "bg-emerald-500". */
   dotClass?: string;
-  /** Gdy podane, zamiast kropki pokazuje awatar z inicjałami. */
   avatarName?: string;
 };
 
@@ -304,18 +292,12 @@ type FilterChipsProps = {
   value: string;
   onChange: (value: string) => void;
   options: FilterChipOption[];
-  /** Tekst chipa „bez filtra”. */
   allLabel?: string;
-  /** Pokazuje szkielet zamiast chipów (opcje jeszcze się ładują). */
   loading?: boolean;
   className?: string;
 };
 
-/**
- * Filtr jednokrotnego wyboru jako chipy: wszystkie wartości widać od razu,
- * a aktywna „tabletka” przesuwa się płynnie między nimi. Ponowne kliknięcie
- * aktywnego chipa wraca do „Wszystkie”.
- */
+/** Filtr jednokrotnego wyboru jako chipy: wszystkie wartości widać od razu, a aktywna "tabletka" przesuwa się płynnie */
 export function FilterChips({
   label,
   value,

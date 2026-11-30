@@ -1,7 +1,4 @@
-/**
- * Wspólne elementy modułów strony publicznej: kolory zależne od tła, ramka modułu,
- * siatka ofert i osłona widżetów w edytorze.
- */
+/** Wspólne elementy modułów strony publicznej, np. kolory zależne od tła */
 import {
   PropertyCard,
   type PropertyCardVariant,
@@ -32,14 +29,14 @@ export const PADDING_CLASS: Record<
   lg: "px-6 py-14 sm:px-12 sm:py-20",
 };
 
-/** Skala nagłówka sekcji dla rozmiaru modułu. */
+/** Skala nagłówka sekcji dla rozmiaru modułu */
 export const HEADING_SIZE: Record<ModuleSize, string> = {
   small: "text-lg",
   medium: "text-2xl",
   large: "text-3xl sm:text-4xl",
 };
 
-/** Kolory tekstu/przycisków zależne od tła (jasne / ciemne / akcent). */
+/** Kolory tekstu i przycisków zależne od tła (jasne, ciemne albo akcent) */
 export type Tone = {
   dark: boolean;
   heading: string;
@@ -100,7 +97,7 @@ export function ModuleFrame({
     BACKGROUND_CLASS[style.background],
     PADDING_CLASS[style.padding],
     style.align === "center" ? "text-center" : "",
-    // Pełna szerokość: wyjście poza kontener strony (max-w-6xl).
+    // pełna szerokość: wychodzimy poza kontener strony (max-w-6xl)
     full ? "left-1/2 w-screen max-w-[100vw] -translate-x-1/2" : "",
     !full && style.rounded ? "rounded-agency" : "",
     style.border ? "border border-primary/10" : "",
@@ -120,7 +117,7 @@ export function ModuleFrame({
   );
 }
 
-/** Siatka ofert — układ zależy od rozmiaru (lista / karty / duże karty). */
+/** Siatka ofert */
 export function PropertyGrid({
   items,
   size,
@@ -151,7 +148,7 @@ export function PropertyGrid({
   );
 }
 
-/** W edytorze widżety interaktywne (mapa, formularz) tylko się wyświetla. */
+/** W edytorze widżety interaktywne (mapa, formularz) są tylko pokazane */
 export function Inert({
   editing,
   children,
@@ -167,4 +164,3 @@ export function Inert({
   );
 }
 
-/* ------------------------------------------------------------------ */

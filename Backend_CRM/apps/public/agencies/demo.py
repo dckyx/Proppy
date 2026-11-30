@@ -1,9 +1,4 @@
-"""
-Biura demonstracyjne: tworzone z panelu platformy, z danymi testowymi do pokazania klientowi.
-
-Cykl życia: create_demo -> (reseed_demo, nowe hasło) -> convert_demo, czyli wyczyszczenie danych
-testowych i przekazanie biura prawdziwemu klientowi.
-"""
+"""Biura demo. Zakłada je panel platformy i dodaje do nich dane testowe, żeby pokazać program klientowi."""
 
 from __future__ import annotations
 
@@ -28,7 +23,7 @@ def demo_password() -> str:
 
 
 def seed_demo_data(schema_name: str) -> None:
-    """Dane testowe (oferty, klienci, zgłoszenia, kalendarz). Agenci demo dostają losowe hasła."""
+    """Dodaje dane testowe: oferty, klientów, zgłoszenia i wpisy w kalendarzu."""
     from apps.tenant.crm.management.commands.seed_demo_tenant import Command
 
     with schema_context(schema_name):
@@ -41,7 +36,7 @@ def seed_demo_data(schema_name: str) -> None:
 
 
 def wipe_business_data(schema_name: str) -> None:
-    """Usuwa wszystkie dane biznesowe biura i kont poza administratorem."""
+    """Usuwa wszystkie dane biura i konta oprócz administratora."""
     from apps.tenant.crm import models as crm
     from apps.tenant.operations import models as ops
     from apps.tenant.properties.models import Property
@@ -66,7 +61,7 @@ def wipe_business_data(schema_name: str) -> None:
 
 
 def create_demo(*, name: str, slug: str, custom_domain: str = "") -> dict:
-    """Tworzy biuro demo z administratorem (znane hasło, bez wymuszania zmiany) i danymi testowymi."""
+    """Zakłada biuro demo z administratorem (ze znanym hasłem) i danymi testowymi."""
     password = demo_password()
     email = f"demo@{slug}.demo"
     result = provision_agency(
@@ -101,7 +96,7 @@ def reseed_demo(agency: Agency) -> None:
 
 
 def reset_demo_password(agency: Agency) -> dict:
-    """Nowe hasło administratora demo (bez wymuszania zmiany, bo hasło trafia do klienta)."""
+    """Ustawia nowe hasło administratora demo. Nie trzeba go zmieniać, bo hasło dostaje klient."""
     password = demo_password()
     with schema_context(agency.schema_name):
         admin = get_user_model().objects.filter(role="admin", is_superuser=False).order_by("id").first()
@@ -114,10 +109,7 @@ def reset_demo_password(agency: Agency) -> dict:
 
 
 def convert_demo(agency: Agency, *, admin_email: str, first_name: str, last_name: str, name: str = "") -> dict:
-    """
-    Kończy demo: czyści dane testowe i ustawienia wyglądu, przepina administratora na prawdziwego
-    klienta (nowe hasło tymczasowe, wymuszona zmiana) i zdejmuje flagę demo.
-    """
+    """Kończy demo: czyści dane testowe i wygląd biura oraz przekazuje je prawdziwemu klientowi."""
     admin_email = admin_email.strip().lower()
     if "@" not in admin_email:
         raise ValueError("Podaj poprawny e-mail administratora.")
@@ -150,6 +142,6 @@ def convert_demo(agency: Agency, *, admin_email: str, first_name: str, last_name
     agency.seo_metadata = {"title": agency.name, "description": f"{agency.name} — oferty nieruchomości."}
     agency.is_demo = False
     agency.save()
-    # Prawdziwe biuro dostaje konta operatorów platformy jak każde inne.
+    # prawdziwe biuro dostaje konta operatorów platformy tak samo jak każde inne
     sync_all_public_superusers_to_tenant(agency.schema_name)
     return {"username": username, "email": admin_email, "password": password}

@@ -1,4 +1,4 @@
-"""Dokumenty oferty (pliki publiczne i prywatne)."""
+"""Widoki dokumentów oferty (pliki publiczne i prywatne)."""
 
 from __future__ import annotations
 

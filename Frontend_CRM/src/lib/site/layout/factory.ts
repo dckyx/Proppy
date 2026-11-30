@@ -1,12 +1,10 @@
-/**
- * Domyślne style i treści modułów oraz tworzenie nowych modułów i stron.
- */
+/** Domyślne style i treści modułów oraz tworzenie nowych modułów i stron */
 
 import { ContactModule, HeroModule, ModuleStyle, SiteModule, SiteModuleType, SitePages, TextModule } from "./model";
 import { L } from "@/lib/site/localized";
 
 
-/** Domyślny styl zależny od typu — hero na kolorze głównym itd. */
+/** Domyślny styl zależny od typu */
 function defaultStyleFor(type: SiteModuleType): Required<ModuleStyle> {
   const base: Required<ModuleStyle> = {
     size: "medium",
@@ -33,7 +31,7 @@ function defaultStyleFor(type: SiteModuleType): Required<ModuleStyle> {
   }
 }
 
-/** Styl modułu uzupełniony domyślnymi wartościami. */
+/** Styl modułu uzupełniony wartościami domyślnymi */
 export function resolveStyle(mod: SiteModule): Required<ModuleStyle> {
   return { ...defaultStyleFor(mod.type), ...(mod.style ?? {}) };
 }
@@ -226,7 +224,7 @@ export function createModule(type: SiteModuleType): SiteModule {
   }
 }
 
-/** Domyślna strona ofert = dotychczasowy układ (mapa, filtry, wyniki). */
+/** Domyślna strona ofert, czyli dotychczasowy układ (mapa, filtry, wyniki) */
 function defaultOffersModules(): SiteModule[] {
   return [
     createModule("map"),
@@ -235,7 +233,7 @@ function defaultOffersModules(): SiteModule[] {
   ];
 }
 
-/** Domyślny układ = dotychczasowa strona główna. */
+/** Domyślny układ, czyli dotychczasowa strona główna */
 function defaultHomepageModules(agencyName?: string): SiteModule[] {
   const hero = createModule("hero") as HeroModule;
   hero.props.eyebrow = L(agencyName || "");
@@ -303,4 +301,4 @@ export function defaultSitePages(agencyName?: string): SitePages {
   };
 }
 
-/** Migracja pól tekstowych do { pl, en }. */
+/** Zamiana pól tekstowych na { pl, en } */

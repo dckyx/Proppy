@@ -1,4 +1,4 @@
-"""Powiadomienia i dziennik audytu w panelu CRM."""
+"""Widoki powiadomień i dziennika audytu w panelu CRM."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def _require_admin(request):
 
 
 class NotificationListView(CrmAuthMixin, APIView):
-    """Lista powiadomień bieżącego użytkownika."""
+    """Zwraca listę powiadomień zalogowanego użytkownika."""
 
     def get(self, request):
         qs = Notification.objects.filter(user=request.user).order_by("-id")
@@ -75,7 +75,7 @@ class NotificationReadAllView(CrmAuthMixin, APIView):
 
 
 class AuditLogListView(CrmAuthMixin, APIView):
-    """Dziennik audytu — tylko admin + WebAuthn step-up."""
+    """Dziennik audytu, dostępny tylko dla admina."""
 
     def get(self, request):
         denied = _require_admin(request)

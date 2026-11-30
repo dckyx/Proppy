@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!tenant) return { title: "Ulubione" };
   return {
     ...agencyMeta({ agency: tenant.agency, host: tenant.host, title: "Ulubione", path: "/ulubione" }),
-    // Lista jest osobista i zapisana w przeglądarce: nie ma czego indeksować.
+    // lista jest osobista i zapisana w przeglądarce, więc nie ma czego indeksować
     robots: { index: false, follow: false },
   };
 }

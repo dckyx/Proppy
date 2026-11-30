@@ -1,10 +1,4 @@
-/**
- * Lekka lokalizacja PL/EN (bez next-intl).
- *
- * Preferencja w ciasteczku `app_locale` — działa na CRM, stronie biura i SaaS.
- * Treść edytowalnych modułów WWW zostaje po stronie biura (piszą w swoim języku);
- * tłumaczymy „chrome” UI: nawigację, stopki, formularze, etykiety statusów.
- */
+/** Prosta obsługa języków PL i EN (bez next-intl) */
 
 export const LOCALES = ["pl", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -12,7 +6,7 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "pl";
 export const LOCALE_COOKIE = "app_locale";
 
-/** BCP 47 — do Intl (daty, ceny). */
+/** Kod języka w formacie BCP 47 */
 export const LOCALE_TAG: Record<Locale, string> = {
   pl: "pl-PL",
   en: "en-GB",
@@ -23,7 +17,7 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
 };
 
-/** Skróty na przełączniku języka (bez flag). */
+/** Skróty na przełączniku języka (bez flag) */
 export const LOCALE_SHORT: Record<Locale, string> = {
   pl: "PL",
   en: "ENG",

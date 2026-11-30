@@ -1,6 +1,4 @@
-/**
- * Wywołania API oględzin CRM przez proxy Next (/api/crm/...).
- */
+/** Wywołania API oględzin w CRM przez proxy Next (/api/crm/...) */
 
 import type { PropertyViewing, ViewingStatus } from "@/types/crm";
 import { crmFetch } from "@/lib/crm/http";

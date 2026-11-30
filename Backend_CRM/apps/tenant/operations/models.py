@@ -3,7 +3,7 @@ from django.db import models
 
 
 class PropertyExport(models.Model):
-    """Status synchronizacji oferty z portalem (Otodom / OLX / Gratka); integracji z API portali nie ma, rekordy zostają w statusie „pending”."""
+    """Status synchronizacji oferty z portalem (Otodom, OLX, Gratka)."""
 
     property = models.ForeignKey(
         "properties.Property",
@@ -21,7 +21,7 @@ class PropertyExport(models.Model):
 
 
 class ValuationRecord(models.Model):
-    """Wycena rynkowa m² — wynik zadania Celery (poll job_status)."""
+    """Wycena rynkowa za m², wynik zadania Celery."""
 
     property = models.ForeignKey(
         "properties.Property",
@@ -48,9 +48,9 @@ class ValuationRecord(models.Model):
     )
     radius_m = models.PositiveIntegerField(null=True, blank=True)
     error_message = models.TextField(blank=True)
-    # Podobne transakcje RCN pokazane pod wynikiem (data, adres, metraż, cena…).
+    # podobne transakcje RCN pokazane pod wynikiem (data, adres, metraż, cena)
     comparables = models.JSONField(default=list, blank=True)
-    # Ile nierealnych transakcji odrzucono przed policzeniem statystyk.
+    # ile nierealnych transakcji odrzucono przed liczeniem statystyk
     outliers_removed = models.PositiveIntegerField(default=0)
 
     def __str__(self):

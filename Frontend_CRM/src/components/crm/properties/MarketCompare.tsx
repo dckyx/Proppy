@@ -1,4 +1,4 @@
-/** Porównanie ceny za m² oferty ze średnią rynkową w mieście (dane NBP). */
+/** Porównanie ceny za m² oferty ze średnią rynkową w mieście (dane NBP) */
 "use client";
 
 import { useEffect, useState } from "react";

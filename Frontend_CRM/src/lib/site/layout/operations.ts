@@ -1,15 +1,11 @@
-/**
- * Czyste operacje na liście modułów (wstawianie, przenoszenie, duplikowanie, edycja).
- */
+/** Proste operacje na liście modułów (potrzebne też do historii cofnij i ponów) */
 
 import { newModuleId } from "./factory";
 import { MAX_MODULES } from "./meta";
 import { ModuleStyle, SiteModule } from "./model";
 
-/* ------------------------------------------------------------------ */
-/* Operacje na liście modułów — czyste funkcje (łatwe do testowania    */
-/* i potrzebne do historii cofnij/ponów).                              */
-/* ------------------------------------------------------------------ */
+/* operacje na liście modułów */
+/* i potrzebne do historii cofnij i ponów */
 
 export function insertModule(
   modules: SiteModule[],
@@ -21,10 +17,7 @@ export function insertModule(
   return [...modules.slice(0, at), mod, ...modules.slice(at)];
 }
 
-/**
- * Przeniesienie modułu na pozycję `toIndex`, gdzie toIndex to indeks
- * "szczeliny" w ORYGINALNEJ liście (0 = przed pierwszym, n = na końcu).
- */
+/** Przeniesienie modułu na pozycję `toIndex` */
 export function moveModuleToSlot(
   modules: SiteModule[],
   id: string,
@@ -63,7 +56,7 @@ export function duplicateModule(
   if (index < 0 || modules.length >= MAX_MODULES) {
     return { modules, newId: null };
   }
-  // structuredClone — głęboka kopia (np. tablica items w statystykach).
+  // structuredClone
   const copy = structuredClone(modules[index]);
   copy.id = newModuleId();
   return { modules: insertModule(modules, copy, index + 1), newId: copy.id };
@@ -89,10 +82,7 @@ export function updateModuleStyle(
   );
 }
 
-/**
- * Ustawienie pola treści. Obsługuje proste ścieżki typu "items.1.value"
- * (edycja pojedynczej statystyki z podglądu).
- */
+/** Ustawienie pola treści */
 export function updateModuleProp(
   modules: SiteModule[],
   id: string,

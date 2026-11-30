@@ -1,8 +1,4 @@
-/**
- * Wspólny nagłówek stron CRM (tytuł, opis, akcje).
- *
- * Opcjonalna ikona Lucide obok tytułu.
- */
+/** Wspólny nagłówek stron CRM (tytuł, opis i akcje) */
 "use client";
 
 import type { ReactNode } from "react";

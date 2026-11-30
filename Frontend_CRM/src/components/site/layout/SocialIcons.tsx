@@ -1,4 +1,4 @@
-/** Ikony mediów społecznościowych (kontury 24×24; lucide nie ma znaków firmowych). */
+/** Ikony social mediów (lucide nie ma znaków firmowych) */
 import { Music2 } from "lucide-react";
 import type { ReactNode } from "react";
 

@@ -1,11 +1,6 @@
 "use client";
 
-/**
- * Płynne pojawienie się sekcji strony publicznej przy przewijaniu.
- *
- * Animacja odpala się raz, gdy sekcja wchodzi w widok. Osoby z włączonym
- * ograniczeniem ruchu w systemie dostają treść od razu, bez efektu.
- */
+/** Płynne pojawianie się sekcji strony publicznej przy przewijaniu */
 
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";

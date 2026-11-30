@@ -1,9 +1,4 @@
-/**
- * Ikony panelu CRM — wyłącznie Lucide React.
- *
- * Importuj ikony z tego pliku (jedno miejsce, łatwo sprawdzić, co jest używane).
- * Rozmiar 14–20 px, strokeWidth 1.75, aria-hidden przy ikonach dekoracyjnych.
- */
+/** Ikony panelu CRM (tylko Lucide React) */
 import type { LucideIcon } from "lucide-react";
 import {
   Archive,
@@ -93,7 +88,7 @@ import {
 
 export type { LucideIcon };
 
-/** Nawigacja boczna / mobilna — href → ikona. */
+/** Menu boczne i mobilne: adres i odpowiadająca mu ikona */
 export const CRM_NAV_ICONS = {
   "/crm/dashboard": LayoutDashboard,
   "/crm/properties": Building2,

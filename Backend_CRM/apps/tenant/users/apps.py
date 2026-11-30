@@ -7,5 +7,5 @@ class UserConfig(AppConfig):
     label = 'users'
 
     def ready(self):
-        # Sygnały: superużytkownik publiczny → kopia w tenantach
+        # sygnały: superużytkownik publiczny jest kopiowany do każdego biura
         from . import signals  # noqa: F401

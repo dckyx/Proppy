@@ -3,7 +3,7 @@ from django.db import models
 
 
 class Client(models.Model):
-    """Klient biura — kupujący i/lub sprzedający, przypisany do agenta."""
+    """Model klienta biura. Klient jest kupującym i/lub sprzedającym i ma przypisanego agenta."""
 
     agent = models.ForeignKey(
         "users.User",
@@ -27,7 +27,7 @@ class Client(models.Model):
 
 
 class ClientRequirement(models.Model):
-    """Wymagania zakupowe klienta (OneToOne) — baza pod matching."""
+    """Wymagania klienta przy zakupie (każdy klient ma jedne). To podstawa dopasowania ofert."""
 
     client = models.OneToOneField(
         Client, on_delete=models.CASCADE, related_name="requirements"
@@ -47,11 +47,9 @@ class ClientRequirement(models.Model):
     )
     search_point = gis_models.PointField(srid=4326, null=True, blank=True)
     radius_km = models.IntegerField(null=True, blank=True)
-    # Nazwane lokalizacje, np. [{"city": "Białystok", "district": "Bojary"}].
-    # Oferta pasuje, gdy jest w którejś z nich albo w promieniu od pinezki.
+    # nazwane lokalizacje, np. [{"city": "Białystok", "district": "Bojary"}]
     locations = models.JSONField(default=list, blank=True)
-    # Obszary na mapie: [{"lat", "lng", "radius_km", "label"}]. Oferta pasuje, gdy leży
-    # w promieniu któregokolwiek z nich. search_point/radius_km powtarzają pierwszy obszar.
+    # obszary na mapie [{"lat", "lng", "radius_km", "label"}]
     areas = models.JSONField(default=list, blank=True)
 
 
@@ -64,7 +62,7 @@ class Lead(models.Model):
     phone = models.CharField(max_length=20, blank=True)
     message = models.TextField(blank=True)
     status = models.CharField(max_length=50)
-    # Skąd lead: formularz na stronie albo ręczne wpisanie (telefon, wizyta w biurze).
+    # skąd jest lead: z formularza na stronie albo wpisany ręcznie
     source = models.CharField(
         max_length=20,
         choices=[
@@ -75,7 +73,7 @@ class Lead(models.Model):
         ],
         default="website",
     )
-    # Klient utworzony z tego leada (konwersja albo umówienie spotkania)
+    # klient utworzony z tego leada (po zamianie albo umówieniu spotkania)
     client = models.ForeignKey(
         Client,
         on_delete=models.SET_NULL,
@@ -86,7 +84,7 @@ class Lead(models.Model):
 
 
 class ClientPropertyMatch(models.Model):
-    """Wynik matchingu klienta z ofertą (score + feedback)."""
+    """Wynik dopasowania klienta do oferty (punkty i feedback)."""
 
     client = models.ForeignKey(
         Client, on_delete=models.CASCADE, related_name="matches"
@@ -96,6 +94,9 @@ class ClientPropertyMatch(models.Model):
     )
     match_score = models.IntegerField()
     is_notified = models.BooleanField(default=False)
+    # kiedy ofertę wysłano klientowi e-mailem i kiedy wygenerowano z niej PDF
+    emailed_at = models.DateTimeField(null=True, blank=True)
+    pdf_at = models.DateTimeField(null=True, blank=True)
     client_feedback = models.TextField(blank=True)
 
     class Meta:
@@ -111,7 +112,7 @@ class Appointment(models.Model):
     agent = models.ForeignKey(
         "users.User", on_delete=models.CASCADE, related_name="appointments"
     )
-    # Puste tylko przy spotkaniu pozyskowym z kimś, kogo nie ma jeszcze w bazie
+    # puste tylko przy spotkaniu z kimś, kogo nie ma w bazie
     client = models.ForeignKey(
         Client,
         on_delete=models.CASCADE,
@@ -130,19 +131,19 @@ class Appointment(models.Model):
     end_time = models.DateTimeField()
     meeting_type = models.CharField(max_length=50)
     status = models.CharField(max_length=50)
-    # Kiedy wysłano przypomnienie przed spotkaniem (None = jeszcze nie)
+    # kiedy wysłano przypomnienie przed spotkaniem (None oznacza, że jeszcze nie)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
-    # Spotkanie pozyskowe: oferta spoza CRM, adres i dane kontaktowe właściciela
+    # spotkanie w sprawie pozyskania oferty: oferta spoza CRM, adres i kontakt do właściciela
     external_offer_url = models.URLField(max_length=500, blank=True, default="")
     address = models.CharField(max_length=255, blank=True, default="")
     contact_name = models.CharField(max_length=255, blank=True, default="")
     contact_phone = models.CharField(max_length=40, blank=True, default="")
     contact_email = models.EmailField(blank=True, default="")
-    # Kiedy klient dostał e-mail o spotkaniu (None = nie dostał)
+    # kiedy klient dostał e-mail o spotkaniu (None oznacza, że nie dostał)
     client_notified_at = models.DateTimeField(null=True, blank=True)
-    # Opis / notatki do spotkania (dla wszystkich typów, wewnętrzny)
+    # opis i notatki do spotkania (wewnętrzne, dla każdego typu)
     description = models.TextField(blank=True, default="")
-    # Inni agenci zaproszeni na spotkanie (widzą je w swoim kalendarzu)
+    # inni agenci zaproszeni na spotkanie (widzą je w swoim kalendarzu)
     attendees = models.ManyToManyField(
         "users.User", related_name="attending_appointments", blank=True
     )
@@ -188,7 +189,7 @@ class PropertyViewing(models.Model):
     price_offered = models.DecimalField(
         max_digits=15, decimal_places=2, null=True, blank=True
     )
-    # Termin w kalendarzu agenta (meeting_type="viewing") — utrzymywany przez viewing_sync.
+    # termin w kalendarzu agenta (meeting_type="viewing")
     appointment = models.OneToOneField(
         Appointment,
         on_delete=models.CASCADE,
@@ -219,13 +220,13 @@ class AgencyContract(models.Model):
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=50)
-    # Referencja pliku jak w dokumentach oferty (s3://… albo /media/…).
+    # odwołanie do pliku, tak jak w dokumentach oferty (s3://… albo /media/…)
     file_url = models.CharField(max_length=1024, blank=True)
     file_name = models.CharField(max_length=255, blank=True)
 
 
 class AgentWorkSlot(models.Model):
-    """Stałe godziny pracy / dyżury biurowe agenta (0=pon … 6=niedz)."""
+    """Stałe godziny pracy i dyżury agenta w biurze (0 to poniedziałek, 6 to niedziela)."""
 
     agent = models.ForeignKey(
         "users.User",
@@ -247,11 +248,7 @@ class AgentWorkSlot(models.Model):
 
 
 class DeletionRequest(models.Model):
-    """
-    Zabezpieczenie usuwania:
-      * klient usunięty przez agenta czeka na zatwierdzenie administratora,
-      * konto użytkownika usuwa się dopiero po potwierdzeniu linkiem z e-maila.
-    """
+    """Zabezpieczenie przy usuwaniu: klienta usuniętego przez agenta musi zatwierdzić administrator, a konto użytkownika usuwa się dopiero po kliknięciu linku z maila."""
 
     KIND_CHOICES = [("client", "Klient"), ("user", "Użytkownik")]
     STATUS_CHOICES = [
@@ -272,9 +269,9 @@ class DeletionRequest(models.Model):
         related_name="deletion_requests",
     )
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
-    # Dla użytkownika: {"assignments": {"<id oferty>": <id agenta>}} (kto przejmie oferty).
+    # dla użytkownika: {"assignments": {"<id oferty>": <id agenta>}}, czyli kto przejmie jego oferty
     payload = models.JSONField(default=dict, blank=True)
-    # Skrót tokenu z e-maila (sam token nie jest przechowywany).
+    # skrót tokenu z e-maila (samego tokenu nie zapisujemy)
     token_hash = models.CharField(max_length=64, blank=True, db_index=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -1,4 +1,4 @@
-"""Trasy URL API CRM: klienci, matching, pipeline, umowy."""
+"""Trasy URL API CRM: klienci, dopasowania, lejek sprzedaży i umowy."""
 
 from django.urls import path
 
@@ -22,6 +22,8 @@ from apps.tenant.crm.client_views import (
     DeletionRequestListView,
     MatchDetailView,
     MatchListView,
+    MatchPdfView,
+    MatchSendView,
 )
 from apps.tenant.crm.contract_views import (
     ContractDetailView,
@@ -82,8 +84,10 @@ urlpatterns = [
         name="crm-client-run-matching",
     ),
     path("matches/", MatchListView.as_view(), name="crm-matches"),
+    path("matches/send/", MatchSendView.as_view(), name="crm-matches-send"),
+    path("matches/pdf/", MatchPdfView.as_view(), name="crm-matches-pdf"),
     path("matches/<int:pk>/", MatchDetailView.as_view(), name="crm-match-detail"),
-    # Pipeline
+    # lejek sprzedaży
     path("leads/", LeadListCreateView.as_view(), name="crm-leads"),
     path("leads/<int:pk>/", LeadDetailView.as_view(), name="crm-lead-detail"),
     path(
@@ -124,7 +128,6 @@ urlpatterns = [
         ViewingDetailView.as_view(),
         name="crm-viewing-detail",
     ),
-    # Umowy
     path("contracts/", ContractListCreateView.as_view(), name="crm-contracts"),
     path(
         "contracts/<int:pk>/",
@@ -141,7 +144,7 @@ urlpatterns = [
         ContractFileView.as_view(),
         name="crm-contract-file",
     ),
-    # Powiadomienia / audyt / ustawienia / zespół
+    # powiadomienia, audyt, ustawienia i zespół
     path(
         "notifications/",
         NotificationListView.as_view(),

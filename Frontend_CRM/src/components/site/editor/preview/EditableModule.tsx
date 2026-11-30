@@ -1,6 +1,4 @@
-/**
- * Moduł w podglądzie edytora: zaznaczanie, przeciąganie i pasek narzędzi.
- */
+/** Moduł w podglądzie edytora: zaznaczanie, przeciąganie i pasek narzędzi */
 "use client";
 
 import { useRef } from "react";
@@ -23,7 +21,7 @@ import { type Locale } from "@/lib/i18n";
 import type { AgencyPublicProfile } from "@/types";
 import { ToolbarButton } from "./PreviewControls";
 
-/** Przewinięcie do modułu tylko wtedy, gdy nie jest widoczny. */
+/** Przewija do modułu tylko wtedy, gdy nie jest widoczny */
 export function scrollModuleIntoView(id: string) {
   requestAnimationFrame(() => {
     const el = document.querySelector<HTMLElement>(
@@ -36,7 +34,7 @@ export function scrollModuleIntoView(id: string) {
   });
 }
 
-/** Mały „chip” zamiast obrazu całego modułu (który przy przeciąganiu zasłaniał stronę). */
+/** Mały "chip" zamiast obrazu całego modułu (który przy przeciąganiu zasłaniał stronę) */
 function setCompactDragImage(dt: DataTransfer, label: string) {
   const chip = document.createElement("div");
   chip.textContent = label;
@@ -46,7 +44,7 @@ function setCompactDragImage(dt: DataTransfer, label: string) {
     "box-shadow:0 6px 16px rgba(0,0,0,.25);white-space:nowrap;";
   document.body.appendChild(chip);
   dt.setDragImage(chip, 16, 16);
-  // Przeglądarka robi zrzut od razu, więc element można usunąć w następnym cyklu.
+  // przeglądarka robi zrzut od razu, więc element można usunąć w następnym kroku
   setTimeout(() => chip.remove(), 0);
 }
 
@@ -84,7 +82,7 @@ export function EditableModule({
   const ref = useRef<HTMLDivElement>(null);
   const hidden = module.enabled === false;
 
-  // Nad modułem: górna połowa = wstaw przed, dolna = wstaw za.
+  // nad modułem: górna połowa to wstaw przed, a dolna to wstaw za
   function slotFromEvent(e: React.DragEvent) {
     const rect = ref.current?.getBoundingClientRect();
     if (!rect) return index;
@@ -112,7 +110,6 @@ export function EditableModule({
         onDropSlot(slotFromEvent(e), e.dataTransfer);
       }}
     >
-      {/* Ramka zaznaczenia / najechania */}
       <div
         aria-hidden
         className={[
@@ -123,7 +120,6 @@ export function EditableModule({
         ].join(" ")}
       />
 
-      {/* Pasek narzędzi modułu */}
       <div
         className={[
           "absolute -top-4 left-2 z-20 flex items-center gap-0.5 rounded-md bg-sky-600 px-1 py-0.5 text-white shadow-md transition",

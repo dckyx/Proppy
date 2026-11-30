@@ -1,6 +1,6 @@
 "use client";
 
-/** Formularz lokalizacji oferty: wyszukiwarka adresu, mapa, widoczność na WWW. */
+/** Formularz lokalizacji oferty: wyszukiwarka adresu, mapa i widoczność na stronie */
 
 import { useCallback, useState } from "react";
 import type { GeocodeResult } from "@/lib/site/geocode";
@@ -23,7 +23,6 @@ export type PropertyLocationValue = {
 type PropertyLocationEditorProps = {
   value: PropertyLocationValue;
   onChange: (next: PropertyLocationValue) => void;
-  /** Mniejszy układ w kroku kreatora. */
   className?: string;
 };
 
@@ -53,7 +52,7 @@ export function PropertyLocationEditor({
       lat: item.lat,
       lng: item.lng,
     });
-    setHint("Adres znaleziony na mapie. Możesz przesunąć pinezkę.");
+    setHint("Adres znaleziony na mapie.");
   }
 
   async function onPinChange(coords: { lat: number; lng: number }) {
@@ -81,7 +80,7 @@ export function PropertyLocationEditor({
         return;
       }
     } catch {
-      /* pinezka i tak zapisana — tylko bez uzupełnienia adresu */
+      /* pinezka i tak jest zapisana, tylko bez uzupełnienia adresu */
     }
     onChange({ ...value, lat: coords.lat, lng: coords.lng });
   }
@@ -96,7 +95,7 @@ export function PropertyLocationEditor({
         }}
         onSelect={applySuggestion}
         hint={hint}
-        help="Zacznij pisać (min. 3 znaki), potem wybierz podpowiedź, aby ustawić pinezkę."
+        help="Użyj wyszukiwania, aby zlokalizować nieruchomość bądź użyj mapy i zaznacz lokalizację."
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -154,8 +153,8 @@ export function PropertyLocationEditor({
           <span>
             <span className="font-medium">Pokaż dokładną lokalizację</span>
             <span className="mt-0.5 block text-xs text-foreground/50">
-              Pinezka na stronie biura wskazuje dokładny punkt. Bez zaznaczenia
-              mapa pokazuje tylko okolicę.
+              Osoba przeglądająca ofertę będzie mogła zobaczyć zaznaczoną na
+              mapie lokalizację nieruchomości.
             </span>
           </span>
         </label>
@@ -175,7 +174,7 @@ export function PropertyLocationEditor({
           <span>
             <span className="font-medium">Pokaż ulicę</span>
             <span className="mt-0.5 block text-xs text-foreground/50">
-              Nazwa ulicy widoczna w opisie oferty.
+              Nazwa ulicy będzie widoczna w opisie oferty.
             </span>
           </span>
         </label>
@@ -195,7 +194,7 @@ export function PropertyLocationEditor({
           <span>
             <span className="font-medium">Pokaż numer nieruchomości</span>
             <span className="mt-0.5 block text-xs text-foreground/50">
-              Numer budynku / lokalu (wymaga pokazania ulicy).
+              Numer budynku / lokalu będzie widoczny w opisie oferty.
             </span>
           </span>
         </label>

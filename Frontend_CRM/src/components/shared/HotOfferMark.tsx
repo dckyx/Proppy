@@ -1,8 +1,6 @@
 "use client";
 
-/**
- * Oznaczenie popularnej oferty: ikona ognia + opcjonalna obramówka.
- */
+/** Oznaczenie popularnej oferty: ikona ognia i opcjonalna obwódka */
 import { Flame } from "@/components/crm/icons";
 
 export function hotOfferFrameClass(isHot?: boolean | null) {
@@ -31,7 +29,7 @@ export function HotOfferIcon({
   );
 }
 
-/** Badge w rogu miniatury / karty. */
+/** Plakietka w rogu miniatury albo karty */
 export function HotOfferBadge({ className = "" }: { className?: string }) {
   return (
     <span

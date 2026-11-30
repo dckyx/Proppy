@@ -1,6 +1,4 @@
-/**
- * Formularz danych klienta (imię, role, status, agent, notatki).
- */
+/** Formularz danych klienta (imię, role, status, agent, notatki) */
 "use client";
 
 import type { ReactNode } from "react";
@@ -29,9 +27,7 @@ type ClientFormProps = {
   agents: CrmAgentOption[];
   errors?: ClientFormErrors;
   disabled?: boolean;
-  /** Treść pod wyborem roli — umowy pośrednictwa klienta. */
   roleFooter?: ReactNode;
-  /** Tylko jedna rola naraz (tworzenie klienta: sprzedaż albo kupno). */
   singleRole?: boolean;
 };
 
@@ -54,7 +50,7 @@ export function emptyClientForm(
 
 export type ClientFormErrors = Partial<Record<keyof ClientFormState, string>>;
 
-/** Waliduje formularz i zwraca body dla API (albo błędy pól). */
+/** Sprawdza formularz i zwraca dane dla API (albo błędy pól) */
 export function parseClientForm(
   form: ClientFormState,
 ):

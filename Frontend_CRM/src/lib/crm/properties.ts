@@ -1,6 +1,4 @@
-/**
- * Wywołania API nieruchomości w CRM przez proxy Next.js (/api/crm/...).
- */
+/** Wywołania API nieruchomości w CRM przez proxy Next.js (/api/crm/...) */
 
 import { withUploadRetry } from "@/lib/core/upload-retry";
 import { crmFetch } from "@/lib/crm/http";
@@ -40,7 +38,6 @@ export type CrmPropertyListItem = {
 export type CrmDictItem = { id: number; name: string };
 
 export type CrmPropertyDetail = CrmPropertyListItem & {
-  /** Pełna galeria: tylko w szczegółach (lista ma samo zdjęcie główne). */
   gallery: Array<{
     id: number;
     url: string;
@@ -150,7 +147,7 @@ export type CrmClientOption = {
   is_seller: boolean;
 };
 
-/** Krótka lista klientów (np. wybór właściciela oferty). */
+/** Krótka lista klientów */
 export function listClients(
   params: Record<string, string | number | boolean | null | undefined> = {},
 ) {

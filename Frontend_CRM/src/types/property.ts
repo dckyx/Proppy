@@ -1,7 +1,4 @@
-/**
- * Typy nieruchomości (oferty).
- * Wspólne dla CRM i publicznej strony WWW.
- */
+/** Typy nieruchomości (oferty) */
 
 import type { CurrencyCode, DictionaryItem, GeoJsonPoint } from "./common";
 import type { UserPublic } from "./user";
@@ -32,11 +29,8 @@ export type PropertyLocation = {
 
 export type PropertyGalleryItem = {
   id: number;
-  /** Duży wariant (do 1600 px, WebP). */
   url: string;
-  /** Miniatura (480 px). */
   thumb_url?: string | null;
-  /** Wszystkie warianty do atrybutu srcset. */
   srcset?: string;
   is_main: boolean;
   order_num: number;
@@ -110,7 +104,6 @@ export type PropertyListItem = {
   rooms?: number | null;
   main_image_url?: string | null;
   main_image_srcset?: string;
-  /** Krótki opis na mapę / listę (z API). */
   description_short?: string | null;
   heat?: number;
   is_hot?: boolean;

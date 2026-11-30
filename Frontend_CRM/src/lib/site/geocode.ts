@@ -1,6 +1,4 @@
-/**
- * Geokodowanie adresów przez Nominatim (domyślnie tylko Polska).
- */
+/** Geokodowanie adresów przez Nominatim (domyślnie tylko Polska) */
 
 export type GeocodeResult = {
   lat: number;
@@ -109,7 +107,7 @@ export async function geocodeCity(
   return results[0] ?? null;
 }
 
-/** Podpowiedzi adresów — kilka wyników z Nominatim. */
+/** Podpowiedzi adresów */
 export async function suggestAddresses(
   query: string,
   limit = 6,

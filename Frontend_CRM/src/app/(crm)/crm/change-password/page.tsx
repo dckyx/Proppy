@@ -15,7 +15,7 @@ export default async function CrmChangePasswordPage() {
 
   if (!bootstrap) redirect("/crm/login");
   if (!user) redirect("/crm/login");
-  // Hasło już ustawione: nie ma po co tu być.
+  // hasło jest już ustawione, więc nie ma po co tu być
   if (!user.must_change_password) redirect("/crm/dashboard");
 
   return (

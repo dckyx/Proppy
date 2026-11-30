@@ -6,9 +6,7 @@ export type AgencyThemeSettings = {
   accent_color?: string;
   background_color?: string;
   text_color?: string;
-  /** Jedno logo biura: nagłówek strony (lewy górny róg), favicon, PDF. */
   logo_url?: string | null;
-  /** Dodatkowa grafika wyłącznie do znaku wodnego (tylko w CRM). */
   watermark_image_url?: string | null;
   favicon_url?: string | null;
   font_heading?: string | null;
@@ -30,7 +28,6 @@ type AgencyDomain = {
   is_primary: boolean;
 };
 
-/** Biuro (tenant) — branding ze schematu publicznego. */
 export type Agency = SoftDelete &
   Timestamps & {
     id: number;
@@ -41,7 +38,7 @@ export type Agency = SoftDelete &
     phone: string;
     theme_settings: AgencyThemeSettings;
     seo_metadata: AgencySeoMetadata;
-    /** Układ stron WWW (moduły home / about / contact / privacy). */
+    /** Układ stron WWW (moduły home, about, contact, privacy) */
     site_layout?:
       | {
           pages?: Record<string, unknown[]>;
@@ -52,7 +49,7 @@ export type Agency = SoftDelete &
     domains?: AgencyDomain[];
   };
 
-/** Co odwiedzający widzi przy ofertach (ustawia administrator). */
+/** Co odwiedzający widzi przy ofertach (ustawia administrator) */
 export type AgencyListingFlags = {
   show_price: boolean;
   show_price_per_m2: boolean;
@@ -100,15 +97,10 @@ export type AgencyPublicProfile = Pick<
   | "seo_metadata"
   | "site_layout"
 > & {
-  /** Flagi widoczności ofert (z publicznego API biura). */
   listing?: AgencyListingFlags;
-  /** Biuro demonstracyjne (dane testowe): pokazujemy baner. */
   is_demo?: boolean;
-  /** Domena klienta, pod którą strona publiczna jest kanoniczna (albo null). */
   canonical_host?: string | null;
-  /** Wszystkie domeny klienta tego biura. */
   custom_domains?: string[];
-  /** Dane do stopki strony biura. */
   nip?: string;
   address?: string;
   social_links?: Record<string, string>;

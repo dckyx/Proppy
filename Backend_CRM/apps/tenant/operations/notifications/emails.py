@@ -1,8 +1,4 @@
-"""Powiadomienia e-mail CRM (spotkania, nowe leady).
-
-Użytkownik może je wyłączyć w profilu (pola `email_notify_*`). Powiadomienia
-w aplikacji (dzwonek) dostaje zawsze, niezależnie od tych ustawień.
-"""
+"""Powiadomienia e-mail w CRM (spotkania i nowe leady)."""
 
 from __future__ import annotations
 
@@ -14,7 +10,7 @@ from django.db import connection
 
 logger = logging.getLogger(__name__)
 
-# rodzaj powiadomienia -> pole na modelu User
+# rodzaj powiadomienia i odpowiadające mu pole w modelu User
 PREF_FIELDS = {
     "appointments": "email_notify_appointments",
     "leads": "email_notify_leads",
@@ -22,11 +18,7 @@ PREF_FIELDS = {
 
 
 def recipient_address(user) -> str:
-    """Adres, na który wysyłamy powiadomienia użytkownika.
-
-    Na razie jest to prywatny e-mail podany przy zakładaniu konta. Gdy biuro
-    podłączy własną domenę ze skrzynkami, zmienia się tylko ta funkcja.
-    """
+    """Zwraca adres, na który wysyłamy powiadomienia użytkownika."""
     return (getattr(user, "personal_email", "") or "").strip()
 
 
@@ -47,7 +39,7 @@ def send_email(
     *,
     attachments: list[tuple[str, str, str]] | None = None,
 ) -> bool:
-    """Wysyła wiadomość, gdy użytkownik ją włączył i ma adres. Nie rzuca błędów."""
+    """Wysyła wiadomość, jeśli użytkownik ją włączył i ma adres. Nie rzuca błędów."""
     if user is None or not wants_email(user, kind):
         return False
     target = recipient_address(user)

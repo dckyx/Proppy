@@ -1,6 +1,4 @@
-/**
- * Lista powiadomień — nieprzeczytane wyróżnione, ikona i kolor wg rodzaju zdarzenia.
- */
+/** Lista powiadomień */
 "use client";
 
 import { useResource } from "@/lib/core/use-resource";
@@ -41,7 +39,7 @@ const FILTER_OPTIONS = [
   { value: "unread" as const, label: "Nieprzeczytane" },
 ];
 
-/** Wygląd powiadomienia zależnie od rodzaju: etykieta, ikona i kolor kółka. */
+/** Zwraca wygląd powiadomienia zależnie od rodzaju: etykietę, ikonę i kolor kółka */
 const TYPE_STYLE: Record<
   string,
   { label: string; icon: LucideIcon; tone: string }
@@ -126,7 +124,7 @@ export default function CrmNotificationsPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Powiadomienia"
-        description="Leady, terminy i inne zdarzenia w biurze, z linkiem do rekordu."
+        description="Nowe zdarzenia w biurze"
         icon={Bell}
         actions={
           <>

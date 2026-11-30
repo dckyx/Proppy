@@ -1,9 +1,4 @@
-"""
-Kopia superużytkowników Django ze schematu publicznego do każdego tenanta.
-
-Admin tenanta loguje się przez users_user w schemacie biura — konto tylko
-na publicznym nie zaloguje się na biuro-a.localhost/admin/ bez wiersza w tenantcie.
-"""
+"""Kopiowanie superużytkowników Django ze schematu publicznego do każdego biura."""
 
 from __future__ import annotations
 
@@ -15,7 +10,7 @@ from django_tenants.utils import get_public_schema_name, get_tenant_model, schem
 
 logger = logging.getLogger(__name__)
 
-# Pola kopiowane ze superużytkownika publicznego do kopii w tenantcie
+# pola kopiowane z superużytkownika publicznego do kopii w biurze
 _SYNC_FIELDS = (
     "password",
     "is_superuser",
@@ -64,12 +59,12 @@ def snapshot_user(user) -> dict:
 
 
 def upsert_superuser_in_schema(schema_name: str, snapshot: dict) -> None:
-    """Utwórz lub zaktualizuj wiersz superużytkownika platformy w ``schema_name``."""
+    """Tworzy albo aktualizuje wiersz superużytkownika platformy w ``schema_name``."""
     if schema_name == _public_schema():
         return
 
     if _is_demo_schema(schema_name):
-        # Biuro demo jest udostępniane klientom - nie ma w nim kont operatorów platformy.
+        # biuro demo jest udostępniane klientom, więc nie ma w nim kont operatorów platformy
         return
 
     User = get_user_model()
@@ -78,7 +73,7 @@ def upsert_superuser_in_schema(schema_name: str, snapshot: dict) -> None:
     with schema_context(schema_name):
         existing = User.objects.filter(username=username).first()
         if existing is not None and not existing.is_superuser:
-            # Nie nadpisuj zwykłego agenta biura o tym samym loginie
+            # nie nadpisujemy zwykłego agenta biura o tym samym loginie
             logger.warning(
                 "Skip syncing platform superuser %r into schema %r: "
                 "username already used by a non-superuser.",
@@ -88,7 +83,7 @@ def upsert_superuser_in_schema(schema_name: str, snapshot: dict) -> None:
             return
 
         defaults = {field: snapshot[field] for field in _SYNC_FIELDS}
-        # Operator platformy: staff + superuser w adminie tenanta
+        # operator platformy ma w adminie biura staff i superuser
         defaults["is_superuser"] = True
         defaults["is_staff"] = True
 
@@ -96,7 +91,7 @@ def upsert_superuser_in_schema(schema_name: str, snapshot: dict) -> None:
 
 
 def sync_superuser_to_all_tenants(user) -> int:
-    """Jeden superużytkownik publiczny → każdy tenant (poza public). Zwraca liczbę."""
+    """Kopiuje jednego superużytkownika publicznego do każdego biura (poza public)."""
     if connection.schema_name != _public_schema():
         return 0
     if not user.is_superuser:
@@ -121,7 +116,7 @@ def sync_superuser_to_all_tenants(user) -> int:
 
 
 def sync_all_public_superusers_to_tenant(schema_name: str) -> int:
-    """Wszyscy superużytkownicy publiczni → jeden schemat tenanta."""
+    """Kopiuje wszystkich superużytkowników publicznych do jednego biura."""
     if schema_name == _public_schema():
         return 0
 
@@ -138,10 +133,7 @@ def sync_all_public_superusers_to_tenant(schema_name: str) -> int:
 
 
 def sync_all_platform_superusers() -> tuple[int, int]:
-    """
-    Pełna resynchronizacja: superużytkownicy publiczni → wszyscy tenantci.
-    Zwraca (liczba_superużytkowników, liczba_zapisów_do_tenantów).
-    """
+    """Pełna synchronizacja: wszyscy superużytkownicy publiczni do wszystkich biur."""
     User = get_user_model()
     TenantModel = get_tenant_model()
     writes = 0

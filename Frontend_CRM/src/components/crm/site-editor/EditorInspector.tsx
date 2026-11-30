@@ -1,11 +1,4 @@
-/**
- * Prawy panel edytora: inspektor zaznaczonego modułu i motywu strony.
- *
- * Zakładki:
- *  - Treść: pola tekstowe modułu (generowane z MODULE_FIELDS),
- *  - Styl:  tło, odstępy, wyrównanie, szerokość, ramka,
- *  - Motyw: gotowe palety, własne kolory, czcionki, zaokrąglenia.
- */
+/** Prawy panel edytora: ustawienia zaznaczonego modułu i motywu strony */
 "use client";
 
 import {
@@ -46,7 +39,6 @@ type InspectorProps = {
   onTab: (tab: InspectorTab) => void;
   selected: SiteModule | null;
   theme: AgencyThemeSettings;
-  /** Język aktualnie podglądany — podświetlamy odpowiadające pole. */
   contentLocale: Locale;
   onProp: (id: string, path: string, value: unknown) => void;
   onStyle: (id: string, patch: Partial<ModuleStyle> | null) => void;
@@ -151,6 +143,3 @@ function SelectedHeader({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Treść                                                               */
-/* ------------------------------------------------------------------ */

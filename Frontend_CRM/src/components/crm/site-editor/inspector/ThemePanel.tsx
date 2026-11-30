@@ -1,6 +1,4 @@
-/**
- * Zakładka „Motyw” inspektora: palety, kolory, czcionki, zaokrąglenia.
- */
+/** Zakładka "Motyw": palety, kolory, czcionki i zaokrąglenia */
 "use client";
 
 import Link from "next/link";
@@ -93,7 +91,7 @@ export function ThemePanel({
                 <input
                   type="color"
                   value={value}
-                  // Przesuwanie suwaka = wiele zdarzeń; klucz łączy je w jeden krok historii.
+                  // przesuwanie suwaka to wiele zdarzeń, a klucz łączy je w jeden krok historii
                   onChange={(e) =>
                     onTheme({ [key]: e.target.value }, `theme:${key}`)
                   }

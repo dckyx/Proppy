@@ -12,7 +12,7 @@ JOB_STATUSES = {"pending", "running", "succeeded", "failed"}
 
 
 class ValuationSerializer(serializers.ModelSerializer):
-    """Mapuje nazwy FE (avg/min/max) na kolumny modelu."""
+    """Zamienia nazwy z frontendu (avg, min, max) na kolumny modelu."""
 
     avg_price_per_m2 = serializers.DecimalField(
         source="average_market_price_m2",
@@ -71,7 +71,7 @@ class ValuationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_offer_price_per_m2(self, obj):
-        """Cena ofertowa za m² — do porównania ze średnią rynkową w panelu."""
+        """Cena ofertowa za m², którą porównujemy ze średnią rynkową."""
         prop = obj.property
         price = prop.price_pln_calculated or prop.price
         if not price or not prop.area:
@@ -80,8 +80,7 @@ class ValuationSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        # Raport pobiera się przez zabezpieczony endpoint (wymaga logowania),
-        # a nie przez publiczny adres pliku w MEDIA.
+        # raport pobiera się przez zabezpieczony endpoint, więc trzeba być zalogowanym
         data["pdf_url"] = (
             f"/api/crm/download/valuations/{instance.pk}/pdf" if instance.pdf_url else ""
         )

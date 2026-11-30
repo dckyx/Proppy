@@ -1,6 +1,4 @@
-/**
- * „Dodać spotkanie do innego kalendarza?” — po zapisaniu nowego spotkania.
- */
+/** Okno z pytaniem "Dodać spotkanie do innego kalendarza?", pokazuje się po zapisaniu nowego spotkania */
 "use client";
 
 import { Modal, buttonClass } from "@/components/crm/ui";

@@ -1,16 +1,10 @@
-"""
-Preferencje wyświetlania ofert na stronie biura (ustawia administrator).
-
-Zapisane jako JSON w Agency.listing_settings; brakujące klucze uzupełniają
-DEFAULTS, więc nowe opcje nie wymagają migracji danych. `clean_listing_settings`
-przepuszcza wyłącznie znane klucze o poprawnym typie i zakresie.
-"""
+"""Ustawienia wyświetlania ofert na stronie biura, które ustawia administrator."""
 
 from __future__ import annotations
 
 from copy import deepcopy
 
-# Statusy, które w ogóle mogą być pokazane publicznie (szkic i archiwum nigdy).
+# statusy, które w ogóle można pokazać publicznie (szkic i archiwum nigdy)
 PUBLIC_STATUS_CHOICES = ("active", "reserved", "sold", "rented")
 ADDRESS_LEVELS = ("offer", "street", "district", "city")
 SORT_CHOICES = ("newest", "price_asc", "price_desc", "area_desc")
@@ -20,7 +14,7 @@ WATERMARK_POSITIONS = (
 )
 
 DEFAULTS: dict = {
-    # Co widzi odwiedzający
+    # to, co widzi odwiedzający
     "show_price": True,
     "show_price_per_m2": True,
     "show_map": True,
@@ -32,12 +26,12 @@ DEFAULTS: dict = {
     "show_status_badge": True,   # plakietki „Rezerwacja” / „Sprzedana”
     "show_details": True,        # tabela szczegółów (piętro, rok budowy...)
     "show_features": True,       # ogrzewanie, media, udogodnienia
-    # Do jakiej dokładności pokazywać adres (offer = wg ustawień każdej oferty)
+    # jak dokładnie pokazywać adres (offer oznacza, że decydują ustawienia każdej oferty)
     "address_level": "offer",
-    # Które statusy oferty są widoczne na stronie
+    # które statusy ofert są widoczne na stronie
     "public_statuses": ["active", "reserved"],
     "default_sort": "newest",
-    # Znak wodny na zdjęciach (kopia z znakiem i bez są trzymane na S3)
+    # znak wodny na zdjęciach (kopię ze znakiem i bez znaku trzymamy na S3)
     "watermark": {
         "enabled": False,
         "kind": "text",
@@ -65,7 +59,7 @@ def _clamp(value, low: int, high: int, default: int) -> int:
 
 
 def with_defaults(raw: dict | None) -> dict:
-    """Ustawienia biura uzupełnione o wartości domyślne (zawsze pełny słownik)."""
+    """Zwraca ustawienia biura uzupełnione wartościami domyślnymi (zawsze pełny słownik)."""
     result = deepcopy(DEFAULTS)
     raw = raw if isinstance(raw, dict) else {}
     for key in _BOOL_KEYS:
@@ -95,7 +89,7 @@ def with_defaults(raw: dict | None) -> dict:
 
 
 def clean_listing_settings(incoming) -> dict:
-    """Waliduje PATCH od administratora; błędny typ całości -> ListingSettingsError."""
+    """Sprawdza dane z PATCH wysłanego przez administratora."""
     if not isinstance(incoming, dict):
         raise ListingSettingsError("Ustawienia ofert muszą być obiektem.")
     cleaned = with_defaults(incoming)
@@ -106,7 +100,7 @@ def clean_listing_settings(incoming) -> dict:
 
 
 def public_flags(raw: dict | None) -> dict:
-    """Ustawienia bez znaku wodnego - to trafia do publicznego API biura."""
+    """Zwraca ustawienia bez znaku wodnego."""
     data = with_defaults(raw)
     data.pop("watermark", None)
     return data

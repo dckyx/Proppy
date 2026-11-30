@@ -1,7 +1,4 @@
-/**
- * Walidacja i czyszczenie HTML opisu oferty (biała lista znaczników).
- * Działa zarówno po stronie serwera (Next SSR), jak i w przeglądarce.
- */
+/** Sprawdzanie i czyszczenie HTML opisu oferty (lista dozwolonych znaczników) */
 
 const ALLOWED_TAGS = new Set([
   "p",

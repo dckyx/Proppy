@@ -20,7 +20,7 @@ export function PublicHeader({ agency }: PublicHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // Delikatny cień nagłówka dopiero po przewinięciu strony.
+  // delikatny cień nagłówka dopiero po przewinięciu strony
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -28,7 +28,7 @@ export function PublicHeader({ agency }: PublicHeaderProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Adres w przeglądarce bywa poprzedzony prefiksem /site (rewrite hosta).
+  // adres w przeglądarce bywa poprzedzony prefiksem /site (przepisanie hosta)
   const path = pathname.replace(/^\/site(?=\/|$)/, "") || "/";
   const isActive = (href: string) =>
     path === href || path.startsWith(`${href}/`);

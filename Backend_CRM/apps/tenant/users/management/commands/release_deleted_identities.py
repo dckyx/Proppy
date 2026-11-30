@@ -1,9 +1,9 @@
-"""Jednorazowo zwalnia e-mail i login kont usuniętych starym kodem (soft delete).
+"""Jednorazowo zwalnia e-mail i login kont usuniętych starym kodem (miękkie usunięcie).
 
 Konta superużytkowników (zarządzane przez platform_sync, dopasowanie po username)
 są pomijane.
 
-Użycie (dla wszystkich tenantów):
+Użycie (dla wszystkich biur):
     python manage.py release_deleted_identities --dry-run
     python manage.py release_deleted_identities
 """

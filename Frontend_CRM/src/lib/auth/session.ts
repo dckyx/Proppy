@@ -1,6 +1,4 @@
-/**
- * Sesja CRM po stronie serwera: odczyt użytkownika i logowanie do Django.
- */
+/** Sesja CRM po stronie serwera: odczyt użytkownika i logowanie do Django */
 
 import { cookies, headers } from "next/headers";
 import { ApiError, apiGet, apiPost } from "@/lib/core/api";
@@ -14,7 +12,7 @@ export function requestHostFromHeaders(
   return headerList.get("host") ?? "localhost:3000";
 }
 
-/** Zalogowany użytkownik z Django /api/auth/me/ (tylko serwer). */
+/** Zalogowany użytkownik z Django /api/auth/me/ (tylko serwer) */
 export async function getCurrentUser(): Promise<AuthUser | null> {
   const jar = await cookies();
   const token = jar.get(AUTH_COOKIES.access)?.value;

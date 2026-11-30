@@ -1,4 +1,4 @@
-"""Usuwanie użytkownika: sprawdzenie blokad, przepisanie ofert i wykonanie usunięcia."""
+"""Usuwanie użytkownika: sprawdzenie blokad, przepisanie ofert i samo usunięcie."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ User = get_user_model()
 
 
 def _agent_offers(user):
-    """Oferty (nieusunięte, także archiwalne) prowadzone przez użytkownika."""
+    """Zwraca oferty (nieusunięte, także archiwalne) prowadzone przez użytkownika."""
     from apps.tenant.properties.models import Property
 
     return Property.objects.filter(agent=user, deleted_at__isnull=True)
@@ -24,7 +24,7 @@ def _person_name(user) -> str:
 
 
 def deletion_blocked(user):
-    """Odpowiedź z błędem, jeśli konta nie wolno usunąć (właściciel, ostatni admin)."""
+    """Zwraca odpowiedź z błędem, jeśli konta nie wolno usunąć (właściciel, ostatni admin)."""
     if user.is_owner:
         return Response(
             {"detail": "Konta właściciela biura nie można usunąć."}, status=403
@@ -45,10 +45,10 @@ def deletion_blocked(user):
 
 def resolve_offer_assignments(user, data) -> tuple[dict[int, int] | None, Response | None]:
     """
-    Komu przypisać oferty usuwanego użytkownika. Ciało żądania:
-      {"mode": "all", "agent": <id>}  - wszystkie oferty do jednego agenta,
+    Komu przypisać oferty usuwanego użytkownika. Treść żądania:
+      {"mode": "all", "agent": <id>}  - wszystkie oferty jednemu agentowi,
       {"mode": "individual", "assignments": {"<id oferty>": <id agenta>, ...}}
-    Każda oferta musi dostać nowego agenta, inaczej błąd 400.
+    Każda oferta musi dostać nowego agenta, inaczej będzie błąd 400.
     """
     data = data if isinstance(data, dict) else {}
     offers = list(_agent_offers(user))
@@ -95,7 +95,7 @@ def resolve_offer_assignments(user, data) -> tuple[dict[int, int] | None, Respon
 
 
 def _execute_user_deletion(actor, user, assignments: dict[int, int]) -> int:
-    """Przepisuje oferty i usuwa konto (jedna transakcja). Zwraca liczbę przepisanych ofert."""
+    """Przepisuje oferty i usuwa konto w jednej transakcji."""
     from apps.tenant.operations.notifications.notify import notify_user, write_audit
 
     offers = list(_agent_offers(user))

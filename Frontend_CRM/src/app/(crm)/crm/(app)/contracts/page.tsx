@@ -1,6 +1,4 @@
-/**
- * Lista umów pośrednictwa (admin) — filtry, tabela, CTA nowa umowa.
- */
+/** Lista umów pośrednictwa (admin) */
 "use client";
 
 import { useResource } from "@/lib/core/use-resource";
@@ -45,7 +43,7 @@ const STATUS_OPTIONS = CONTRACT_STATUS_ORDER.map((s) => ({
   label: CONTRACT_STATUS_LABELS[s],
 }));
 
-/** Ile czasu zostało do końca aktywnej umowy — ostrzeżenie, gdy zostało mało. */
+/** Liczy, ile czasu zostało do końca aktywnej umowy */
 function remainingLabel(
   contract: CrmContract,
 ): { text: string; tone: BadgeTone } | null {
@@ -90,7 +88,7 @@ function ContractsList() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Umowy"
-        description="Umowy pośrednictwa: prowizja, daty, rola klienta i plik PDF."
+        description="Umowy pośrednictwa"
         icon={FileText}
         actions={addButton}
       />

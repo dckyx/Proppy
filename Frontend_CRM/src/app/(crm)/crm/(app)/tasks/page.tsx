@@ -1,6 +1,4 @@
-/**
- * Zadania CRM — lista pogrupowana wg terminu albo tablica „do zrobienia / ukończone”.
- */
+/** Zadania CRM */
 "use client";
 
 import { useResource } from "@/lib/core/use-resource";
@@ -173,7 +171,7 @@ export default function CrmTasksPage() {
     <section className="space-y-6">
       <CrmPageHeader
         title="Zadania"
-        description="Terminy, ukończenie i powiązania z klientem lub ofertą."
+        description="Twoje zadania"
         icon={ClipboardList}
         actions={
           <>

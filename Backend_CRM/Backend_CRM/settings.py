@@ -1,27 +1,21 @@
-"""
-Ustawienia Django projektu Backend_CRM.
-
-Wygenerowane przez django-admin (Django 6.0.3).
-Dokumentacja: https://docs.djangoproject.com/en/6.0/topics/settings/
-"""
+"""Ustawienia Django dla projektu Backend_CRM."""
 
 from pathlib import Path
 import os
 
-# Katalog główny projektu (Backend_CRM/)
+# katalog główny projektu (Backend_CRM/)
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Ustawienia startowe — nie używaj w produkcji bez zmian
-# https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
+# ustawienia startowe, na produkcji trzeba je zmienić
 
-# UWAGA: trzymaj SECRET_KEY w tajemnicy w produkcji (Docker: SECRET_KEY w .env)
+# UWAGA: na produkcji SECRET_KEY musi zostać tajny
 SECRET_KEY = os.environ.get(
     "SECRET_KEY",
     "django-insecure-4k@v2g!fx73q7+iua(@vw%tfz7c4a$%xjt671ck1tjgv@6&5+q",
 )
 
-# UWAGA: w produkcji ustaw DEBUG = False (Docker: DEBUG=0)
+# UWAGA: na produkcji DEBUG ma być wyłączony (w Dockerze DEBUG=0)
 DEBUG = os.environ.get("DEBUG", "1").lower() in {"1", "true", "yes"}
 
 ALLOWED_HOSTS = [
@@ -32,14 +26,14 @@ ALLOWED_HOSTS = [
 
 _INSECURE_KEY_PREFIX = "django-insecure-"
 if not DEBUG:
-    # Produkcja nie wystartuje z kluczami "z repozytorium" ani z otwartą listą hostów.
+    # na produkcji aplikacja się nie uruchomi z kluczami z repozytorium albo z otwartą listą hostów
     if SECRET_KEY.startswith(_INSECURE_KEY_PREFIX) or len(SECRET_KEY) < 40:
         raise RuntimeError("Ustaw własny, długi SECRET_KEY (DEBUG=0).")
     if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
         raise RuntimeError("Ustaw ALLOWED_HOSTS na konkretne domeny (DEBUG=0).")
 
 
-# Aplikacje
+# lista zainstalowanych aplikacji
 
 SHARED_APPS = [
     'django_tenants',
@@ -79,7 +73,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    # Po auth: superużytkownik publiczny może przełączyć się na dowolny tenant
+    # po auth: superużytkownik publiczny może przełączyć się na dowolne biuro
     'Backend_CRM.platform_tenant_middleware.PlatformTenantAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -112,8 +106,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'Backend_CRM.wsgi.application'
 
 
-# Baza danych
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
+# ustawienia bazy danych (dokumentacja: https://docs.djangoproject.com/en/6.0/ref/settings/#databases)
 
 DATABASES = {
     "default": {
@@ -121,22 +114,19 @@ DATABASES = {
         "NAME": os.environ.get("POSTGRES_DB", "crm_db"),
         "USER": os.environ.get("POSTGRES_USER", "crm_user"),
         "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "crm_pass"),
-        # Lokalnie: 127.0.0.1:5433; w Docker Compose: db:5432
+        # lokalnie baza jest pod 127.0.0.1:5433, a w Docker Compose pod db:5432
         "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
         "PORT": os.environ.get("POSTGRES_PORT", "5433"),
-        # Połączenie z bazą żyje chwilę między żądaniami (bez tego każde żądanie
-        # otwiera nowe: ok. 50 ms narzutu). Health check odrzuca zerwane połączenia.
+        # połączenie z bazą jest trzymane chwilę, żeby nie otwierać nowego przy każdym żądaniu
         "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
         "CONN_HEALTH_CHECKS": True,
-        # JIT w PostgreSQL potrafi kompilować zapytania po ok. 1,5 s przy kilku ms
-        # samego wykonania; w aplikacji webowej (krótkie zapytania) jest szkodliwy.
+        # JIT w PostgreSQL potrafi kompilować zapytanie ponad sekundę, więc go wyłączamy
         "OPTIONS": {"options": "-c jit=off"},
     }
 }
 ORIGINAL_BACKEND = "django.contrib.gis.db.backends.postgis"
 
-# Walidacja haseł
-# https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
+# walidacja haseł
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -154,8 +144,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Język i czas
-# https://docs.djangoproject.com/en/6.0/topics/i18n/
+# język i strefa czasowa (dokumentacja: https://docs.djangoproject.com/en/6.0/topics/i18n/)
 
 LANGUAGE_CODE = 'en-us'
 
@@ -166,13 +155,11 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Pliki statyczne (CSS, JS, obrazy)
-# https://docs.djangoproject.com/en/6.0/howto/static-files/
+# pliki statyczne (CSS, JS, obrazy)
 
 STATIC_URL = '/static/'
 
-# Pliki lokalnie (galeria/dokumenty). Opcjonalnie MinIO/S3 przez AWS_* / MINIO_*.
-# Bucket domyślnie prywatny (AWS_S3_PRIVATE=true) — API wystawia presigned URL.
+# pliki trzymamy lokalnie (galeria i dokumenty), a opcjonalnie w MinIO albo S3
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 MEDIA_PUBLIC_BASE = os.environ.get('MEDIA_PUBLIC_BASE', '')
@@ -185,7 +172,7 @@ TENANT_MODEL = "agencies.Agency"
 TENANT_DOMAIN_MODEL = "agencies.Domain"
 
 
-# GeoDjango — macOS Homebrew albo ścieżki z env (Docker Linux zwykle autodetekcja).
+# GeoDjango: na macOS ścieżki z Homebrew albo z zmiennych środowiskowych
 _gdal = os.environ.get("GDAL_LIBRARY_PATH")
 _geos = os.environ.get("GEOS_LIBRARY_PATH")
 if _gdal:
@@ -200,13 +187,13 @@ elif Path("/opt/homebrew/lib/libgeos_c.dylib").exists():
 AUTH_USER_MODEL = 'users.User'
 
 AUTHENTICATION_BACKENDS = [
-    # Najpierw użytkownicy bieżącego schematu, potem superużytkownicy publiczni
+    # najpierw sprawdzamy użytkowników z bieżącego biura, potem superużytkowników publicznych
     'apps.tenant.users.backends.PublicSuperuserBackend',
 ]
 
 SHOW_PUBLIC_IF_NO_TENANT_FOUND = True
 
-# Schematy rozszerzenia PostGIS — nie traktuj jako tenantów biur
+# schematy PostGIS, których nie traktujemy jak biur
 RESERVED_TENANT_SCHEMA_NAMES = (
     'tiger',
     'tiger_data',
@@ -233,8 +220,7 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-# Poczta: domyślnie wiadomości trafiają na konsolę (rozwój). Na produkcji ustaw
-# EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend i dane serwera SMTP.
+# poczta: domyślnie maile wypisują się w konsoli (na czas developmentu)
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
 )
@@ -245,8 +231,7 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "0").lower() in {"1", "true", "yes"}
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Proppy CRM <no-reply@localhost>")
 
-# Celery — wycena / async jobs
-# Bez Redis workera: ALWAYS_EAGER uruchamia task w request (thesis-simple).
+# ustawienia Celery
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", CELERY_BROKER_URL)
 CELERY_TASK_ALWAYS_EAGER = os.environ.get(
@@ -258,7 +243,7 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
-# Przypomnienia o spotkaniach (worker uruchamiany z -B, czyli z wbudowanym beatem)
+# przypomnienia o spotkaniach
 CELERY_BEAT_SCHEDULE = {
     "appointment-reminders": {
         "task": "operations.send_appointment_reminders",
@@ -266,25 +251,23 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 
-# Adres klienta z nagłówka X-Client-IP (ustawia go frontend); wyłącz, jeśli Django jest wystawiony wprost
+# adres klienta bierzemy z nagłówka X-Client-IP, który ustawia frontend
 TRUST_CLIENT_IP_HEADER = os.environ.get("TRUST_CLIENT_IP_HEADER", "1").lower() in {"1", "true", "yes"}
 
-# Cloudflare Turnstile (CAPTCHA): klucz tajny; puste = weryfikacja wyłączona
+# Cloudflare Turnstile (CAPTCHA), tutaj jest klucz tajny
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
 
-# Panel administratora platformy (login + hasło + odcisk palca)
-# WebAuthn: identyfikator strony (domena główna bez portu) i dozwolone originy przeglądarki
+# ustawienia panelu administratora platformy
 PLATFORM_RP_ID = os.environ.get("PLATFORM_RP_ID", "localhost")
 PLATFORM_ORIGINS = [
     o.strip() for o in os.environ.get("PLATFORM_ORIGINS", "http://localhost:3000").split(",") if o.strip()
 ]
 PLATFORM_SESSION_MINUTES = int(os.environ.get("PLATFORM_SESSION_MINUTES", "30"))
-# Host bez portu doklejany do slugów domen tenantów (np. moje-biuro.localhost)
+# host bez portu, doklejany do domen biur
 PLATFORM_TENANT_ROOT = os.environ.get("PLATFORM_TENANT_ROOT", "localhost")
 
 
-# Cache aplikacji (m.in. zapamiętane adresy zdjęć). W Dockerze — ta sama instancja Redis
-# co dla Celery, ale w osobnej bazie (1); bez Redisa — pamięć procesu.
+# cache aplikacji (m.in. adresy zdjęć)
 _REDIS_URL = os.environ.get('CELERY_BROKER_URL', '')
 if _REDIS_URL.startswith('redis'):
     CACHES = {
@@ -295,7 +278,7 @@ if _REDIS_URL.startswith('redis'):
     }
 
 
-# Nagłówki i ciasteczka zabezpieczające (tylko poza trybem deweloperskim)
+# nagłówki i ciasteczka zabezpieczające, włączone tylko poza trybem developerskim
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"

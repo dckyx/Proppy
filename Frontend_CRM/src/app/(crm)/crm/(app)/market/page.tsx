@@ -1,6 +1,4 @@
-/**
- * Ceny transakcyjne — mapa i lista transakcji z rejestru RCN dla wskazanej lokalizacji.
- */
+/** Ceny transakcyjne: mapa i lista transakcji z RCN */
 "use client";
 
 import { CrmPageHeader } from "@/components/crm/shell/CrmPageHeader";
@@ -13,7 +11,7 @@ export default function MarketPage() {
       <CrmPageHeader
         icon={Landmark}
         title="Ceny transakcyjne"
-        description="Rzeczywiste ceny sprzedaży z rejestru RCN wokół wskazanego miejsca. Źródło: Geoportal."
+        description="Ceny z rejestru RCN"
       />
       <TransactionsTool />
     </div>

@@ -1,4 +1,4 @@
-"""Zdarzenia domenowe: audyt i powiadomienia reagują na zdarzenia, a błąd odbiornika nie psuje żądania."""
+"""Testy zdarzeń: audyt i powiadomienia reagują na zdarzenia."""
 
 from django.contrib.auth import get_user_model
 from django.dispatch import Signal

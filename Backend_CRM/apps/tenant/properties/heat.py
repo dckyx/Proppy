@@ -1,19 +1,16 @@
-"""
-Popularność oferty (heat) — leady, prezentacje, spotkania.
-Oferta „na ogniu”, gdy heat >= HOT_THRESHOLD i status aktywny/rezerwacja.
-"""
+"""Popularność oferty (heat) liczona z leadów, prezentacji i spotkań."""
 
 from __future__ import annotations
 
 from django.db.models import Count, IntegerField, OuterRef, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 
-# 1 prezentacja (=5) albo lead+spotkania — próg świadomej popularności
+# jedna prezentacja (to 5 punktów) albo lead i spotkania
 HOT_THRESHOLD = 5
 
 
 def _count_for(qs: QuerySet, relation: str, exclude: dict | None = None) -> Coalesce:
-    """Liczba powiązanych rekordów jako podzapytanie (bez JOIN-ów mnożących wiersze)."""
+    """Zlicza powiązane rekordy jako podzapytanie, żeby JOIN-y nie mnożyły wierszy."""
     related = qs.model._meta.get_field(relation)
     inner = (
         related.related_model.objects.filter(**{related.field.name: OuterRef("pk")})
@@ -27,9 +24,7 @@ def _count_for(qs: QuerySet, relation: str, exclude: dict | None = None) -> Coal
 
 
 def annotate_heat(qs: QuerySet) -> QuerySet:
-    # Podzapytania zamiast trzech JOIN-ów z GROUP BY po wszystkich kolumnach oferty:
-    # tamto zapytanie planista wyceniał na setki tysięcy wierszy i włączał JIT,
-    # który sam potrafił trwać ponad sekundę.
+    # używamy podzapytań zamiast trzech JOIN-ów z GROUP BY, bo tamto zapytanie było bardzo wolne
     return qs.annotate(
         _leads_n=_count_for(qs, "leads"),
         _viewings_n=_count_for(qs, "viewings"),

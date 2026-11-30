@@ -1,6 +1,6 @@
 "use client";
 
-/** Dokumenty oferty: pliki, kategoria, widoczność publiczna. */
+/** Dokumenty oferty: pliki, kategoria i widoczność publiczna */
 
 import { useRef, useState } from "react";
 import { FilePlus, Loader2, Trash2 } from "@/components/crm/icons";
@@ -102,7 +102,7 @@ export function DocumentsManager({
   return (
     <SectionCard
       title="Dokumenty"
-      subtitle="Umowy, akty i inne materiały. Publiczne są widoczne na stronie biura."
+      subtitle="Niezbędne dokumenty dotyczące tej nieruchomości. Zaznaczone jako publiczne są widoczne na stronie biura."
     >
       <div className="flex flex-wrap items-end gap-3">
         <label className="block text-xs text-foreground/60">

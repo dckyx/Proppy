@@ -1,6 +1,4 @@
-/**
- * API powiadomień CRM (/api/crm/notifications/...).
- */
+/** API powiadomień CRM (/api/crm/notifications/...) */
 
 import type { Notification, NotificationType } from "@/types/ops";
 import { crmFetch } from "@/lib/crm/http";

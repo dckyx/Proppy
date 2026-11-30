@@ -1,10 +1,4 @@
-/**
- * Umowy pośrednictwa jednego klienta: lista, szybka zmiana statusu, plik, dodawanie.
- *
- * Komponent jest „sterowany” — listę umów i otwarty formularz trzyma rodzic,
- * bo z tych samych danych korzysta też sekcja nieruchomości klienta
- * („Dodaj umowę” przy konkretnej ofercie otwiera ten formularz).
- */
+/** Umowy pośrednictwa jednego klienta: lista, szybka zmiana statusu, plik i dodawanie */
 "use client";
 
 import { useState } from "react";
@@ -47,7 +41,7 @@ import type {
   ContractType,
 } from "@/types/crm";
 
-/** Prośba o otwarcie formularza nowej umowy (rola + ewentualnie oferta). */
+/** Prośba o otwarcie formularza nowej umowy (rola i ewentualnie oferta) */
 export type ContractDraftRequest = {
   role: ContractClientRole;
   propertyId?: number;
@@ -57,9 +51,7 @@ type Option = { id: number; label: string };
 
 type ContractsPanelProps = {
   clientId: number;
-  /** Role klienta — tylko je można wybrać w nowej umowie. */
   roles: ContractClientRole[];
-  /** Oferty, których właścicielem jest klient. */
   properties: Option[];
   contracts: CrmContract[];
   onContractsChange: (next: CrmContract[]) => void;

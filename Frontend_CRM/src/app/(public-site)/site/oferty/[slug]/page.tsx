@@ -64,7 +64,7 @@ export default async function PublicPropertyDetailPage({ params }: Props) {
   const t = (key: string, vars?: Record<string, string | number>) =>
     translate(locale, key, vars);
   const pd = (key: string) => t(`public.propertyDetail.${key}`);
-  /** Etykieta znanej wartości (np. finish.good); nieznane zostają bez zmian. */
+  /** Zwraca opis znanej wartości (np. finish.good), a nieznane zostawia bez zmian */
   const val = (group: string, value: unknown) => {
     if (value === null || value === undefined || value === "") return null;
     const raw = String(value);

@@ -28,3 +28,7 @@ celerybeat-schedule*
 # IDE
 .idea/
 dist-pi/
+
+# Instrukcje dla asystenta (tylko lokalnie)
+CLAUDE.md
+.claude/
