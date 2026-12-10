@@ -39,6 +39,26 @@ export const contractFormSchema = z
     },
   );
 
+/** Dozwolone pliki umów: tylko PDF, JPG i PNG (jak w backendzie) */
+export const CONTRACT_FILE_ACCEPT = ".pdf,.jpg,.jpeg,.png";
+export const CONTRACT_FILE_MAX_BYTES = 25 * 1024 * 1024;
+const CONTRACT_FILE_EXT = new Set([".pdf", ".jpg", ".jpeg", ".png"]);
+
+/** Zwraca komunikat błędu dla niedozwolonego pliku umowy albo null */
+export function validateContractFile(file: File | null): string | null {
+  if (!file) return null;
+  const dot = file.name.lastIndexOf(".");
+  const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
+  if (!CONTRACT_FILE_EXT.has(ext)) {
+    return "Dozwolone formaty umowy: PDF, JPG, PNG.";
+  }
+  if (file.size === 0) return "Pusty plik.";
+  if (file.size > CONTRACT_FILE_MAX_BYTES) {
+    return "Plik za duży (max 25 MB).";
+  }
+  return null;
+}
+
 /** Sprawdza formularz i zwraca błędy pól (pusty obiekt oznacza, że wszystko jest dobrze) */
 export function validateContractForm(form: ContractFormState): ContractFormErrors {
   const parsed = contractFormSchema.safeParse({
@@ -51,8 +71,10 @@ export function validateContractForm(form: ContractFormState): ContractFormError
     start_date: form.start_date,
     end_date: form.end_date || "",
   });
-  if (parsed.success) return {};
+  const fileError = validateContractFile(form.file);
+  if (parsed.success) return fileError ? { file: fileError } : {};
   const errors: ContractFormErrors = {};
+  if (fileError) errors.file = fileError;
   for (const issue of parsed.error.issues) {
     const key = issue.path[0] as keyof ContractFormState;
     if (key && !errors[key]) errors[key] = issue.message;

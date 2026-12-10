@@ -49,6 +49,8 @@ class AgencyContractSerializer(serializers.ModelSerializer):
     property_title = serializers.SerializerMethodField()
     allowed_transitions = serializers.SerializerMethodField()
     file_url = serializers.SerializerMethodField()
+    file_uploaded_by_name = serializers.SerializerMethodField()
+    file_modified_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = AgencyContract
@@ -66,6 +68,13 @@ class AgencyContractSerializer(serializers.ModelSerializer):
             "status",
             "file_url",
             "file_name",
+            "file_size",
+            "file_uploaded_at",
+            "file_uploaded_by",
+            "file_uploaded_by_name",
+            "file_modified_at",
+            "file_modified_by",
+            "file_modified_by_name",
             "agent_name",
             "client_name",
             "property_title",
@@ -74,6 +83,13 @@ class AgencyContractSerializer(serializers.ModelSerializer):
         read_only_fields = (
             "id",
             "file_name",
+            "file_size",
+            "file_uploaded_at",
+            "file_uploaded_by",
+            "file_uploaded_by_name",
+            "file_modified_at",
+            "file_modified_by",
+            "file_modified_by_name",
             "agent_name",
             "client_name",
             "property_title",
@@ -95,10 +111,23 @@ class AgencyContractSerializer(serializers.ModelSerializer):
         return sorted(CONTRACT_STATUS_TRANSITIONS.get(obj.status, set()))
 
     def get_file_url(self, obj):
-        """Plik z uploadu pobiera się przez API, bo jest prywatny."""
+        """Plik jest prywatny, więc API podaje tylko ścieżkę pobrania (nigdy adresu S3)."""
         if obj.file_name:
             return f"/api/crm/download/contracts/{obj.pk}/file"
-        return obj.file_url or ""
+        return ""
+
+    @staticmethod
+    def _user_label(user):
+        if user is None:
+            return None
+        name = f"{user.first_name} {user.last_name}".strip()
+        return name or user.email
+
+    def get_file_uploaded_by_name(self, obj):
+        return self._user_label(obj.file_uploaded_by)
+
+    def get_file_modified_by_name(self, obj):
+        return self._user_label(obj.file_modified_by)
 
     def validate_contract_type(self, value):
         value = (value or "").strip()

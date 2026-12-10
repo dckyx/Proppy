@@ -35,7 +35,10 @@ type NominatimItem = {
   address?: NominatimAddress;
 };
 
-const UA = "EstateCRM-Frontend/1.0 (thesis project; contact@local)";
+/** Identyfikacja aplikacji w zapytaniach do Nominatim (nazwa i prawdziwy kontakt) */
+const UA =
+  process.env.OUTBOUND_USER_AGENT ??
+  "Proppy/1.0 (+mailto:kontakt@proppy-crm.tech)";
 
 function pickCity(item: NominatimItem): string {
   const a = item.address;

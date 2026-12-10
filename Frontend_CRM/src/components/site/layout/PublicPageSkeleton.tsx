@@ -1,6 +1,9 @@
 /** Szkielety ładowania strony publicznej */
+import { translate } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/i18n/server";
 
-export function PublicListingsSkeleton() {
+export async function PublicListingsSkeleton() {
+  const locale = await getServerLocale();
   return (
     <div
       className="space-y-8"
@@ -8,7 +11,7 @@ export function PublicListingsSkeleton() {
       aria-live="polite"
       aria-busy="true"
     >
-      <span className="sr-only">Ładowanie ofert…</span>
+      <span className="sr-only">{translate(locale, "public.loadingOffers")}</span>
       <div className="space-y-2">
         <div className="h-9 w-40 animate-pulse rounded-agency bg-primary/10" />
         <div className="h-4 w-64 animate-pulse rounded-agency bg-primary/8" />
@@ -31,7 +34,8 @@ export function PublicListingsSkeleton() {
   );
 }
 
-export function PublicPageSkeleton() {
+export async function PublicPageSkeleton() {
+  const locale = await getServerLocale();
   return (
     <div
       className="space-y-6 py-8"
@@ -39,7 +43,7 @@ export function PublicPageSkeleton() {
       aria-live="polite"
       aria-busy="true"
     >
-      <span className="sr-only">Ładowanie strony…</span>
+      <span className="sr-only">{translate(locale, "public.loadingPage")}</span>
       <div className="h-10 w-56 animate-pulse rounded-agency bg-primary/10" />
       <div className="h-4 w-full max-w-xl animate-pulse rounded-agency bg-primary/8" />
       <div className="h-4 w-full max-w-lg animate-pulse rounded-agency bg-primary/8" />

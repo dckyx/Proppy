@@ -36,7 +36,11 @@ export function agencyMeta(opts: {
     title,
     description,
     keywords: seo.keywords,
-    robots: seo.robots ?? "index,follow",
+    // demo i zawieszone biura nigdy nie są indeksowane, niezależnie od ustawienia biura
+    robots:
+      agency.indexable === false || agency.is_demo
+        ? "noindex,nofollow"
+        : (seo.robots ?? "index,follow"),
     alternates: { canonical: url },
     openGraph: {
       type: "website",
@@ -96,7 +100,7 @@ export function propertyMeta(opts: {
 }
 
 /** Metadane strony marketingowej produktu (domena SaaS, nie biuro) */
-export function saasMeta(title = "EstateCRM"): Metadata {
+export function saasMeta(title = "Proppy"): Metadata {
   return {
     title,
     description: "CRM i strona ofertowa dla polskich biur nieruchomości.",

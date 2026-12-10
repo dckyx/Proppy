@@ -17,6 +17,7 @@ import {
   Skeleton,
   dateTime,
   errorText,
+  inputCls,
   useConfirm,
   useToast,
 } from "./ui";
@@ -81,6 +82,27 @@ function GeneralCard({ settings }: { settings: PlatformSettings }) {
           placeholder="np. 203.0.113.10 lub app.twojaplatforma.pl"
           hint="Pokazywany przy dodawaniu własnej domeny biura."
         />
+        <label className="block space-y-1.5 text-sm">
+          <span className="font-medium text-stone-700 dark:text-stone-200">
+            Wspólny szablon robots.txt dla wszystkich biur
+          </span>
+          <textarea
+            className={`${inputCls} min-h-32 font-mono text-xs`}
+            value={form.robots_txt_template}
+            maxLength={4000}
+            onChange={(e) =>
+              setForm({ ...form, robots_txt_template: e.target.value })
+            }
+            placeholder={"User-agent: *\nAllow: /\n\nSitemap: {sitemap}"}
+            spellCheck={false}
+          />
+          <span className="block text-xs text-stone-500">
+            Puste pole = szablon domyślny. Symbole: {"{sitemap}"} (adres mapy
+            strony biura) i {"{host}"} (adres strony biura). Panel CRM i API są
+            zawsze blokowane, a biura demonstracyjne i zawieszone dostają
+            blokadę całej strony, niezależnie od szablonu.
+          </span>
+        </label>
         <div className="flex justify-end">
           <Button type="submit" variant="primary" loading={pending}>
             Zapisz

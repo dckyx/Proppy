@@ -1,6 +1,7 @@
 """Testy własnych domen biur: przypisanie hosta, domena główna i link w mailu do klienta."""
 
 from django.core.cache import cache
+from django.utils import timezone
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from django_tenants.test.cases import TenantTestCase
 
@@ -31,12 +32,15 @@ class CustomDomainTests(TenantTestCase):
         self.addCleanup(override.disable)
         cache.clear()
         self.custom = Domain.objects.create(
-            domain="www.moje-biuro.pl", tenant=self.tenant, is_primary=False
+            domain="www.moje-biuro.pl", tenant=self.tenant, is_primary=False,
+            verified_at=timezone.now(),
         )
 
 
     def test_primary_custom_domain_comes_first(self):
-        Domain.objects.create(domain="oferty.inna.pl", tenant=self.tenant, is_primary=True)
+        Domain.objects.create(
+            domain="oferty.inna.pl", tenant=self.tenant, is_primary=True, verified_at=timezone.now()
+        )
         self.assertEqual(domains.canonical_domain(self.tenant), "oferty.inna.pl")
 
 

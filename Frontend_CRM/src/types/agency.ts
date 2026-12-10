@@ -12,6 +12,8 @@ export type AgencyThemeSettings = {
   font_heading?: string | null;
   font_body?: string | null;
   border_radius?: string | null;
+  /** Gotowy styl wizytówki: classic, editorial, minimal, bold albo luxe */
+  site_style?: string | null;
 };
 
 export type AgencySeoMetadata = {
@@ -99,6 +101,8 @@ export type AgencyPublicProfile = Pick<
 > & {
   listing?: AgencyListingFlags;
   is_demo?: boolean;
+  /** false: biuro demonstracyjne albo zawieszone (strona dostaje noindex) */
+  indexable?: boolean;
   canonical_host?: string | null;
   custom_domains?: string[];
   nip?: string;

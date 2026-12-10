@@ -92,7 +92,7 @@ function PropertyCardInner({
     return (
       <Link
         href={`/oferty/${item.slug}`}
-        className="group flex items-stretch gap-3 overflow-hidden rounded-agency border border-primary/10 bg-background p-2 text-left transition hover:border-accent/40 hover:shadow-sm"
+        className="site-card group flex items-stretch gap-3 overflow-hidden rounded-agency border border-primary/10 bg-background p-2 text-left transition hover:border-accent/40 hover:shadow-sm"
       >
         <div
           className={`relative h-20 w-24 shrink-0 overflow-hidden rounded-[calc(var(--agency-radius)*0.6)] ${fallbackClass}`}
@@ -121,7 +121,7 @@ function PropertyCardInner({
   return (
     <Link
       href={`/oferty/${item.slug}`}
-      className="group overflow-hidden rounded-agency border border-primary/10 bg-background text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-lg"
+      className="site-card group overflow-hidden rounded-agency border border-primary/10 bg-background text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-lg"
     >
       <div
         className={`relative flex items-end overflow-hidden p-3 ${large ? "h-64" : "h-40"} ${fallbackClass}`}

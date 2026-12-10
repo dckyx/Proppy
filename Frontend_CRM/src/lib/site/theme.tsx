@@ -50,6 +50,7 @@ export function applyThemeToElement(
   for (const [name, value] of Object.entries(vars)) {
     el.style.setProperty(name, value);
   }
+  el.dataset.siteStyle = normalizeTheme(theme ?? DEFAULT_THEME).site_style;
 }
 
 /** Opakowanie interfejsu motywem biura (z bootstrapu albo z profilu z API) */
@@ -69,6 +70,7 @@ export function AgencyShell({
       className={className}
       style={themeStyle(theme ?? agency?.theme_settings)}
       data-agency={agency?.name}
+      data-site-style={normalizeTheme(theme ?? agency?.theme_settings).site_style}
       data-agency-shell=""
     >
       {children}

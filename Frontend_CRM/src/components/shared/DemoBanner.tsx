@@ -1,12 +1,20 @@
 /** Pasek informujący, że biuro jest wersją demo z danymi testowymi */
-export function DemoBanner({ show }: { show?: boolean }) {
+import { translate, DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
+
+export function DemoBanner({
+  show,
+  locale = DEFAULT_LOCALE,
+}: {
+  show?: boolean;
+  locale?: Locale;
+}) {
   if (!show) return null;
   return (
     <div
       role="status"
       className="w-full bg-amber-400 px-4 py-1.5 text-center text-xs font-medium text-amber-950"
     >
-      Wersja demonstracyjna: wszystkie dane są przykładowe.
+      {translate(locale, "public.demoBanner")}
     </div>
   );
 }

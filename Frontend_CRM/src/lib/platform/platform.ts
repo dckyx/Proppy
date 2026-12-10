@@ -74,6 +74,11 @@ export function tenantCrmLoginUrl(primaryDomain: string | null, slug: string) {
   return tenantUrl(primaryDomain, slug, "/crm/login");
 }
 
+/** Sam adres panelu CRM biura (bez kodów i tokenów), do kopiowania */
+export function tenantCrmUrl(primaryDomain: string | null, slug: string) {
+  return tenantUrl(primaryDomain, slug, "/crm");
+}
+
 export function tenantSiteUrl(primaryDomain: string | null, slug: string) {
   return tenantUrl(primaryDomain, slug, "/");
 }

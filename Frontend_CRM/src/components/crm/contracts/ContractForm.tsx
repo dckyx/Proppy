@@ -1,6 +1,7 @@
 /** Formularz umowy pośrednictwa (nowa i edycja) */
 "use client";
 
+import { CONTRACT_FILE_ACCEPT } from "@/schemas/contract";
 import { ClientPicker } from "@/components/crm/clients/ClientSearchInput";
 import { FileText } from "@/components/crm/icons";
 import { PropertyPicker } from "@/components/crm/properties/PropertyPicker";
@@ -44,6 +45,8 @@ type ContractFormProps = {
   currentFileName?: string;
   errors?: ContractFormErrors;
   disabled?: boolean;
+  /** umowa zakończona lub anulowana: plik jest zablokowany */
+  fileLocked?: boolean;
 };
 
 const ALL_ROLES: ContractClientRole[] = ["seller", "buyer"];
@@ -76,6 +79,7 @@ export function ContractForm({
   currentFileName,
   errors = {},
   disabled = false,
+  fileLocked = false,
 }: ContractFormProps) {
   const patch = (partial: Partial<ContractFormState>) =>
     onChange({ ...value, ...partial });
@@ -219,36 +223,39 @@ export function ContractForm({
         </FormField>
       </div>
 
-      <FormField
-        label="Plik umowy (PDF, skan)"
-        error={errors.file}
-        hint={
-          value.file
-            ? undefined
-            : currentFileName
-              ? `Obecny plik: ${currentFileName}. Wybierz nowy, aby go podmienić.`
-              : "PDF, JPG, PNG lub DOCX, do 25 MB."
-        }
-      >
-        <span className="mt-1 flex min-h-10 items-center gap-3 rounded-md border border-dashed border-primary/25 bg-primary/[0.02] px-3 py-2 text-sm">
-          <FileText
-            size={16}
-            strokeWidth={1.75}
-            aria-hidden
-            className="text-primary/60"
-          />
-          <span className="min-w-0 flex-1 truncate text-foreground/70">
-            {value.file ? value.file.name : "Wybierz plik…"}
+      {/* umowa zakończona lub anulowana: pola do zmiany pliku w ogóle nie ma */}
+      {fileLocked ? null : (
+        <FormField
+          label="Plik umowy (PDF lub skan JPG/PNG)"
+          error={errors.file}
+          hint={
+            value.file
+              ? undefined
+              : currentFileName
+                ? `Obecny plik: ${currentFileName}. Wybierz nowy, aby go podmienić.`
+                : "PDF, JPG lub PNG, do 25 MB."
+          }
+        >
+          <span className="mt-1 flex min-h-10 items-center gap-3 rounded-md border border-dashed border-primary/25 bg-primary/[0.02] px-3 py-2 text-sm">
+            <FileText
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden
+              className="text-primary/60"
+            />
+            <span className="min-w-0 flex-1 truncate text-foreground/70">
+              {value.file ? value.file.name : "Wybierz plik…"}
+            </span>
+            <input
+              type="file"
+              accept={CONTRACT_FILE_ACCEPT}
+              disabled={disabled}
+              className="sr-only"
+              onChange={(e) => patch({ file: e.target.files?.[0] ?? null })}
+            />
           </span>
-          <input
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
-            disabled={disabled}
-            className="sr-only"
-            onChange={(e) => patch({ file: e.target.files?.[0] ?? null })}
-          />
-        </span>
-      </FormField>
+        </FormField>
+      )}
     </div>
   );
 }

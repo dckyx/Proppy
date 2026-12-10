@@ -25,12 +25,15 @@ export function AnalyticsLoader() {
     if (!CLARITY_ID || !ready) return;
     if (allowed) {
       if (document.getElementById("clarity-script")) return;
-      const w = window as unknown as { clarity?: unknown };
+      // kolejka komend jak w oficjalnym snippecie Clarity (do q trafia obiekt arguments)
+      const w = window as unknown as {
+        clarity?: { (...a: unknown[]): void; q?: IArguments[] };
+      };
       if (!w.clarity) {
-        const q: unknown[] = [];
-        const fn = (...args: unknown[]) => q.push(args);
-        (fn as unknown as { q: unknown[] }).q = q;
-        w.clarity = fn;
+        w.clarity = function () {
+          // eslint-disable-next-line prefer-rest-params
+          (w.clarity!.q = w.clarity!.q || []).push(arguments);
+        };
       }
       const s = document.createElement("script");
       s.id = "clarity-script";

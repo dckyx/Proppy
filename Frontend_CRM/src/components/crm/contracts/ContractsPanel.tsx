@@ -34,7 +34,7 @@ import {
   uploadContractFile,
   type CrmContract,
 } from "@/lib/crm/contracts";
-import { validateContractForm } from "@/schemas/contract";
+import { CONTRACT_FILE_ACCEPT, validateContractForm } from "@/schemas/contract";
 import type {
   ContractClientRole,
   ContractStatus,
@@ -261,23 +261,26 @@ function ContractRow({
             {CONTRACT_STATUS_ACTIONS[next as ContractStatus] ?? next}
           </button>
         ))}
-        <label
-          className={[buttonClass("ghost", "sm"), "cursor-pointer"].join(" ")}
-        >
-          <Upload size={13} strokeWidth={1.75} aria-hidden />
-          {c.file_url ? "Podmień plik" : "Dodaj plik"}
-          <input
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
-            disabled={busy}
-            className="sr-only"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onUpload(file);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        {/* umowa zakończona lub anulowana: nie ma opcji dodania ani podmiany pliku */}
+        {c.status === "completed" || c.status === "cancelled" ? null : (
+          <label
+            className={[buttonClass("ghost", "sm"), "cursor-pointer"].join(" ")}
+          >
+            <Upload size={13} strokeWidth={1.75} aria-hidden />
+            {c.file_url ? "Podmień plik" : "Dodaj plik"}
+            <input
+              type="file"
+              accept={CONTRACT_FILE_ACCEPT}
+              disabled={busy}
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onUpload(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        )}
       </div>
     </li>
   );

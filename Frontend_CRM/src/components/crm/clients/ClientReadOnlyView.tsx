@@ -29,6 +29,23 @@ const STATUS_LABELS: Record<string, string> = {
   archived: "Archiwum",
 };
 
+/** Adres złożony z osobnych pól: "ul. Ulica 12A, 00-001 Miasto" (puste części pomijamy) */
+function formatClientAddress(client: CrmClientDetail): string {
+  const street = (client.address_street || "").trim();
+  const number = (client.address_house_number || "").trim();
+  // "ul." dodajemy tylko, gdy ulica nie ma już własnego przedrostka (np. dane po migracji)
+  const prefixed =
+    street && !/^(ul\.|al\.|pl\.|os\.|aleja|plac|osiedle)\s/i.test(street)
+      ? `ul. ${street}`
+      : street;
+  const line1 = [prefixed, number].filter(Boolean).join(" ");
+  const line2 = [client.address_postal_code, client.address_city]
+    .map((part) => (part || "").trim())
+    .filter(Boolean)
+    .join(" ");
+  return [line1, line2].filter(Boolean).join(", ");
+}
+
 function range(
   min: number | null,
   max: number | null,
@@ -118,6 +135,9 @@ export function ClientReadOnlyView({
               ) : null}
               {client.phone ? (
                 <MetaItem icon={Phone}>{client.phone}</MetaItem>
+              ) : null}
+              {formatClientAddress(client) ? (
+                <MetaItem icon={MapPin}>{formatClientAddress(client)}</MetaItem>
               ) : null}
             </div>
             {client.notes ? (

@@ -20,3 +20,12 @@ def branding_theme(theme: dict | None) -> dict:
     # znak biura służy jako favicon, a pełne logo idzie do nagłówka
     data["favicon_url"] = data.get("logo_url")
     return data
+
+
+# style wizytówki muszą pokrywać się z SITE_STYLE_IDS we froncie (lib/site/site-styles.ts)
+SITE_STYLES = ("classic", "editorial", "minimal", "glass")
+
+
+def valid_site_style(value) -> bool:
+    """Czy wartość to jeden ze znanych stylów strony (pusta oznacza styl domyślny)."""
+    return value in (None, "") or value in SITE_STYLES

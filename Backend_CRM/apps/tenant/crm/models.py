@@ -16,6 +16,11 @@ class Client(models.Model):
     last_name = models.CharField(max_length=100)
     phone = models.CharField(max_length=20, blank=True)
     email = models.EmailField(blank=True)
+    # adres zamieszkania klienta (dane osobowe, tylko w API panelu CRM)
+    address_city = models.CharField(max_length=100, blank=True, default="")
+    address_postal_code = models.CharField(max_length=10, blank=True, default="")
+    address_street = models.CharField(max_length=150, blank=True, default="")
+    address_house_number = models.CharField(max_length=20, blank=True, default="")
     is_buyer = models.BooleanField(default=False)
     is_seller = models.BooleanField(default=False)
     status = models.CharField(max_length=50, default="lead")
@@ -220,9 +225,27 @@ class AgencyContract(models.Model):
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=50)
-    # odwołanie do pliku, tak jak w dokumentach oferty (s3://… albo /media/…)
+    # odwołanie do pliku w S3 (s3://bucket/key), tak jak w dokumentach oferty
     file_url = models.CharField(max_length=1024, blank=True)
     file_name = models.CharField(max_length=255, blank=True)
+    # kto i kiedy wgrał plik oraz kto i kiedy go ostatnio zmienił (przy pierwszym wgraniu to samo)
+    file_size = models.PositiveIntegerField(null=True, blank=True)
+    file_uploaded_at = models.DateTimeField(null=True, blank=True)
+    file_uploaded_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="contract_files_uploaded",
+    )
+    file_modified_at = models.DateTimeField(null=True, blank=True)
+    file_modified_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="contract_files_modified",
+    )
 
 
 class AgentWorkSlot(models.Model):

@@ -12,13 +12,14 @@ import numpy as np
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
+from django.conf import settings
 from geopy.geocoders import ArcGIS
 from pyproj import Transformer
 
 logger = logging.getLogger(__name__)
 
 RCN_WFS_URL = "https://mapy.geoportal.gov.pl/wss/service/rcn"
-HEADERS = {"User-Agent": "Mozilla/5.0"}
+HEADERS = {"User-Agent": settings.OUTBOUND_USER_AGENT}
 
 NO_ADDRESS = "Nie ustalono adresu"
 
@@ -83,7 +84,7 @@ AREA_ADJUST_RANGE = (0.75, 1.35)
 transformer_to_1992 = Transformer.from_crs("EPSG:4326", "EPSG:2180", always_xy=True)
 transformer_to_gps = Transformer.from_crs("EPSG:2180", "EPSG:4326", always_xy=True)
 
-geolocator = ArcGIS()
+geolocator = ArcGIS(user_agent=settings.OUTBOUND_USER_AGENT)
 
 
 @dataclass

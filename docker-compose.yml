@@ -4,6 +4,10 @@
 #   docker compose up --build
 #
 # http://localhost:3000  |  http://localhost:8000
+#
+# Pliki (zdjęcia, dokumenty, umowy, logo, raporty) idą wyłącznie do AWS S3, także w dev.
+# Wymagane w .env: AWS_STORAGE_BUCKET_NAME, AWS_S3_REGION_NAME, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY.
+# Bez nich backend i celery nie wystartują (czytelny błąd po polsku).
 
 services:
   db:
@@ -54,8 +58,6 @@ services:
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       CELERY_TASK_ALWAYS_EAGER: "0"
       RUN_MIGRATIONS: "1"
-      SERVE_MEDIA: "1"
-      MEDIA_PUBLIC_BASE: ${MEDIA_PUBLIC_BASE:-http://localhost:8000/media}
       EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
       EMAIL_HOST: ${EMAIL_HOST:-localhost}
       EMAIL_PORT: ${EMAIL_PORT:-25}
@@ -71,7 +73,6 @@ services:
       AWS_S3_SSE: ${AWS_S3_SSE:-AES256}
     volumes:
       - ./Backend_CRM:/app
-      - media_data:/app/media
     ports:
       - "${BACKEND_PUBLISH_PORT:-8000}:8000"
     depends_on:
@@ -97,7 +98,6 @@ services:
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       CELERY_TASK_ALWAYS_EAGER: "0"
       RUN_MIGRATIONS: "0"
-      MEDIA_PUBLIC_BASE: ${MEDIA_PUBLIC_BASE:-http://localhost:8000/media}
       EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
       EMAIL_HOST: ${EMAIL_HOST:-localhost}
       EMAIL_PORT: ${EMAIL_PORT:-25}
@@ -114,7 +114,6 @@ services:
     command: ["celery", "-A", "Backend_CRM", "worker", "-B", "-l", "info"]
     volumes:
       - ./Backend_CRM:/app
-      - media_data:/app/media
     depends_on:
       db:
         condition: service_healthy
@@ -157,6 +156,5 @@ services:
 volumes:
   backend_crm_postgres_data:
     external: true
-  media_data:
   frontend_node_modules:
   frontend_next:

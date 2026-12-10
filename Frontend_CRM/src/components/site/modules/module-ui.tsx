@@ -54,9 +54,9 @@ export function toneFor(bg: ModuleBackground): Tone {
       heading: "text-background",
       muted: "text-background/75",
       eyebrow: "text-accent",
-      button: "bg-accent text-primary hover:brightness-105",
+      button: "site-btn bg-accent text-primary hover:brightness-105",
       ghost:
-        "border border-background/25 text-background hover:bg-background/10",
+        "site-btn border border-background/25 text-background hover:bg-background/10",
       link: "text-accent",
     };
   }
@@ -66,8 +66,8 @@ export function toneFor(bg: ModuleBackground): Tone {
       heading: "text-primary",
       muted: "text-primary/75",
       eyebrow: "text-primary/70",
-      button: "bg-primary text-background hover:bg-secondary",
-      ghost: "border border-primary/25 text-primary hover:bg-primary/5",
+      button: "site-btn bg-primary text-background hover:bg-secondary",
+      ghost: "site-btn border border-primary/25 text-primary hover:bg-primary/5",
       link: "text-primary",
     };
   }
@@ -76,8 +76,8 @@ export function toneFor(bg: ModuleBackground): Tone {
     heading: "text-primary",
     muted: "text-foreground/60",
     eyebrow: "text-secondary",
-    button: "bg-primary text-background hover:bg-secondary",
-    ghost: "border border-primary/20 text-primary hover:bg-primary/5",
+    button: "site-btn bg-primary text-background hover:bg-secondary",
+    ghost: "site-btn border border-primary/20 text-primary hover:bg-primary/5",
     link: "text-primary",
   };
 }
@@ -93,7 +93,7 @@ export function ModuleFrame({
 }) {
   const full = style.width === "full";
   const outer = [
-    "relative overflow-hidden",
+    "site-section relative overflow-hidden",
     BACKGROUND_CLASS[style.background],
     PADDING_CLASS[style.padding],
     style.align === "center" ? "text-center" : "",

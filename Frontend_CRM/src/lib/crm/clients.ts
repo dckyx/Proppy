@@ -31,6 +31,10 @@ export type CrmClientListItem = {
   last_name: string;
   email: string;
   phone: string;
+  address_city: string;
+  address_postal_code: string;
+  address_street: string;
+  address_house_number: string;
   is_buyer: boolean;
   is_seller: boolean;
   status: "lead" | "active" | "inactive" | "archived";

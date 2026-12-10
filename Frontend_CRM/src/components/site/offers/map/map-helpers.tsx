@@ -2,6 +2,7 @@
 "use client";
 
 import type { PropertyType } from "@/types";
+import { translate, type Locale } from "@/lib/i18n";
 import {
   formatPrice,
   propertyTypeLabel,
@@ -82,21 +83,23 @@ export function centerIcon(L: typeof import("leaflet")) {
 }
 
 /** Dymek HTML przypięty do pinezki oferty */
-export function popupHtml(point: MapPoint): string {
+export function popupHtml(point: MapPoint, locale: Locale): string {
   const highlights = [
     point.area ? `${point.area} m²` : null,
-    point.rooms ? `${point.rooms} pok.` : null,
+    point.rooms
+      ? `${point.rooms} ${translate(locale, "public.map.roomsShort")}`
+      : null,
     point.city,
-    propertyTypeLabel(point.type),
-    transactionLabel(point.transaction),
+    propertyTypeLabel(point.type, locale),
+    transactionLabel(point.transaction, locale),
   ].filter(Boolean) as string[];
 
   const image = point.image
     ? `<img class="agency-map-popup__img" src="${escapeHtml(point.image)}" alt="" />`
-    : `<div class="agency-map-popup__img agency-map-popup__img--empty">Brak zdjęcia</div>`;
+    : `<div class="agency-map-popup__img agency-map-popup__img--empty">${escapeHtml(translate(locale, "public.map.noPhoto"))}</div>`;
 
   const badge = !point.inRadius
-    ? `<span class="agency-map-popup__badge">Poza obszarem</span>`
+    ? `<span class="agency-map-popup__badge">${escapeHtml(translate(locale, "public.map.outsideBadge"))}</span>`
     : "";
 
   const description = point.description
@@ -118,8 +121,8 @@ export function popupHtml(point: MapPoint): string {
         ${description}
         ${facts}
         <div class="agency-map-popup__row">
-          <p class="agency-map-popup__price">${escapeHtml(formatPrice(point.price, point.currency))}</p>
-          <a class="agency-map-popup__link" href="/oferty/${escapeHtml(point.slug)}">Zobacz ofertę</a>
+          <p class="agency-map-popup__price">${escapeHtml(formatPrice(point.price, point.currency, locale))}</p>
+          <a class="agency-map-popup__link" href="/oferty/${escapeHtml(point.slug)}">${escapeHtml(translate(locale, "public.map.viewOffer"))}</a>
         </div>
       </div>
     </article>

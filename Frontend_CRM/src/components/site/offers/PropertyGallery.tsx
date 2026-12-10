@@ -10,6 +10,7 @@ import {
 import { motion } from "motion/react";
 import { Photo } from "@/components/ui/Photo";
 import { PhotoLightbox } from "@/components/ui/PhotoLightbox";
+import { useLocale } from "@/lib/i18n";
 import type { PropertyGalleryItem } from "@/types";
 
 type PropertyGalleryProps = {
@@ -25,6 +26,7 @@ function sortGallery(items: PropertyGalleryItem[]) {
 }
 
 export function PropertyGallery({ items, title }: PropertyGalleryProps) {
+  const { t } = useLocale();
   const sorted = sortGallery(items);
   const [active, setActive] = useState(0);
   /** null oznacza zamknięte, a liczba to numer zdjęcia w powiększeniu */
@@ -44,7 +46,7 @@ export function PropertyGallery({ items, title }: PropertyGalleryProps) {
   if (!current) {
     return (
       <div className="flex aspect-[16/10] items-center justify-center rounded-agency bg-gradient-to-br from-primary to-secondary text-sm text-background/80">
-        Brak zdjęć
+        {t("public.gallery.empty")}
       </div>
     );
   }
@@ -57,7 +59,7 @@ export function PropertyGallery({ items, title }: PropertyGalleryProps) {
             type="button"
             onClick={() => setLightbox(active)}
             className="block w-full cursor-zoom-in text-left"
-            aria-label={`Powiększ zdjęcie: ${title}`}
+            aria-label={t("public.gallery.zoom", { title })}
           >
             <motion.div
               key={current.id}
@@ -84,7 +86,7 @@ export function PropertyGallery({ items, title }: PropertyGalleryProps) {
                   e.stopPropagation();
                   goMain(-1);
                 }}
-                label="Poprzednie zdjęcie"
+                label={t("public.gallery.prev")}
               />
               <GalleryArrow
                 side="right"
@@ -92,7 +94,7 @@ export function PropertyGallery({ items, title }: PropertyGalleryProps) {
                   e.stopPropagation();
                   goMain(1);
                 }}
-                label="Następne zdjęcie"
+                label={t("public.gallery.next")}
               />
               <p className="pointer-events-none absolute bottom-3 right-3 z-[2] rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
                 {active + 1} / {count}
@@ -114,7 +116,7 @@ export function PropertyGallery({ items, title }: PropertyGalleryProps) {
                     ? "border-primary ring-1 ring-primary/30"
                     : "border-primary/10 opacity-80 hover:opacity-100",
                 ].join(" ")}
-                aria-label={`Pokaż zdjęcie ${i + 1}`}
+                aria-label={t("public.gallery.show", { n: i + 1 })}
                 aria-current={i === active}
               >
                 <Photo

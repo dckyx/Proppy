@@ -2,16 +2,19 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+/** Pliki z S3 (przeglądarka dostaje podpisane linki https na domenę amazonaws.com, np. s3.eu-central-1.amazonaws.com) */
+const S3_ORIGIN = "https://*.amazonaws.com";
+
 /** Content-Security-Policy, czyli ograniczenia tego, skąd strona może ładować skrypty i ramki */
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://www.clarity.ms https://scripts.clarity.ms`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https: http:",
-  "media-src 'self' data: blob: https: http:",
+  `img-src 'self' data: blob: ${S3_ORIGIN} https: http:`,
+  `media-src 'self' data: blob: ${S3_ORIGIN} https: http:`,
   "font-src 'self' data:",
-  `connect-src 'self' https://challenges.cloudflare.com https://*.clarity.ms https://c.bing.com${isDev ? " ws: wss:" : ""}`,
-  "frame-src 'self' https://challenges.cloudflare.com https://www.openstreetmap.org",
+  `connect-src 'self' ${S3_ORIGIN} https://challenges.cloudflare.com https://*.clarity.ms https://c.bing.com${isDev ? " ws: wss:" : ""}`,
+  `frame-src 'self' ${S3_ORIGIN} https://challenges.cloudflare.com https://www.openstreetmap.org`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

@@ -2,6 +2,7 @@
 import { Mail, Phone } from "lucide-react";
 import { EditableText } from "@/components/site/editor/EditableText";
 import { TeamGrid } from "@/components/site/layout/TeamGrid";
+import { translate } from "@/lib/i18n";
 import type { ModuleCtx } from "./module-ctx";
 import { ModuleFrame } from "./module-ui";
 
@@ -46,6 +47,7 @@ export function ContactModule(ctx: ModuleCtx<"contact">) {
     module,
     agency,
     editing,
+    locale,
     tx,
     style,
     size,
@@ -138,7 +140,7 @@ export function ContactModule(ctx: ModuleCtx<"contact">) {
                 />
               </span>
               <span>
-                <span className={`block text-sm ${tone.muted}`}>E-mail</span>
+                <span className={`block text-sm ${tone.muted}`}>{translate(locale, "public.lead.email")}</span>
                 <span className={`block text-lg font-semibold ${tone.heading}`}>
                   {agency.email}
                 </span>
@@ -158,7 +160,7 @@ export function ContactModule(ctx: ModuleCtx<"contact">) {
                 />
               </span>
               <span>
-                <span className={`block text-sm ${tone.muted}`}>Telefon</span>
+                <span className={`block text-sm ${tone.muted}`}>{translate(locale, "public.lead.phone")}</span>
                 <span className={`block text-lg font-semibold ${tone.heading}`}>
                   {agency.phone}
                 </span>
@@ -195,7 +197,7 @@ export function ContactModule(ctx: ModuleCtx<"contact">) {
       >
         {hasEmail ? (
           <div>
-            <dt className={tone.muted}>E-mail</dt>
+            <dt className={tone.muted}>{translate(locale, "public.lead.email")}</dt>
             <dd>
               <a
                 href={`mailto:${agency.email}`}
@@ -208,7 +210,7 @@ export function ContactModule(ctx: ModuleCtx<"contact">) {
         ) : null}
         {hasPhone ? (
           <div>
-            <dt className={tone.muted}>Telefon</dt>
+            <dt className={tone.muted}>{translate(locale, "public.lead.phone")}</dt>
             <dd>
               <a
                 href={`tel:${agency.phone}`}

@@ -60,7 +60,7 @@ export function PublicFooter({ agency }: PublicFooterProps) {
   });
 
   return (
-    <footer className="mt-auto bg-primary text-background">
+    <footer className="site-footer mt-auto bg-primary text-background">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
           <div className="space-y-4">
@@ -188,14 +188,6 @@ export function PublicFooter({ agency }: PublicFooterProps) {
               </a>
             </span>
           </p>
-          <div className="flex justify-center sm:justify-end">
-            <Link
-              href="/crm/login"
-              className="transition hover:text-background/90"
-            >
-              {t("public.nav.crm")}
-            </Link>
-          </div>
         </div>
       </div>
     </footer>

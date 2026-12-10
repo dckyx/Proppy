@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { Building2, ShoppingBag, User } from "@/components/crm/icons";
+import { inputClass } from "@/components/crm/ui/form";
 import { AgentPicker } from "@/components/crm/team/AgentPicker";
 import type { CrmAgentOption } from "@/lib/crm/clients";
 import { CLIENT_STATUS_LABELS } from "@/lib/crm/client-labels";
@@ -14,6 +15,10 @@ export type ClientFormState = {
   last_name: string;
   email: string;
   phone: string;
+  address_city: string;
+  address_postal_code: string;
+  address_street: string;
+  address_house_number: string;
   is_buyer: boolean;
   is_seller: boolean;
   status: ClientStatus;
@@ -39,6 +44,10 @@ export function emptyClientForm(
     last_name: "",
     email: "",
     phone: "",
+    address_city: "",
+    address_postal_code: "",
+    address_street: "",
+    address_house_number: "",
     is_buyer: true,
     is_seller: false,
     status: "lead",
@@ -49,6 +58,23 @@ export function emptyClientForm(
 }
 
 export type ClientFormErrors = Partial<Record<keyof ClientFormState, string>>;
+
+/** 00001 -> 00-001 (taka sama normalizacja jak w API) */
+function normalizePostalCode(code: string): string {
+  return /^\d{5}$/.test(code) ? `${code.slice(0, 2)}-${code.slice(2)}` : code;
+}
+
+/**
+ * Maska kodu pocztowego podczas wpisywania: dwie cyfry, myślnik (wpisany albo dopisany
+ * przy trzeciej cyfrze) i trzy cyfry. Przy kasowaniu nic nie jest dopisywane na siłę.
+ */
+export function formatPostalInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 5);
+  if (digits.length <= 2) {
+    return digits.length === 2 && raw.includes("-") ? `${digits}-` : digits;
+  }
+  return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+}
 
 /** Sprawdza formularz i zwraca dane dla API (albo błędy pól) */
 export function parseClientForm(
@@ -76,6 +102,10 @@ export function parseClientForm(
       last_name: d.last_name,
       email: d.email || "",
       phone: d.phone || "",
+      address_city: d.address_city || "",
+      address_postal_code: normalizePostalCode(d.address_postal_code || ""),
+      address_street: d.address_street || "",
+      address_house_number: d.address_house_number || "",
       is_buyer: d.is_buyer,
       is_seller: d.is_seller,
       status: d.status,
@@ -176,6 +206,78 @@ export function ClientForm({
               onChange={(e) => patch({ phone: e.target.value })}
             />
           </label>
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <label className="text-xs text-foreground/60">
+              Kod pocztowy
+              <input
+                className={inputClass}
+                value={value.address_postal_code}
+                disabled={disabled}
+                maxLength={10}
+                inputMode="numeric"
+                autoComplete="postal-code"
+                placeholder="00-000"
+                onChange={(e) =>
+                  patch({ address_postal_code: formatPostalInput(e.target.value) })
+                }
+              />
+              {errors.address_postal_code ? (
+                <span className="mt-1 block text-xs text-red-600">
+                  {errors.address_postal_code}
+                </span>
+              ) : null}
+            </label>
+            <label className="text-xs text-foreground/60">
+              Miasto
+              <input
+                className={inputClass}
+                value={value.address_city}
+                disabled={disabled}
+                maxLength={100}
+                autoComplete="address-level2"
+                onChange={(e) => patch({ address_city: e.target.value })}
+              />
+              {errors.address_city ? (
+                <span className="mt-1 block text-xs text-red-600">
+                  {errors.address_city}
+                </span>
+              ) : null}
+            </label>
+          </div>
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <label className="text-xs text-foreground/60">
+              Ulica
+              <input
+                className={inputClass}
+                value={value.address_street}
+                disabled={disabled}
+                maxLength={150}
+                autoComplete="address-line1"
+                onChange={(e) => patch({ address_street: e.target.value })}
+              />
+              {errors.address_street ? (
+                <span className="mt-1 block text-xs text-red-600">
+                  {errors.address_street}
+                </span>
+              ) : null}
+            </label>
+            <label className="text-xs text-foreground/60">
+              Numer domu
+              <input
+                className={inputClass}
+                value={value.address_house_number}
+                disabled={disabled}
+                maxLength={20}
+                placeholder="np. 12A lub 12/4"
+                onChange={(e) => patch({ address_house_number: e.target.value })}
+              />
+              {errors.address_house_number ? (
+                <span className="mt-1 block text-xs text-red-600">
+                  {errors.address_house_number}
+                </span>
+              ) : null}
+            </label>
+          </div>
         </div>
       </div>
 

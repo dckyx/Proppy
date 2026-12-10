@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.public.agencies.models import Agency
-from apps.public.agencies.site_config.branding import LOGO_KINDS, branding_theme
+from apps.public.agencies.site_config.branding import LOGO_KINDS, branding_theme, valid_site_style
 from apps.public.agencies.site_config.listing_settings import (
     ListingSettingsError,
     clean_listing_settings,
@@ -148,6 +148,11 @@ class AgencySettingsView(CrmAuthMixin, APIView):
                     for k, v in data["theme_settings"].items()
                     if k not in LOGO_PROTECTED_KEYS
                 }
+                if not valid_site_style(incoming.get("site_style")):
+                    return Response(
+                        {"detail": "Nieznany styl strony."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
                 merged.update(incoming)
                 agency.theme_settings = merged
 

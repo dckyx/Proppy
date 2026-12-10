@@ -16,6 +16,11 @@ SECRET_KEY = os.environ.get(
 )
 
 # UWAGA: na produkcji DEBUG ma być wyłączony (w Dockerze DEBUG=0)
+# nagłówek User-Agent zapytań do usług zewnętrznych (Geoportal, geokoder): nazwa aplikacji i kontakt
+OUTBOUND_USER_AGENT = os.environ.get(
+    "OUTBOUND_USER_AGENT", "Proppy/1.0 (+mailto:kontakt@proppy-crm.tech)"
+)
+
 DEBUG = os.environ.get("DEBUG", "1").lower() in {"1", "true", "yes"}
 
 ALLOWED_HOSTS = [
@@ -159,12 +164,14 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 
-# pliki trzymamy lokalnie (galeria i dokumenty), a opcjonalnie w MinIO albo S3
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-MEDIA_PUBLIC_BASE = os.environ.get('MEDIA_PUBLIC_BASE', '')
+# wszystkie pliki (galeria, dokumenty, umowy, logo, raporty) idą do AWS S3 (także w dev),
+# na dysku aplikacji nic nie zapisujemy, więc nie ma MEDIA_ROOT ani MEDIA_URL
+# konfiguracja bucketa: AWS_STORAGE_BUCKET_NAME itd. (apps/tenant/properties/storage.py)
+# sprawdzenie przy starcie robi PropertiesConfig.ready, a komendy bez S3 wymieniono niżej
+STORAGE_STARTUP_CHECK_SKIP_COMMANDS = {'test', 'makemigrations', 'collectstatic', 'compilemessages'}
 MEDIA_GALLERY_MAX_BYTES = int(os.environ.get('MEDIA_GALLERY_MAX_BYTES', 10 * 1024 * 1024))
 MEDIA_DOCUMENT_MAX_BYTES = int(os.environ.get('MEDIA_DOCUMENT_MAX_BYTES', 25 * 1024 * 1024))
+MEDIA_CONTRACT_MAX_BYTES = int(os.environ.get('MEDIA_CONTRACT_MAX_BYTES', 25 * 1024 * 1024))
 MEDIA_PUBLIC_URL_TTL = int(os.environ.get('MEDIA_PUBLIC_URL_TTL', 6 * 24 * 3600))
 MEDIA_PRIVATE_URL_TTL = int(os.environ.get('MEDIA_PRIVATE_URL_TTL', 300))
 

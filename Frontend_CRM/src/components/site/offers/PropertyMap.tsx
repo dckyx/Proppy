@@ -66,7 +66,7 @@ export function PropertyMap({
   defaultOpen?: boolean;
   size?: keyof typeof MAP_HEIGHT;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const searchParams = useSearchParams();
   const query = searchParams.toString();
 
@@ -247,8 +247,8 @@ export function PropertyMap({
   }
 
   const typeHint = liveFilters.property_type
-    ? propertyTypeLabel(liveFilters.property_type)
-    : "wszystkie rodzaje nieruchomości";
+    ? propertyTypeLabel(liveFilters.property_type, locale)
+    : t("public.map.allTypes");
   const areaText = `${areaLabel}  · ${radius} km`;
 
   return (
@@ -281,7 +281,7 @@ export function PropertyMap({
               </span>
               {mapActive ? (
                 <span className="relative shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-primary">
-                  aktywna
+                  {t("public.map.active")}
                 </span>
               ) : (
                 <motion.span
@@ -305,7 +305,7 @@ export function PropertyMap({
                 onClick={clearArea}
                 className="text-sm text-foreground/55 underline-offset-2 transition hover:text-primary hover:underline"
               >
-                Wyczyść obszar
+                {t("public.map.clearArea")}
               </button>
             ) : null}
           </div>
@@ -314,7 +314,7 @@ export function PropertyMap({
         <Collapse key="panel">
           <section
             role="region"
-            aria-label="Mapa ofert, wybór obszaru wyszukiwania"
+            aria-label={t("public.map.regionAria")}
             className="overflow-hidden rounded-agency border border-primary/10 bg-background shadow-lg"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 bg-primary px-4 py-3 text-background">
@@ -327,7 +327,7 @@ export function PropertyMap({
                     {t("public.map.open")}
                   </p>
                   <p className="truncate text-xs text-background/70">
-                    {`Obszar: ${areaText}`}
+                    {t("public.map.area", { area: areaText })}
                   </p>
                 </div>
               </div>
@@ -338,7 +338,7 @@ export function PropertyMap({
                     onClick={clearArea}
                     className="rounded-agency border border-background/25 px-3 py-1.5 text-sm text-background/85 transition hover:bg-background/10"
                   >
-                    Wyczyść
+                    {t("common.clear")}
                   </button>
                 ) : null}
                 <button
@@ -352,13 +352,16 @@ export function PropertyMap({
             </div>
 
             <div className="flex flex-col lg:flex-row lg:items-stretch">
-              <div className={`relative min-w-0 flex-1 ${MAP_HEIGHT[size]}`}>
+              <div
+                className={`relative isolate min-w-0 lg:flex-1 ${MAP_HEIGHT[size]}`}
+              >
                 <MapCanvas
                   points={points}
                   center={center}
                   radiusKm={radius}
                   fitToken={center ? `${centerKey}|${radius}` : ""}
                   onPick={onPick}
+                  locale={locale}
                 />
 
                 <motion.div
@@ -369,7 +372,7 @@ export function PropertyMap({
                 >
                   <label className="flex flex-col gap-2 text-xs text-foreground/60">
                     <span className="flex items-center justify-between font-medium text-primary">
-                      Promień
+                      {t("public.map.radius")}
                       <span className="tabular-nums">{radius} km</span>
                     </span>
                     <input
@@ -387,7 +390,7 @@ export function PropertyMap({
 
               <aside
                 className="shrink-0 border-t border-primary/10 bg-primary/[0.02] lg:w-72 lg:overflow-y-auto lg:border-l lg:border-t-0 xl:w-80"
-                aria-label="Filtry ofert"
+                aria-label={t("public.map.filtersAria")}
               >
                 <Suspense
                   fallback={
@@ -404,8 +407,10 @@ export function PropertyMap({
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-primary/8 px-4 py-2.5 text-xs text-foreground/50">
               <span>
-                {typeHint} · w obszarze {inCount}
-                {mapActive && outCount > 0 ? ` · poza ${outCount}` : ""}
+                {typeHint} · {t("public.map.inArea", { count: inCount })}
+                {mapActive && outCount > 0
+                  ? ` · ${t("public.map.outside", { count: outCount })}`
+                  : ""}
               </span>
             </div>
           </section>

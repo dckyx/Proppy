@@ -15,7 +15,7 @@ import {
 } from "../ui";
 
 export function DomainsTab({ agency }: { agency: Agency }) {
-  const { upsert, fail, settings } = useAdmin();
+  const { upsert, fail } = useAdmin();
   const toast = useToast();
   const confirm = useConfirm();
   const [domain, setDomain] = useState("");
@@ -53,9 +53,31 @@ export function DomainsTab({ agency }: { agency: Agency }) {
               <code className="font-mono">{d.domain}</code>
               <CopyButton value={d.domain} label="Kopiuj domenę" />
               {d.is_primary ? <Badge tone="indigo">główna</Badge> : null}
+              {d.verified ? null : (
+                <Badge tone="amber">niepotwierdzona, strona nie działa</Badge>
+              )}
             </span>
             <span className="flex gap-1.5">
-              {!d.is_primary ? (
+              {!d.verified ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() =>
+                    run(
+                      () =>
+                        call<Agency>(
+                          "POST",
+                          `agencies/${agency.id}/domains/${d.id}/verify`,
+                          {},
+                        ),
+                      "Domena potwierdzona. Strona działa pod tym adresem.",
+                    )
+                  }
+                >
+                  Sprawdź DNS
+                </Button>
+              ) : null}
+              {!d.is_primary && d.verified ? (
                 <Button
                   size="sm"
                   onClick={() =>
@@ -102,6 +124,29 @@ export function DomainsTab({ agency }: { agency: Agency }) {
                 </Button>
               ) : null}
             </span>
+            {d.verification ? (
+              <div className="basis-full rounded-lg bg-stone-50 p-3 text-xs dark:bg-white/5">
+                <p className="mb-1.5 font-medium">TXT record:</p>
+                <p className="flex flex-wrap items-center gap-2">
+                  Nazwa:{" "}
+                  <code className="font-mono">{d.verification.name}</code>
+                  <CopyButton
+                    value={d.verification.name}
+                    label="Kopiuj nazwę rekordu"
+                  />
+                </p>
+                <p className="mt-1 flex flex-wrap items-center gap-2">
+                  Wartość:{" "}
+                  <code className="break-all font-mono">
+                    {d.verification.value}
+                  </code>
+                  <CopyButton
+                    value={d.verification.value}
+                    label="Kopiuj wartość rekordu"
+                  />
+                </p>
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -123,28 +168,6 @@ export function DomainsTab({ agency }: { agency: Agency }) {
           Dodaj
         </Button>
       </form>
-
-      <div className="rounded-xl bg-indigo-500/5 p-4 text-sm ring-1 ring-inset ring-indigo-500/20">
-        <p className="font-medium">Jak podłączyć własną domenę</p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-stone-600 dark:text-stone-300">
-          <li>Dodaj domenę powyżej.</li>
-          <li>
-            U rejestratora domeny klient ustawia rekord DNS (A lub CNAME) na:{" "}
-            {settings?.dns_target ? (
-              <code className="font-mono font-semibold">
-                {settings.dns_target}
-              </code>
-            ) : (
-              <em>ustaw cel w Ustawieniach</em>
-            )}
-            .
-          </li>
-          <li>
-            Serwer przed aplikacją (reverse proxy) musi mieć certyfikat HTTPS
-            dla tej domeny.
-          </li>
-        </ol>
-      </div>
     </div>
   );
 }

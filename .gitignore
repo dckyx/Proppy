@@ -32,3 +32,7 @@ dist-pi/
 # Instrukcje dla asystenta (tylko lokalnie)
 CLAUDE.md
 .claude/
+
+playwright-report/
+error-context.md/
+.last-run.json/

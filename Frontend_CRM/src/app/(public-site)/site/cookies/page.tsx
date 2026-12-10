@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CookiePolicy } from "@/components/legal/CookiePolicy";
 import { getServerLocale } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 import { agencyMeta } from "@/lib/site/seo";
 import { getAgency } from "@/lib/site/tenant";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getAgency();
-  if (!tenant) return { title: "Polityka cookies" };
+  const title = translate(await getServerLocale(), "public.cookiePolicy");
+  if (!tenant) return { title };
   return agencyMeta({
     agency: tenant.agency,
     host: tenant.host,
-    title: "Polityka cookies",
+    title,
     path: "/cookies",
   });
 }

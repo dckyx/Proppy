@@ -1,22 +1,27 @@
-"""Zapis plików galerii i dokumentów - lokalnie w MEDIA_ROOT albo opcjonalnie S3/MinIO.
+"""Zapis wszystkich plików aplikacji (galeria, dokumenty, umowy, logo, avatary, raporty PDF) w S3.
 
+Nic nie ląduje na dysku aplikacji: bez konfiguracji S3 aplikacja nie startuje,
+a pierwszy zapis zgłasza czytelny błąd (brak cichego fallbacku).
 Wiele biur: klucze zawsze mają prefiks tenants/{schema}/…
 Bucket prywatny: API daje tymczasowe linki (krótsza ważność dla dokumentów prywatnych).
+Dev i produkcja używają prawdziwego AWS S3 (bez emulatorów).
 """
 
 from __future__ import annotations
 
 import logging
-
 import os
 import re
 import uuid
+import zlib
 from pathlib import Path
 from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
+from rest_framework.exceptions import APIException
 
 from apps.tenant.properties.images import optimize_gallery_image
 
@@ -50,8 +55,13 @@ DOCUMENT_ALLOWED_EXT = frozenset(
     {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx"}
 )
 
+# umowy: tylko PDF i skany JPG/PNG (bez Worda i WebP)
+CONTRACT_ALLOWED_MIME = frozenset({"application/pdf", "image/jpeg", "image/jpg", "image/png"})
+CONTRACT_ALLOWED_EXT = frozenset({".pdf", ".jpg", ".jpeg", ".png"})
+
 DEFAULT_GALLERY_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
 DEFAULT_DOCUMENT_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
+DEFAULT_CONTRACT_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
 
 # zdjęcia publiczne mają długą ważność linku, bo adres jest zapamiętany i stały
 DEFAULT_PUBLIC_URL_TTL = 6 * 24 * 3600  # 6 dni — galeria / dokumenty publiczne
@@ -64,19 +74,23 @@ class UploadValidationError(ValueError):
     """Błąd dla złego typu, rozszerzenia albo rozmiaru pliku."""
 
 
-def _media_root() -> Path:
-    root = Path(getattr(settings, "MEDIA_ROOT", settings.BASE_DIR / "media"))
-    root.mkdir(parents=True, exist_ok=True)
-    return root
+class StorageNotConfigured(APIException):
+    """Brak konfiguracji S3 (nie zapisujemy plików na dysku, więc nie ma planu B)."""
+
+    status_code = 503
+    default_code = "storage_not_configured"
+    default_detail = (
+        "Magazyn plików (S3) nie jest skonfigurowany. "
+        "Ustaw AWS_STORAGE_BUCKET_NAME oraz dane dostępu."
+    )
 
 
-def _public_base(request) -> str:
-    configured = getattr(settings, "MEDIA_PUBLIC_BASE", "").rstrip("/")
-    if configured:
-        return configured
-    if request is not None:
-        return request.build_absolute_uri("/media").rstrip("/")
-    return "/media"
+class StorageError(APIException):
+    """Zapis, odczyt albo usunięcie pliku w S3 nie powiodło się."""
+
+    status_code = 503
+    default_code = "storage_error"
+    default_detail = "Magazyn plików jest chwilowo niedostępny. Spróbuj ponownie za chwilę."
 
 
 def _tenant_schema(request=None) -> str:
@@ -95,30 +109,64 @@ def _env(*names: str, default: str = "") -> str:
     return default
 
 
-def _s3_config() -> dict | None:
-    bucket = _env("AWS_STORAGE_BUCKET_NAME", "MINIO_BUCKET")
+def _optional_s3_config() -> dict | None:
+    bucket = _env("AWS_STORAGE_BUCKET_NAME")
     if not bucket:
         return None
     return {
         "bucket": bucket,
-        "endpoint": _env("AWS_S3_ENDPOINT_URL", "MINIO_ENDPOINT") or None,
-        "access": _env("AWS_ACCESS_KEY_ID", "MINIO_ACCESS_KEY") or None,
-        "secret": _env("AWS_SECRET_ACCESS_KEY", "MINIO_SECRET_KEY") or None,
+        "access": _env("AWS_ACCESS_KEY_ID") or None,
+        "secret": _env("AWS_SECRET_ACCESS_KEY") or None,
         "region": _env("AWS_S3_REGION_NAME", "AWS_REGION") or None,
-        "public_base": _env("AWS_S3_PUBLIC_URL", "MINIO_PUBLIC_URL").rstrip("/")
-        or None,
-        "private": _env("AWS_S3_PRIVATE", "MEDIA_S3_PRIVATE", default="true").lower()
+        "private": _env("AWS_S3_PRIVATE", default="true").lower()
         not in {"0", "false", "no", "off"},
         "sse": _env("AWS_S3_SSE", default="AES256") or None,
     }
+
+
+def _s3_config() -> dict:
+    """Zwraca konfigurację S3 albo zgłasza czytelny błąd (po polsku)."""
+    cfg = _optional_s3_config()
+    if cfg is None:
+        raise StorageNotConfigured()
+    return cfg
+
+
+def storage_config_problems() -> list[str]:
+    """Lista problemów z konfiguracją magazynu plików (pusta, gdy wszystko jest w porządku)."""
+    cfg = _optional_s3_config()
+    if cfg is None:
+        return [
+            "brak AWS_STORAGE_BUCKET_NAME (nazwa bucketa S3); "
+            "pliki nie są zapisywane na dysku, więc S3 jest obowiązkowe"
+        ]
+    problems = []
+    if not cfg["region"]:
+        problems.append("brak AWS_S3_REGION_NAME (np. eu-central-1)")
+    if bool(cfg["access"]) != bool(cfg["secret"]):
+        problems.append("ustaw razem AWS_ACCESS_KEY_ID i AWS_SECRET_ACCESS_KEY")
+    try:
+        import boto3  # noqa: F401
+    except ImportError:
+        problems.append("brak pakietu boto3 (pip install -r requirements.txt)")
+    return problems
+
+
+def validate_storage_config() -> None:
+    """Przerywa start aplikacji, gdy S3 nie jest skonfigurowane (fail fast)."""
+    problems = storage_config_problems()
+    if problems:
+        raise ImproperlyConfigured(
+            "Magazyn plików S3 jest źle skonfigurowany: " + "; ".join(problems) + "."
+        )
 
 
 def _s3_client(cfg: dict):
     try:
         import boto3
         from botocore.client import Config
-    except ImportError:
-        return None
+    except ImportError as exc:
+        raise StorageNotConfigured("Brak pakietu boto3 (pip install -r requirements.txt).") from exc
 
     client_kwargs: dict = {
         # SigV4 i regionalny endpoint, bo inaczej link trafia w us-east-1
@@ -126,16 +174,12 @@ def _s3_client(cfg: dict):
             signature_version="s3v4",
             s3={"addressing_style": "virtual"},
         ),
+        "region_name": cfg["region"],
+        "endpoint_url": f"https://s3.{cfg['region']}.amazonaws.com",
     }
     if cfg["access"] and cfg["secret"]:
         client_kwargs["aws_access_key_id"] = cfg["access"]
         client_kwargs["aws_secret_access_key"] = cfg["secret"]
-    if cfg["endpoint"]:
-        client_kwargs["endpoint_url"] = cfg["endpoint"]
-    elif cfg["region"]:
-        client_kwargs["endpoint_url"] = f"https://s3.{cfg['region']}.amazonaws.com"
-    if cfg["region"]:
-        client_kwargs["region_name"] = cfg["region"]
     return boto3.client("s3", **client_kwargs)
 
 
@@ -145,7 +189,7 @@ def _storage_ref(bucket: str, key: str) -> str:
 
 
 def parse_storage_ref(stored: str | None) -> tuple[str, str] | None:
-    """Zwraca bucket i key dla odwołania s3:// albo znanego adresu S3/MinIO."""
+    """Zwraca bucket i key dla odwołania s3:// albo adresu S3 naszego bucketa."""
     if not stored:
         return None
     stored = stored.strip()
@@ -153,23 +197,11 @@ def parse_storage_ref(stored: str | None) -> tuple[str, str] | None:
     if m:
         return m.group(1), m.group(2)
 
-    cfg = _s3_config()
+    cfg = _optional_s3_config()
     if not cfg:
         return None
 
     bucket = cfg["bucket"]
-    public = cfg["public_base"]
-    endpoint = (cfg["endpoint"] or "").rstrip("/")
-
-    if public and stored.startswith(f"{public}/"):
-        return bucket, stored[len(public) + 1 :]
-
-    # path-style: http://endpoint/bucket/key
-    if endpoint and stored.startswith(f"{endpoint}/"):
-        rest = stored[len(endpoint) + 1 :]
-        prefix = f"{bucket}/"
-        if rest.startswith(prefix):
-            return bucket, rest[len(prefix) :]
 
     # virtual-hosted: https://bucket.s3.amazonaws.com/key
     parsed = urlparse(stored)
@@ -207,7 +239,56 @@ def content_matches_extension(ext: str, content: bytes) -> bool:
     return True
 
 
+# nazwy PDF, które oznaczają skrypt, załącznik albo uruchomienie programu
+# (/OpenAction samo w sobie jest zwykłym "otwórz na stronie X", a skrypt i tak ma /JavaScript albo /JS)
+_PDF_ACTIVE_RE = re.compile(
+    rb"/(JavaScript|JS|Launch|EmbeddedFiles?)(?![^\s()<>\[\]{}/%])"
+)
+_PDF_NAME_ESCAPE_RE = re.compile(rb"#([0-9A-Fa-f]{2})")
+_PDF_STREAM_RE = re.compile(rb"stream\r?\n(.*?)endstream", re.DOTALL)
+_PDF_MAX_INFLATED = 20 * 1024 * 1024
+
+
+def _pdf_unescape_names(data: bytes) -> bytes:
+    """/J#61vaScript to to samo co /JavaScript, więc zamieniamy zapis #xx na znaki."""
+    return _PDF_NAME_ESCAPE_RE.sub(lambda m: bytes([int(m.group(1), 16)]), data)
+
+
+def pdf_active_content(content: bytes) -> str:
+    """
+    Zwraca nazwę znalezionej aktywnej treści PDF albo pusty tekst.
+    Sprawdza strukturę pliku (bez treści strumieni, żeby losowe bajty zdjęć nie dawały fałszywych trafień)
+    oraz skompresowane strumienie obiektów (/ObjStm), w których nowoczesne PDF-y chowają słowniki.
+    Ograniczenie: zaszyfrowany PDF nie jest sprawdzany w środku.
+    """
+    structure = _PDF_STREAM_RE.sub(b"stream\nendstream", content)
+    found = _PDF_ACTIVE_RE.search(_pdf_unescape_names(structure))
+    if found:
+        return found.group(0).decode("ascii", "replace")
+
+    budget = _PDF_MAX_INFLATED
+    for match in _PDF_STREAM_RE.finditer(content):
+        head = content[max(0, match.start() - 400) : match.start()]
+        if b"/ObjStm" not in head:
+            continue
+        try:
+            inflated = zlib.decompressobj().decompress(match.group(1), budget)
+        except zlib.error:
+            continue
+        budget -= len(inflated)
+        found = _PDF_ACTIVE_RE.search(_pdf_unescape_names(inflated))
+        if found:
+            return found.group(0).decode("ascii", "replace")
+        if budget <= 0:
+            break
+    return ""
+
+
 def _max_bytes(kind: str) -> int:
+    if kind == "contract":
+        return int(
+            getattr(settings, "MEDIA_CONTRACT_MAX_BYTES", DEFAULT_CONTRACT_MAX_BYTES)
+        )
     if kind == "gallery":
         return int(
             getattr(settings, "MEDIA_GALLERY_MAX_BYTES", DEFAULT_GALLERY_MAX_BYTES)
@@ -228,13 +309,17 @@ def validate_upload(uploaded_file, *, kind: str = "document") -> tuple[str, str,
     if kind == "gallery":
         allowed_mime, allowed_ext = GALLERY_ALLOWED_MIME, GALLERY_ALLOWED_EXT
         label = "zdjęć galerii"
+    elif kind == "contract":
+        allowed_mime, allowed_ext = CONTRACT_ALLOWED_MIME, CONTRACT_ALLOWED_EXT
+        label = "umów"
     else:
         allowed_mime, allowed_ext = DOCUMENT_ALLOWED_MIME, DOCUMENT_ALLOWED_EXT
         label = "dokumentów"
 
     if ext not in allowed_ext:
+        hint = " Dozwolone formaty: PDF, JPG, PNG." if kind == "contract" else ""
         raise UploadValidationError(
-            f"Niedozwolone rozszerzenie dla {label}: {ext or '(brak)'}."
+            f"Niedozwolone rozszerzenie dla {label}: {ext or '(brak)'}.{hint}"
         )
     if content_type not in allowed_mime:
         # niektórzy klienci wysyłają application/octet-stream
@@ -268,21 +353,23 @@ def validate_upload(uploaded_file, *, kind: str = "document") -> tuple[str, str,
         raise UploadValidationError(
             f"Zawartość pliku nie pasuje do rozszerzenia {ext}."
         )
+    if kind == "contract" and ext == ".pdf":
+        active = pdf_active_content(content)
+        if active:
+            raise UploadValidationError(
+                "PDF zawiera aktywną treść (skrypty, załączniki lub uruchamianie programów), "
+                f"więc nie można go przyjąć ({active}). Zapisz umowę jako zwykły PDF albo skan."
+            )
 
     return content_type[:50], ext, content
 
 
-def _upload_s3(
+def put_object(
     key: str, content: bytes, content_type: str, cache_control: str | None = None
-) -> str | None:
-    """Zapisuje plik do S3/MinIO i zwraca s3://bucket/key."""
+) -> str:
+    """Zapisuje plik w S3 i zwraca stałe odwołanie s3://bucket/key (błąd: StorageError)."""
     cfg = _s3_config()
-    if not cfg:
-        return None
-    # potrzebne są klucze albo domyślne dane dostępu (rola IAM)
     client = _s3_client(cfg)
-    if client is None:
-        return None
 
     put_kwargs: dict = {
         "Bucket": cfg["bucket"],
@@ -298,18 +385,14 @@ def _upload_s3(
 
     try:
         client.put_object(**put_kwargs)
-    except Exception:
+    except Exception as exc:
         logger.warning("S3: nie udało się zapisać %s", key, exc_info=True)
-        return None
+        raise StorageError() from exc
     return _storage_ref(cfg["bucket"], key)
 
 
 def _public_object_url(cfg: dict, key: str) -> str:
-    if cfg["public_base"]:
-        return f"{cfg['public_base']}/{key}"
-    if cfg["endpoint"]:
-        return f"{cfg['endpoint'].rstrip('/')}/{cfg['bucket']}/{key}"
-    return f"https://{cfg['bucket']}.s3.amazonaws.com/{key}"
+    return f"https://{cfg['bucket']}.s3.{cfg['region']}.amazonaws.com/{key}"
 
 
 def resolve_media_url(
@@ -320,7 +403,7 @@ def resolve_media_url(
 ) -> str | None:
     """
     Zamienia odwołanie z bazy na adres do pobrania.
-    Dla S3 (bucket prywatny) - tymczasowy link GET, a stare lokalne http(s) zostają bez zmian.
+    Dla S3 (bucket prywatny) - tymczasowy link GET, a zewnętrzne adresy http(s) zostają bez zmian.
     """
     if not stored:
         return None
@@ -331,10 +414,8 @@ def resolve_media_url(
 
     bucket, key = parsed
     cfg = _s3_config()
-    if not cfg:
-        return stored
 
-    # dev/MinIO z publicznym bucketem, opcjonalnie stały adres
+    # bucket publiczny (AWS_S3_PRIVATE=false): stały adres bez podpisu
     if not cfg["private"] and not private:
         return _public_object_url(cfg, key)
 
@@ -356,8 +437,6 @@ def resolve_media_url(
         return cached
 
     client = _s3_client(cfg)
-    if client is None:
-        return stored
 
     # przeglądarka może trzymać zdjęcie do doby
     browser_ttl = min(expires_in, 300 if private else 86_400)
@@ -392,47 +471,31 @@ def variant_ref(stored: str, width: int) -> str:
     return f"{base}_{width}.webp"
 
 
-def _local_path(stored: str) -> Path | None:
-    """Zwraca ścieżkę pliku w MEDIA_ROOT dla lokalnego odwołania."""
-    marker = "/media/"
-    idx = stored.find(marker)
-    if idx >= 0:
-        return _media_root() / stored[idx + len(marker):]
-    if not stored.startswith(("http://", "https://", "s3://")):
-        return _media_root() / stored.lstrip("/")
-    return None
-
-
 def write_stored(
     ref: str, content: bytes, content_type: str, cache_control: str | None = None
 ) -> bool:
-    """Zapisuje plik pod istniejącym odwołaniem (S3 albo lokalny MEDIA)."""
+    """Zapisuje plik pod istniejącym odwołaniem s3://… (False, gdy odwołanie nie wskazuje na S3)."""
     parsed = parse_storage_ref(ref)
-    if parsed is not None:
-        return _upload_s3(parsed[1], content, content_type, cache_control) is not None
-    dest = _local_path(ref)
-    if dest is None:
+    if parsed is None:
         return False
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(content)
+    try:
+        put_object(parsed[1], content, content_type, cache_control)
+    except StorageError:
+        return False
     return True
 
 
 def download_stored(stored: str) -> bytes | None:
-    """Pobiera zawartość pliku z S3 albo z lokalnego MEDIA (None, gdy się nie da)."""
+    """Pobiera zawartość pliku z S3 (None, gdy odwołanie jest obce albo pliku nie da się pobrać)."""
     parsed = parse_storage_ref(stored)
-    if parsed is not None:
-        cfg = _s3_config()
-        client = _s3_client(cfg) if cfg else None
-        if client is None:
-            return None
-        try:
-            return client.get_object(Bucket=parsed[0], Key=parsed[1])["Body"].read()
-        except Exception:
-            logger.warning("S3: nie udało się pobrać %s", stored, exc_info=True)
-            return None
-    path = _local_path(stored)
-    return path.read_bytes() if path and path.is_file() else None
+    if parsed is None:
+        return None
+    client = _s3_client(_s3_config())
+    try:
+        return client.get_object(Bucket=parsed[0], Key=parsed[1])["Body"].read()
+    except Exception:
+        logger.warning("S3: nie udało się pobrać %s", stored, exc_info=True)
+        return None
 
 
 def _pick_width(widths: list[int], target: int) -> int:
@@ -466,42 +529,25 @@ def delete_stored_variants(stored: str | None, variants: list[int] | None) -> No
 
 
 def delete_stored(stored: str | None) -> bool:
-    """Usuwa obiekt z S3 albo plik lokalny."""
+    """Usuwa obiekt z S3. Zewnętrzne adresy http(s) zostawia, bo nie są naszymi plikami."""
     if not stored:
         return True
 
     parsed = parse_storage_ref(stored)
-    if parsed is not None:
-        bucket, key = parsed
-        cfg = _s3_config()
-        if not cfg:
+    if parsed is None:
+        if not stored.startswith(("http://", "https://")):
+            # stare odwołanie do dysku (przed migrate_media_to_s3), nie mamy już z czego usunąć
+            logger.warning("Pominięto usuwanie nieznanego odwołania: %s", stored)
             return False
-        client = _s3_client(cfg)
-        if client is None:
-            return False
-        try:
-            client.delete_object(Bucket=bucket, Key=key)
-            return True
-        except Exception:
-            logger.warning("S3: nie udało się usunąć %s", key, exc_info=True)
-            return False
-
-    # lokalny MEDIA: pełny adres …/media/key albo sam względny
-    media_marker = "/media/"
-    idx = stored.find(media_marker)
-    if idx >= 0:
-        rel = stored[idx + len(media_marker) :]
-    elif not stored.startswith(("http://", "https://", "s3://")):
-        rel = stored.lstrip("/")
-    else:
         return True
 
-    dest = _media_root() / rel
+    bucket, key = parsed
+    client = _s3_client(_s3_config())
     try:
-        if dest.is_file():
-            dest.unlink()
+        client.delete_object(Bucket=bucket, Key=key)
         return True
-    except OSError:
+    except Exception:
+        logger.warning("S3: nie udało się usunąć %s", key, exc_info=True)
         return False
 
 
@@ -517,7 +563,8 @@ def save_upload(
     """
     Zapisuje plik i zwraca {url, name, size, mime, key}.
     Dla galerii z `watermark` zapisuje też kopię ze znakiem (`watermark_url`).
-    `url` to stałe odwołanie (s3://… albo publiczny /media/…), a nie tymczasowy link.
+    `url` to stałe odwołanie s3://bucket/key, a nie tymczasowy link.
+    `kind`: "gallery" (zdjęcia), "document" (dokumenty ofert), "contract" (tylko PDF/JPG/PNG).
     Klucz: tenants/{schema}/{folder}/{uuid}{ext}.
     """
     content_type, ext, content = validate_upload(uploaded_file, kind=kind)
@@ -537,12 +584,7 @@ def save_upload(
     key = f"tenants/{schema}/{folder}/{uuid.uuid4().hex}{ext}"
 
     cache_control = IMMUTABLE_CACHE if kind == "gallery" else None
-    storage_url = _upload_s3(key, content, content_type, cache_control)
-    if not storage_url:
-        dest = _media_root() / key
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(content)
-        storage_url = f"{_public_base(request)}/{key}"
+    storage_url = put_object(key, content, content_type, cache_control)
 
     for width, data in variants.items():
         write_stored(variant_ref(storage_url, width), data, "image/webp", IMMUTABLE_CACHE)

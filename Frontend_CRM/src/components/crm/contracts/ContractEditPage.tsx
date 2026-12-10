@@ -13,7 +13,7 @@ import {
   type ContractFormErrors,
   type ContractFormState,
 } from "@/components/crm/contracts/ContractForm";
-import { ContractFileLink } from "@/components/crm/contracts/ContractFileLink";
+import { ContractFileLink, ContractFileMeta } from "@/components/crm/contracts/ContractFileLink";
 import { ContractStatusWorkflow } from "@/components/crm/contracts/ContractStatusWorkflow";
 import { FileText, Loader2, Save, Trash2, User } from "@/components/crm/icons";
 import {
@@ -87,6 +87,9 @@ export function ContractEditPage({ contractId }: ContractEditProps) {
     };
   }, [contractId]);
 
+  const fileLocked =
+    contract?.status === "completed" || contract?.status === "cancelled";
+
   async function handleSave() {
     const nextErrors = validateContractForm(form);
     setErrors(nextErrors);
@@ -94,7 +97,7 @@ export function ContractEditPage({ contractId }: ContractEditProps) {
     setSaving(true);
     try {
       let updated = await updateContract(contractId, contractFormToBody(form));
-      if (form.file) updated = await uploadContractFile(contractId, form.file);
+      if (form.file && !fileLocked) updated = await uploadContractFile(contractId, form.file);
       setContract(updated);
       setForm(formFromContract(updated));
       success("Zapisano", "Dane umowy zaktualizowane.");
@@ -215,11 +218,13 @@ export function ContractEditPage({ contractId }: ContractEditProps) {
             </Link>
           </p>
         ) : null}
+        <ContractFileMeta contract={contract} />
         <ContractForm
           value={form}
           onChange={setForm}
           agents={agents}
           currentFileName={contract.file_name}
+          fileLocked={fileLocked}
           errors={errors}
           disabled={saving}
         />

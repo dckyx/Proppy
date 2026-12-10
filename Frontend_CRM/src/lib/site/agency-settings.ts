@@ -1,4 +1,5 @@
 /** Poprawianie ustawień biura z API (motyw, SEO) */
+import { resolveSiteStyle, type SiteStyleId } from "@/lib/site/site-styles";
 import type {
   AgencyPublicProfile,
   AgencySeoMetadata,
@@ -30,6 +31,7 @@ export type NormalizedTheme = {
   favicon_url: string | null;
   font_heading: string | null;
   font_body: string | null;
+  site_style: SiteStyleId;
 };
 
 export type NormalizedSeo = {
@@ -55,6 +57,7 @@ export function normalizeTheme(
     favicon_url: raw?.favicon_url ?? null,
     font_heading: raw?.font_heading ?? null,
     font_body: raw?.font_body ?? null,
+    site_style: resolveSiteStyle(raw?.site_style),
   };
 }
 

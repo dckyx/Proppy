@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from apps.public.agencies.domains import is_platform_host, verification_record, verify_domain
 from apps.public.agencies.models import Agency, Domain, PlatformAuditLog, PlatformPasskey, PlatformSettings
 from apps.public.agencies.provision import (
     login_url_for,
@@ -54,6 +55,18 @@ def _counts(agency: Agency) -> dict:
         return {"users": None, "properties": None}
 
 
+def _domain_row(d: Domain) -> dict:
+    custom = not is_platform_host(d.domain)
+    return {
+        "id": d.id,
+        "domain": d.domain,
+        "is_primary": d.is_primary,
+        # domeny platformy są zawsze opublikowane, a domena klienta po potwierdzeniu rekordu TXT
+        "verified": (not custom) or d.verified_at is not None,
+        "verification": verification_record(d) if custom and d.verified_at is None else None,
+    }
+
+
 def _agency_row(agency: Agency, domains, *, with_counts: bool = True) -> dict:
     ordered = sorted(domains, key=lambda d: (not d.is_primary, d.domain))
     return {
@@ -66,7 +79,7 @@ def _agency_row(agency: Agency, domains, *, with_counts: bool = True) -> dict:
         "state": _agency_state(agency),
         "is_demo": agency.is_demo,
         "created_on": agency.created_at.date().isoformat() if agency.created_at else None,
-        "domains": [{"id": d.id, "domain": d.domain, "is_primary": d.is_primary} for d in ordered],
+        "domains": [_domain_row(d) for d in ordered],
         "primary_domain": ordered[0].domain if ordered else None,
         "stats": _counts(agency) if with_counts else {},
     }
@@ -221,7 +234,8 @@ class DomainListView(AdminView):
         err = validate_domain(host)
         if err:
             return Response({"detail": err}, status=400)
-        make_primary = bool(request.data.get("is_primary"))
+        # główna może być tylko domena opublikowana, a nowa domena klienta czeka na potwierdzenie TXT
+        make_primary = bool(request.data.get("is_primary")) and is_platform_host(host)
         with transaction.atomic():
             if make_primary:
                 Domain.objects.filter(tenant=agency).update(is_primary=False)
@@ -229,9 +243,24 @@ class DomainListView(AdminView):
                 domain=host,
                 tenant=agency,
                 is_primary=make_primary or not Domain.objects.filter(tenant=agency).exists(),
+                verified_at=timezone.now() if is_platform_host(host) else None,
             )
         _audit(request, "domain_added", agency.name, host)
         return Response(_one(agency), status=status.HTTP_201_CREATED)
+
+
+class DomainVerifyView(AdminView):
+    """Sprawdza rekord TXT domeny klienta. Po potwierdzeniu strona zaczyna działać pod tą domeną."""
+
+    def post(self, request, pk: int, domain_id: int):
+        domain = Domain.objects.filter(pk=domain_id, tenant_id=pk).select_related("tenant").first()
+        if domain is None:
+            return Response(status=404)
+        ok, message = verify_domain(domain)
+        if not ok:
+            return Response({"detail": message, "verification": verification_record(domain)}, status=400)
+        _audit(request, "domain_verified", domain.tenant.name, domain.domain)
+        return Response(_one(domain.tenant))
 
 
 class DomainDetailView(AdminView):
@@ -239,6 +268,11 @@ class DomainDetailView(AdminView):
         domain = Domain.objects.filter(pk=domain_id, tenant_id=pk).first()
         if domain is None:
             return Response(status=404)
+        if not is_platform_host(domain.domain) and domain.verified_at is None:
+            return Response(
+                {"detail": "Najpierw potwierdź własność domeny (rekord TXT), potem ustaw ją jako główną."},
+                status=400,
+            )
         with transaction.atomic():
             Domain.objects.filter(tenant_id=pk).update(is_primary=False)
             domain.is_primary = True
@@ -265,7 +299,7 @@ class DomainDetailView(AdminView):
         return Response(_one(tenant))
 
 
-SETTINGS_FIELDS = ("signups_enabled", "max_agencies", "support_email", "dns_target")
+SETTINGS_FIELDS = ("signups_enabled", "max_agencies", "support_email", "dns_target", "robots_txt_template")
 
 
 def _settings_dict(cfg: PlatformSettings) -> dict:
@@ -290,6 +324,11 @@ class SettingsView(AdminView):
             cfg.support_email = str(data["support_email"] or "").strip()[:254]
         if "dns_target" in data:
             cfg.dns_target = str(data["dns_target"] or "").strip()[:255]
+        if "robots_txt_template" in data:
+            template = str(data["robots_txt_template"] or "")
+            if len(template) > 4000:
+                return Response({"detail": "Szablon robots.txt może mieć najwyżej 4000 znaków."}, status=400)
+            cfg.robots_txt_template = template
         cfg.save()
         _audit(request, "settings_changed")
         return Response(_settings_dict(cfg))
@@ -527,6 +566,12 @@ class AgencyEnterView(AdminView):
         agency = _tenant_agencies().filter(pk=pk, deleted_at__isnull=True).first()
         if agency is None:
             return Response(status=404)
+        if agency.suspended_at:
+            # zawieszone biuro i tak odrzuci wymianę kodu, więc nie wydajemy go na darmo
+            return Response(
+                {"detail": "Biuro jest zawieszone. Najpierw je wznów.", "code": "suspended"},
+                status=409,
+            )
         host = (
             Domain.objects.filter(tenant=agency, is_primary=True).first()
             or Domain.objects.filter(tenant=agency).first()

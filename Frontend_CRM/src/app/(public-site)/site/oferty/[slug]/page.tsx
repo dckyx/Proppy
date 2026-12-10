@@ -159,7 +159,10 @@ export default async function PublicPropertyDetailPage({ params }: Props) {
             <h2 className="font-heading text-xl font-semibold text-primary">
               {pd("description")}
             </h2>
-            <PropertyDescriptionHtml description={property.description || ""} />
+            <PropertyDescriptionHtml
+              description={property.description || ""}
+              emptyLabel={t("public.noDescription")}
+            />
           </section>
 
           <section>

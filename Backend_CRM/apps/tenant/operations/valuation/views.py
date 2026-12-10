@@ -7,7 +7,7 @@ import threading
 
 from django.conf import settings
 from django.db import connection
-from django.http import FileResponse
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
@@ -15,7 +15,8 @@ from rest_framework.views import APIView
 
 from apps.tenant.operations.valuation.serializers import ValuationSerializer
 from apps.tenant.operations.models import ValuationRecord
-from apps.tenant.operations.valuation.pdf import pdf_filename, valuation_pdf_path
+from apps.tenant.operations.valuation.pdf import pdf_filename
+from apps.tenant.properties.storage import download_stored
 from apps.tenant.operations.tasks import run_valuation_job
 from apps.tenant.properties.models import Property
 from apps.tenant.properties.property_views import crm_property_queryset
@@ -119,11 +120,11 @@ class ValuationPdfView(CrmAuthMixin, APIView):
         if not record or not record.pdf_url:
             return Response({"detail": "Raport nie jest jeszcze gotowy."}, status=404)
 
-        path = valuation_pdf_path(_schema_name(), record.property_id, record.pk)
-        if not path.exists():
+        content = download_stored(record.pdf_url)
+        if content is None:
             return Response({"detail": "Nie znaleziono pliku raportu."}, status=404)
 
-        response = FileResponse(path.open("rb"), content_type="application/pdf")
+        response = HttpResponse(content, content_type="application/pdf")
         name = pdf_filename(
             "wycena", record.property.owner, timezone.localtime(record.calculation_date)
         )

@@ -1,10 +1,37 @@
 /** Zakładka "Akcje" w panelu biura */
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { Copy, ExternalLink } from "lucide-react";
 import { call, type Agency } from "@/lib/platform/platform-admin";
+import { tenantCrmUrl } from "@/lib/platform/platform";
 import { useAdmin } from "../context";
 import { Button, dateTime, useConfirm, useToast } from "../ui";
+
+/** Kopiuje tekst do schowka; gdy API schowka jest niedostępne, używa starszej metody z ukrytym polem */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // przechodzimy do metody zapasowej
+  }
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.appendChild(field);
+  field.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(field);
+  }
+}
 
 export function ActionsTab({
   agency,
@@ -32,29 +59,54 @@ export function ActionsTab({
       {agency.state !== "deleted" ? (
         <ActionRow
           title="Wejdź do CRM biura"
-          text="Logujesz się jako SUPERUSER z uprawnieniami administratora biura. Konto jest ukryte w zespole, jego danych nie można zmieniać, a każde wejście trafia do dziennika zdarzeń."
+          text={
+            agency.state === "suspended"
+              ? "Biuro jest zawieszone, więc wejście do CRM jest wyłączone. Najpierw wznów biuro."
+              : undefined
+          }
         >
-          <Button
-            variant="primary"
-            onClick={async () => {
-              // kartę otwieramy od razu (po kliknięciu), bo po await przeglądarka blokuje wyskakujące okna
-              const tab = window.open("about:blank", "_blank");
-              try {
-                const res = await call<{ url: string }>(
-                  "POST",
-                  `agencies/${agency.id}/enter`,
-                  {},
+          <div className="flex shrink-0 gap-2">
+            <Button
+              onClick={async () => {
+                const url = tenantCrmUrl(
+                  agency.primary_domain,
+                  agency.schema_name,
                 );
-                if (tab) tab.location.href = res.url;
-                else window.location.href = res.url;
-              } catch (err) {
-                tab?.close();
-                fail(err);
-              }
-            }}
-          >
-            <ExternalLink className="h-4 w-4" /> Wejdź
-          </Button>
+                if (await copyText(url)) toast.ok("Skopiowano link do CRM.");
+                else
+                  fail(
+                    new Error(
+                      "Nie udało się skopiować linku. Skopiuj go ręcznie: " +
+                        url,
+                    ),
+                  );
+              }}
+            >
+              <Copy className="h-4 w-4" /> Kopiuj link do CRM
+            </Button>
+            <Button
+              variant="primary"
+              disabled={agency.state === "suspended"}
+              onClick={async () => {
+                // kartę otwieramy od razu (po kliknięciu), bo po await przeglądarka blokuje wyskakujące okna
+                const tab = window.open("about:blank", "_blank");
+                try {
+                  const res = await call<{ url: string }>(
+                    "POST",
+                    `agencies/${agency.id}/enter`,
+                    {},
+                  );
+                  if (tab) tab.location.href = res.url;
+                  else window.location.href = res.url;
+                } catch (err) {
+                  tab?.close();
+                  fail(err);
+                }
+              }}
+            >
+              <ExternalLink className="h-4 w-4" /> Wejdź do CRM
+            </Button>
+          </div>
         </ActionRow>
       ) : null}
       {agency.state === "deleted" ? (
@@ -151,14 +203,14 @@ function ActionRow({
   children,
 }: {
   title: string;
-  text: string;
+  text?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-4 rounded-xl border border-stone-200 p-4 dark:border-white/10">
       <div>
         <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-stone-500">{text}</p>
+        {text ? <p className="text-xs text-stone-500">{text}</p> : null}
       </div>
       {children}
     </div>

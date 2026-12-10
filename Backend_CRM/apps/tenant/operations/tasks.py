@@ -222,7 +222,7 @@ def _execute_valuation(
         logos=logos,
         market=market,
     )
-    save_valuation_pdf(schema_name, prop.id, record.id, report)
+    pdf_ref = save_valuation_pdf(schema_name, prop.id, record.id, report)
 
     record.average_market_price_m2 = avg
     record.lowest_market_price = low
@@ -230,7 +230,7 @@ def _execute_valuation(
     record.median_price_m2 = median
     record.sample_size = sample_size
     record.radius_m = radius
-    record.pdf_url = f"valuations/{schema_name}/{prop.id}/valuation_{record.id}.pdf"
+    record.pdf_url = pdf_ref
     record.job_status = "succeeded"
     record.currency = "PLN"
     record.source = source

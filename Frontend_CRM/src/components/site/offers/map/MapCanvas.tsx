@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { translate, type Locale } from "@/lib/i18n";
 import {
   AREA_FILL,
   EASE,
@@ -20,6 +21,7 @@ type MapCanvasProps = {
   radiusKm: number;
   fitToken: string;
   onPick: (lat: number, lng: number) => void;
+  locale: Locale;
 };
 
 export function MapCanvas({
@@ -28,6 +30,7 @@ export function MapCanvas({
   radiusKm,
   fitToken,
   onPick,
+  locale,
 }: MapCanvasProps) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
@@ -152,7 +155,7 @@ export function MapCanvas({
         opacity: 1,
         zIndexOffset: p.inRadius ? 200 : 50,
       });
-      m.bindPopup(popupHtml(p), {
+      m.bindPopup(popupHtml(p, locale), {
         maxWidth: 280,
         minWidth: 240,
         offset: [0, -6],
@@ -167,7 +170,7 @@ export function MapCanvas({
       });
       m.addTo(layer);
     }
-  }, [ready, points]);
+  }, [ready, points, locale]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -209,7 +212,7 @@ export function MapCanvas({
             transition={{ duration: 0.35, ease: EASE }}
             className="pointer-events-none absolute inset-0 z-[500] flex items-center justify-center bg-muted text-sm text-foreground/50"
           >
-            Ładowanie mapy…
+            {translate(locale, "public.map.loading")}
           </motion.div>
         ) : null}
       </AnimatePresence>

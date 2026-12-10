@@ -2,7 +2,11 @@
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { AUTH_COOKIES, PLATFORM_ADMIN_PATH, ROOT_DOMAIN } from "@/lib/core/config";
+import {
+  AUTH_COOKIES,
+  PLATFORM_ADMIN_PATH,
+  ROOT_DOMAIN,
+} from "@/lib/core/config";
 import { setAuthCookies } from "@/lib/auth/cookies";
 import { refreshAccessToken } from "@/lib/auth/silent-refresh";
 import { parseHost, TENANT_HEADERS } from "@/lib/core/host";
@@ -62,8 +66,20 @@ function isCrmPath(path: string): boolean {
   return /^\/(crm|panel|app|api\/crm)(\/|$)/.test(path);
 }
 
+/** Panel CRM i jego API nie mogą trafić do wyszukiwarek, niezależnie od robots.txt */
+function hideCrmFromSearch(request: NextRequest, response: NextResponse) {
+  if (isCrmPath(request.nextUrl.pathname)) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+  return response;
+}
+
 /** Token dostępu żyje krótko */
 export async function proxy(request: NextRequest) {
+  return hideCrmFromSearch(request, await handle(request));
+}
+
+async function handle(request: NextRequest) {
   const host = request.headers.get("host") ?? ROOT_DOMAIN;
   const path = request.nextUrl.pathname;
   const tenant = parseHost(host, ROOT_DOMAIN);

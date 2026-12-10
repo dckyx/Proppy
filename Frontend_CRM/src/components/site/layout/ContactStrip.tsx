@@ -14,7 +14,7 @@ export function ContactStrip({ agency }: ContactStripProps) {
   if (!phone && !email) return null;
 
   return (
-    <div className="bg-primary text-background/85">
+    <div className="site-strip bg-primary text-background/85">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-1.5 text-xs sm:px-6">
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
           {phone ? (

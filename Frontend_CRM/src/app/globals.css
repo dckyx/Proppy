@@ -313,3 +313,275 @@ textarea:focus-visible {
   & .text-rose-800 { color: #fda4af; }
   & .text-slate-700 { color: #cbd5e1; }
 }
+
+/*
+ * Style wizytówki biura (`data-site-style` na powłoce strony, patrz lib/site/site-styles.ts).
+ * Styl "classic" to wygląd domyślny, więc nie ma własnych reguł. Pozostałe style zmieniają
+ * układ nagłówka, jasność hero i stopki, kształt przycisków i kart oraz typografię.
+ * Reguły są poza warstwami Tailwinda, więc wygrywają z klasami narzędziowymi w komponentach.
+ * Znaczniki: site-header(-bar), site-nav(-link/-pill), site-btn, site-card, site-section,
+ * site-strip (pasek kontaktowy), site-footer.
+ *
+ * Odwracanie zmiennych: komponenty piszą text-background na ciemnych blokach (hero, stopka).
+ * Zamiana --agency-background i --agency-primary w obrębie bloku robi z niego blok jasny
+ * albo ciemny bez ruszania komponentów.
+ */
+
+/* wspólne: płaski, pełnoszerokie nagłówek (magazyn, minimalistyczny) */
+:is([data-site-style="editorial"], [data-site-style="minimal"]) {
+  & .site-header {
+    padding: 0;
+  }
+  & .site-header-bar {
+    max-width: none;
+    border-radius: 0;
+    border-width: 0 0 1px;
+    box-shadow: none;
+  }
+  & .site-header-bar > div:first-child {
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+  & .site-nav {
+    background: transparent;
+    padding: 0;
+    gap: 0.25rem;
+  }
+  & .site-nav-link {
+    border-radius: 0;
+  }
+  & .site-nav-pill {
+    inset: auto 0.75rem 0.125rem;
+    height: 2px;
+    border-radius: 0;
+    background: var(--agency-accent);
+    box-shadow: none;
+  }
+}
+
+/* wspólne: jasne hero, pasek kontaktowy i stopka (magazyn, minimalistyczny) */
+:is([data-site-style="editorial"], [data-site-style="minimal"]) {
+  & :is(.site-footer, .site-strip, .site-section[class*="from-primary"], .site-section[class~="bg-secondary"]) {
+    --agency-background: var(--agency-foreground);
+    --agency-primary: color-mix(in srgb, var(--agency-foreground) 6%, #fff);
+    --agency-secondary: color-mix(in srgb, var(--agency-foreground) 11%, #fff);
+  }
+  & :is(.site-section[class*="from-primary"], .site-section[class~="bg-secondary"]) .blur-3xl {
+    display: none;
+  }
+}
+
+/*
+ * Jasne hero, stopka i pasek (magazyn, minimalistyczny, szklany): przycisk i podpisy nie zależą
+ * od koloru akcentu, tylko od koloru tekstu strony, więc każda paleta daje czytelny kontrast.
+ */
+:is([data-site-style="editorial"], [data-site-style="minimal"], [data-site-style="glass"]) {
+  & :is(.site-section[class*="from-primary"], .site-section[class~="bg-secondary"]) .site-btn[class~="bg-accent"] {
+    background: var(--agency-foreground);
+    color: #fff;
+  }
+  & :is(.site-section[class*="from-primary"], .site-section[class~="bg-secondary"], .site-footer) .text-accent {
+    color: color-mix(in srgb, var(--agency-foreground) 62%, transparent);
+  }
+}
+
+/* ---------- Magazyn: układ gazetowy, nagłówek z logo na środku ---------- */
+[data-site-style="editorial"] {
+  & .font-heading {
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  & .site-header-bar {
+    border-bottom: 3px double var(--agency-primary);
+    background: var(--agency-background);
+    backdrop-filter: none;
+  }
+  & .site-nav-link {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  & .site-btn {
+    border-radius: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.75rem;
+  }
+  & .site-card {
+    border-radius: 0;
+    border-width: 0 0 1px;
+    border-color: color-mix(in srgb, var(--agency-primary) 35%, transparent);
+    background: transparent;
+    box-shadow: none;
+  }
+  & .site-card:hover {
+    translate: none;
+    box-shadow: none;
+    border-color: var(--agency-accent);
+  }
+  & .site-section {
+    border-radius: 0;
+  }
+  & :is(.site-section[class*="from-primary"], .site-section[class~="bg-secondary"]) {
+    border-width: 3px 0;
+    border-style: double;
+    border-color: var(--agency-foreground);
+    padding-block: 3.5rem;
+  }
+  & .site-strip {
+    border-bottom: 1px solid color-mix(in srgb, var(--agency-foreground) 18%, transparent);
+  }
+  & .site-footer {
+    border-top: 4px double var(--agency-foreground);
+  }
+}
+@media (min-width: 48rem) {
+  [data-site-style="editorial"] .site-header-bar > div:first-child {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    height: 4.5rem;
+  }
+  [data-site-style="editorial"] .site-header-bar > div:first-child > a {
+    order: 2;
+    justify-self: center;
+  }
+  [data-site-style="editorial"] .site-header-bar > div:first-child > nav {
+    order: 1;
+    justify-self: start;
+  }
+  [data-site-style="editorial"] .site-header-bar > div:first-child > div {
+    order: 3;
+    justify-self: end;
+  }
+}
+
+/* ---------- Minimalistyczny: jasno, cienko, nawigacja przy prawej krawędzi ---------- */
+[data-site-style="minimal"] {
+  & .font-heading {
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  & .site-header-bar {
+    border-color: color-mix(in srgb, var(--agency-primary) 10%, transparent);
+    background: color-mix(in srgb, var(--agency-background) 88%, transparent);
+  }
+  & .site-nav-link {
+    font-weight: 400;
+  }
+  & .site-nav-pill {
+    background: color-mix(in srgb, var(--agency-primary) 55%, transparent);
+    height: 1px;
+  }
+  & .site-btn {
+    border-radius: 0.375rem;
+    font-weight: 500;
+    box-shadow: none;
+  }
+  & .site-card {
+    border-color: color-mix(in srgb, var(--agency-primary) 9%, transparent);
+    box-shadow: none;
+  }
+  & .site-card:hover {
+    translate: none;
+    box-shadow: none;
+    border-color: color-mix(in srgb, var(--agency-primary) 30%, transparent);
+  }
+  & :is(.site-section[class*="from-primary"], .site-section[class~="bg-secondary"]) {
+    border: 1px solid color-mix(in srgb, var(--agency-foreground) 10%, transparent);
+    padding-block: 4rem;
+  }
+  & .site-strip {
+    border-bottom: 1px solid color-mix(in srgb, var(--agency-foreground) 10%, transparent);
+  }
+  & .site-footer {
+    border-top: 1px solid color-mix(in srgb, var(--agency-foreground) 14%, transparent);
+  }
+}
+@media (min-width: 48rem) {
+  [data-site-style="minimal"] .site-nav {
+    margin-left: auto;
+    margin-right: 1rem;
+  }
+}
+
+/* ---------- Szklany: półprzezroczyste panele na tle z gradientem ---------- */
+[data-site-style="glass"] {
+  background-image:
+    radial-gradient(52rem 34rem at 8% -8%, color-mix(in srgb, var(--agency-accent) 26%, transparent), transparent 70%),
+    radial-gradient(46rem 32rem at 100% 12%, color-mix(in srgb, var(--agency-secondary) 16%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 40% 105%, color-mix(in srgb, var(--agency-accent) 16%, transparent), transparent 70%);
+  background-repeat: no-repeat;
+
+  & .font-heading {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  & .site-header-bar {
+    border-radius: 1.5rem;
+    border-color: rgb(255 255 255 / 0.65);
+    background: color-mix(in srgb, #fff 45%, transparent);
+    backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: 0 12px 32px -16px color-mix(in srgb, var(--agency-primary) 40%, transparent);
+  }
+  & .site-nav {
+    background: color-mix(in srgb, #fff 40%, transparent);
+  }
+  & .site-nav-pill {
+    background: #fff;
+  }
+  & .site-btn {
+    border-radius: 999px;
+    box-shadow:
+      0 8px 20px -8px color-mix(in srgb, var(--agency-primary) 50%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.25);
+  }
+  /* panele: karty oraz bloki bez własnego tła */
+  & .site-card,
+  & .site-section[class*="bg-primary/"] {
+    border-radius: 1.5rem;
+    border: 1px solid rgb(255 255 255 / 0.7);
+    background: color-mix(in srgb, #fff 52%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: 0 14px 36px -20px color-mix(in srgb, var(--agency-primary) 45%, transparent);
+  }
+  & .site-card:hover {
+    translate: 0 -3px;
+    background: color-mix(in srgb, #fff 70%, transparent);
+    box-shadow: 0 20px 44px -22px color-mix(in srgb, var(--agency-primary) 55%, transparent);
+  }
+  /* hero: jasne, matowe szkło z kolorową poświatą; tekst w kolorze tekstu strony */
+  & :is(.site-section[class*="from-primary"], .site-section[class~="bg-secondary"]) {
+    --agency-background: var(--agency-foreground);
+    border-radius: 1.75rem;
+    border: 1px solid rgb(255 255 255 / 0.75);
+    background-image:
+      radial-gradient(30rem 18rem at 85% 0%, color-mix(in srgb, var(--agency-accent) 50%, #fff), transparent 70%),
+      linear-gradient(135deg, color-mix(in srgb, var(--agency-accent) 32%, #fff), color-mix(in srgb, var(--agency-accent) 10%, #fff));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.8),
+      0 30px 60px -34px color-mix(in srgb, var(--agency-primary) 55%, transparent);
+  }
+  & :is(.site-section[class*="from-primary"], .site-section[class~="bg-secondary"]) .blur-3xl {
+    display: none;
+  }
+  /* stopka i pasek kontaktowy jako jasne, półprzezroczyste powierzchnie */
+  & :is(.site-footer, .site-strip) {
+    --agency-background: var(--agency-foreground);
+    --agency-primary: color-mix(in srgb, #fff 55%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  & .site-strip {
+    border-bottom: 1px solid rgb(255 255 255 / 0.7);
+  }
+  & .site-footer {
+    border-radius: 2rem 2rem 0 0;
+    border-top: 1px solid rgb(255 255 255 / 0.8);
+  }
+}
+
+/* wąskie ekrany */
+@media (max-width: 40rem) {
+  [data-site-style="editorial"] .site-btn {
+    letter-spacing: 0.08em;
+  }
+}

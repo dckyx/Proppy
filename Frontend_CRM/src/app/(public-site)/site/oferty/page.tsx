@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { renderEditableSitePage } from "@/components/site/editor/EditableSitePage";
+import { getServerLocale } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 import { agencyMeta } from "@/lib/site/seo";
 import { getAgency } from "@/lib/site/tenant";
 
@@ -12,11 +14,12 @@ type Props = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getAgency();
-  if (!tenant) return { title: "Oferty" };
+  const title = translate(await getServerLocale(), "public.nav.offers");
+  if (!tenant) return { title };
   return agencyMeta({
     agency: tenant.agency,
     host: tenant.host,
-    title: "Oferty",
+    title,
     path: "/oferty",
   });
 }

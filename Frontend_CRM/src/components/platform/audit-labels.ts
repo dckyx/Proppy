@@ -88,6 +88,11 @@ export const AUDIT: Record<
     tone: "green",
   },
   domain_added: { label: "Dodano domenę", group: "domain", tone: "green" },
+  domain_verified: {
+    label: "Potwierdzono własność domeny",
+    group: "domain",
+    tone: "green",
+  },
   domain_primary: {
     label: "Zmieniono domenę główną",
     group: "domain",

@@ -39,7 +39,16 @@ export function LeadForm({ propertyId, propertyTitle }: LeadFormProps) {
       message,
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? t("public.lead.formError"));
+      // komunikaty schematu są po polsku, więc mapujemy je na klucze słownika
+      const known: Record<string, string> = {
+        "Podaj imię i nazwisko": "public.lead.errName",
+        "Podaj prawidłowy e-mail": "public.lead.errEmail",
+        "Podaj e-mail lub telefon": "public.lead.errContact",
+      };
+      const msg = parsed.error.issues[0]?.message;
+      setError(
+        msg ? (known[msg] ? t(known[msg]) : msg) : t("public.lead.formError"),
+      );
       return;
     }
 
@@ -173,7 +182,7 @@ export function LeadForm({ propertyId, propertyTitle }: LeadFormProps) {
         type="submit"
         disabled={pending || (Boolean(TURNSTILE_SITE_KEY) && !captcha)}
         aria-disabled={pending}
-        className="w-full rounded-agency bg-primary px-4 py-3 text-sm font-medium text-background transition hover:bg-secondary disabled:opacity-60"
+        className="site-btn w-full rounded-agency bg-primary px-4 py-3 text-sm font-medium text-background transition hover:bg-secondary disabled:opacity-60"
       >
         {pending ? t("public.lead.sending") : t("public.lead.submit")}
       </button>

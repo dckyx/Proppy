@@ -94,6 +94,12 @@ class AgencyPublicView(APIView):
                 "site_layout": getattr(tenant, "site_layout", None) or {},
                 "listing": public_flags(getattr(tenant, "listing_settings", None)),
                 "is_demo": bool(getattr(tenant, "is_demo", False)),
+                # false: biuro demonstracyjne, zawieszone albo usunięte (strona dostaje noindex)
+                "indexable": not (
+                    getattr(tenant, "is_demo", False)
+                    or getattr(tenant, "suspended_at", None)
+                    or getattr(tenant, "deleted_at", None)
+                ),
                 # domena klienta: główny adres strony i lista do czyszczenia cache
                 "canonical_host": canonical_domain(tenant),
                 "custom_domains": custom_domains(tenant),

@@ -33,6 +33,11 @@ const ACTION_STYLE: Record<string, { label: string; tone: BadgeTone }> = {
   update: { label: "Zmiana", tone: "info" },
   delete: { label: "Usunięcie", tone: "danger" },
   restore: { label: "Przywrócenie", tone: "warning" },
+  file_upload: { label: "Wgranie pliku", tone: "success" },
+  file_replace: { label: "Podmiana pliku", tone: "warning" },
+  file_download: { label: "Pobranie / podgląd pliku", tone: "neutral" },
+  file_delete: { label: "Usunięcie pliku", tone: "danger" },
+  file_retained: { label: "Plik zachowany po usunięciu umowy", tone: "warning" },
 };
 
 type Change = { field: string; before: unknown; after: unknown };

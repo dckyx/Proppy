@@ -1,4 +1,4 @@
-"""Raport PDF z wyceny rynkowej (reportlab) i zapis pliku w MEDIA."""
+"""Raport PDF z wyceny rynkowej (reportlab) i zapis pliku w S3."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from pathlib import Path
 
 from PIL import Image as PilImage
 
-from django.conf import settings
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
@@ -602,22 +601,16 @@ def build_valuation_pdf(report: dict) -> bytes:
     return _scrub(buffer.getvalue())
 
 
-def valuation_pdf_path(schema_name: str, property_id: int, valuation_id: int) -> Path:
-    """Zwraca ścieżkę, pod którą leży plik raportu."""
-    return (
-        Path(settings.MEDIA_ROOT)
-        / "valuations"
-        / schema_name
-        / str(property_id)
-        / f"valuation_{valuation_id}.pdf"
-    )
+def valuation_pdf_key(schema_name: str, property_id: int, valuation_id: int) -> str:
+    """Zwraca klucz w S3, pod którym leży raport (jak reszta plików: tenants/{schemat}/…)."""
+    return f"tenants/{schema_name}/valuations/{property_id}/valuation_{valuation_id}.pdf"
 
 
 def save_valuation_pdf(
     schema_name: str, property_id: int, valuation_id: int, report: dict
-) -> Path:
-    """Zapisuje raport PDF na dysku i zwraca ścieżkę do pliku."""
-    path = valuation_pdf_path(schema_name, property_id, valuation_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(build_valuation_pdf(report))
-    return path
+) -> str:
+    """Zapisuje raport PDF w S3 i zwraca stałe odwołanie s3://bucket/key."""
+    from apps.tenant.properties.storage import put_object
+
+    key = valuation_pdf_key(schema_name, property_id, valuation_id)
+    return put_object(key, build_valuation_pdf(report), "application/pdf")

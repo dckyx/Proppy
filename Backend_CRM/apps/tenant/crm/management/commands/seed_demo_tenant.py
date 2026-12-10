@@ -74,6 +74,22 @@ def _email(prefix: str, i: int) -> str:
     return f"{prefix}.{i}@seed.hobby-housing.local"
 
 
+def _home_address() -> dict[str, str]:
+    """Przykładowy adres zamieszkania klienta w osobnych polach."""
+    city = RNG.choice([WAW, BIA])
+    _, _, _, streets = RNG.choice(city)
+    code = "00" if city is WAW else "15"
+    number = str(RNG.randint(1, 119))
+    if RNG.random() < 0.3:
+        number += RNG.choice(["A", "B", f"/{RNG.randint(1, 60)}"])
+    return {
+        "address_city": "Warszawa" if city is WAW else "Białystok",
+        "address_postal_code": f"{code}-{RNG.randint(100, 999)}",
+        "address_street": RNG.choice(streets),
+        "address_house_number": number,
+    }
+
+
 def _phone() -> str:
     return f"+48{RNG.randint(500, 799)}{RNG.randint(100000, 999999)}"
 
@@ -206,6 +222,7 @@ class Command(BaseCommand):
                 last_name=last,
                 email=_email(role, i + RNG.randint(100, 999)),
                 phone=_phone(),
+                **_home_address(),
                 is_buyer=is_buyer,
                 is_seller=is_seller,
                 status=RNG.choice(["lead", "active", "active", "active"]),

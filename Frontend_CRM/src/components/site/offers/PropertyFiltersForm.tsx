@@ -284,7 +284,7 @@ export function PropertyFiltersForm({
             {t("public.filters.sidebarTitle")}
           </h3>
           <p className="mt-0.5 text-[11px] text-foreground/45">
-            Zmiany widać od razu na mapie i liście.
+            {t("public.filters.liveHint")}
           </p>
         </div>
         {fields}

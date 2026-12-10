@@ -2,7 +2,15 @@
 
 const BASE = "/api/platform-admin";
 
-export type Domain = { id: number; domain: string; is_primary: boolean };
+export type DomainVerification = { type: "TXT"; name: string; value: string };
+export type Domain = {
+  id: number;
+  domain: string;
+  is_primary: boolean;
+  /** domena klienta działa dopiero po potwierdzeniu rekordu TXT */
+  verified: boolean;
+  verification: DomainVerification | null;
+};
 export type Agency = {
   id: number;
   name: string;
@@ -61,6 +69,7 @@ export type PlatformSettings = {
   max_agencies: number;
   support_email: string;
   dns_target: string;
+  robots_txt_template: string;
 };
 export type Passkey = {
   id: number;
@@ -129,7 +138,6 @@ export async function call<T>(
   }
   return data as T;
 }
-
 
 const fromB64 = (value: string): ArrayBuffer => {
   const pad = "=".repeat((4 - (value.length % 4)) % 4);

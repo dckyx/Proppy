@@ -1,3 +1,5 @@
+import secrets
+
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import models
 from django_tenants.models import DomainMixin, TenantMixin
@@ -26,8 +28,15 @@ class Agency(TenantMixin):
     def __str__(self):
         return self.name
 
+def new_verification_token() -> str:
+    return secrets.token_hex(16)
+
+
 class Domain(DomainMixin):
-    pass
+    """Domena biura. Domena klienta zaczyna publikację dopiero po potwierdzeniu własności (rekord DNS TXT)."""
+
+    verification_token = models.CharField(max_length=64, default=new_verification_token, editable=False)
+    verified_at = models.DateTimeField(null=True, blank=True)
 
 
 class PlatformAdmin(models.Model):
@@ -68,6 +77,8 @@ class PlatformSettings(models.Model):
     max_agencies = models.PositiveIntegerField(default=0)  # 0 = bez limitu
     support_email = models.EmailField(blank=True)
     dns_target = models.CharField(max_length=255, blank=True)  # dokąd klient kieruje rekord DNS własnej domeny
+    # wspólny szablon robots.txt dla wszystkich biur (puste = wbudowany); symbole: {host}, {sitemap}
+    robots_txt_template = models.TextField(blank=True, default="")
 
     @classmethod
     def get(cls) -> "PlatformSettings":

@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Photo } from "@/components/ui/Photo";
+import { useLocale } from "@/lib/i18n";
 
 export type LightboxPhoto = {
   id: number;
@@ -33,6 +34,7 @@ export function PhotoLightbox({
   onIndexChange,
   title,
 }: PhotoLightboxProps) {
+  const { t } = useLocale();
   const labelId = useId();
   const count = photos.length;
   const [mounted, setMounted] = useState(false);
@@ -81,7 +83,7 @@ export function PhotoLightbox({
           onClick={() => onIndexChange(null)}
         >
           <p id={labelId} className="sr-only">
-            Podgląd galerii: {title}
+            {t("public.gallery.preview", { title })}
           </p>
 
           <button
@@ -89,7 +91,7 @@ export function PhotoLightbox({
             onClick={() => onIndexChange(null)}
             className="absolute right-4 top-4 z-[2] rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-white/20"
           >
-            Zamknij
+            {t("common.close")}
           </button>
 
           {count > 1 ? (
@@ -100,7 +102,7 @@ export function PhotoLightbox({
                   e.stopPropagation();
                   go(-1);
                 }}
-                label="Poprzednie zdjęcie"
+                label={t("public.gallery.prev")}
               />
               <LightboxArrow
                 side="right"
@@ -108,7 +110,7 @@ export function PhotoLightbox({
                   e.stopPropagation();
                   go(1);
                 }}
-                label="Następne zdjęcie"
+                label={t("public.gallery.next")}
               />
             </>
           ) : null}
@@ -139,7 +141,7 @@ export function PhotoLightbox({
             <figcaption className="mt-3 text-center text-sm text-white/75">
               {(index ?? 0) + 1} / {count}
               <span className="mx-2 text-white/35">·</span>
-              Kliknij tło lub Esc, aby zamknąć
+              {t("public.gallery.closeHint")}
             </figcaption>
           </motion.figure>
         </motion.div>

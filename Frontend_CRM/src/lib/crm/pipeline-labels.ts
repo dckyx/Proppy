@@ -124,6 +124,24 @@ export function formatDateTime(
   });
 }
 
+/** Data i godzina w strefie Europe/Warsaw (niezależnie od strefy przeglądarki) */
+export function formatDateTimeWarsaw(
+  iso: string | null | undefined,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(LOCALE_TAG[locale], {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Warsaw",
+  });
+}
+
 export function toLocalInputValue(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);

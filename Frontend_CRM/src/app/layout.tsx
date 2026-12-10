@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "EstateCRM",
-    template: "%s · EstateCRM",
+    default: "Proppy",
+    template: "%s · Proppy",
   },
   description: "CRM i strony z ofertami dla biur nieruchomości",
 };

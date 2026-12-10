@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
 from django.core.exceptions import ObjectDoesNotExist
@@ -23,6 +25,10 @@ PROPERTY_TYPES = {"flat", "house", "plot", ""}
 
 
 MAX_REQUIREMENT_LOCATIONS = 20
+
+
+# kod pocztowy: 00-000 albo samo 00000 (normalizowane do postaci z myślnikiem)
+POSTAL_CODE_RE = re.compile(r"^(\d{2})-?(\d{3})$")
 
 
 def _point_to_geojson(point):
@@ -223,6 +229,18 @@ class ClientListSerializer(serializers.ModelSerializer):
     assigned_agent_name = serializers.SerializerMethodField()
     email = serializers.EmailField(required=False, allow_blank=True)
     phone = serializers.CharField(required=False, allow_blank=True)
+    address_city = serializers.CharField(
+        required=False, allow_blank=True, max_length=100
+    )
+    address_postal_code = serializers.CharField(
+        required=False, allow_blank=True, max_length=10
+    )
+    address_street = serializers.CharField(
+        required=False, allow_blank=True, max_length=150
+    )
+    address_house_number = serializers.CharField(
+        required=False, allow_blank=True, max_length=20
+    )
     notes = serializers.CharField(required=False, allow_blank=True)
     has_requirements = serializers.SerializerMethodField()
     matches_count = serializers.SerializerMethodField()
@@ -235,6 +253,10 @@ class ClientListSerializer(serializers.ModelSerializer):
             "last_name",
             "email",
             "phone",
+            "address_city",
+            "address_postal_code",
+            "address_street",
+            "address_house_number",
             "is_buyer",
             "is_seller",
             "status",
@@ -264,6 +286,17 @@ class ClientListSerializer(serializers.ModelSerializer):
         if hasattr(obj, "_matches_count"):
             return obj._matches_count
         return obj.matches.count()
+
+    def validate_address_postal_code(self, value):
+        value = (value or "").strip()
+        if not value:
+            return ""
+        match = POSTAL_CODE_RE.match(value)
+        if not match:
+            raise serializers.ValidationError(
+                "Podaj kod pocztowy w formacie 00-000."
+            )
+        return f"{match.group(1)}-{match.group(2)}"
 
     def validate_status(self, value):
         if value not in CLIENT_STATUSES:

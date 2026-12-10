@@ -49,9 +49,10 @@ def notify_about_lead(sender, lead, source, **kwargs):
 
 @receiver(entity_changed, dispatch_uid="audit_on_entity_changed")
 def audit_entity_change(sender, entity_type, instance, old, new, actor, **kwargs):
+    # zwykła zmiana pól to "update", a pliki umów podają własny rodzaj (file_upload, file_download…)
     write_audit(
         user=actor,
-        event_type="update",
+        event_type=kwargs.get("event_type", "update"),
         entity_type=entity_type,
         entity_id=instance.pk,
         old_value=old,

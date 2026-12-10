@@ -41,10 +41,10 @@ export function PublicHeader({ agency }: PublicHeaderProps) {
   const contact = { href: "/kontakt", label: t("public.nav.contact") };
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
+    <header className="site-header sticky top-0 z-40 px-3 pt-3 sm:px-4">
       <div
         className={[
-          "mx-auto max-w-6xl rounded-2xl border bg-background/80 backdrop-blur-xl transition-[box-shadow,border-color,background-color] duration-300",
+          "site-header-bar mx-auto max-w-6xl rounded-2xl border bg-background/80 backdrop-blur-xl transition-[box-shadow,border-color,background-color] duration-300",
           scrolled
             ? "border-primary/15 bg-background/90 shadow-[0_10px_30px_-14px_rgba(0,0,0,0.3)]"
             : "border-primary/10 shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)]",
@@ -76,7 +76,7 @@ export function PublicHeader({ agency }: PublicHeaderProps) {
           </Link>
 
           <nav
-            className="hidden items-center gap-0.5 rounded-full bg-primary/[0.05] p-1 md:flex"
+            className="site-nav hidden items-center gap-0.5 rounded-full bg-primary/[0.05] p-1 md:flex"
             aria-label={t("public.nav.mainNav")}
           >
             {links.map((link) => {
@@ -87,7 +87,7 @@ export function PublicHeader({ agency }: PublicHeaderProps) {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={[
-                    "relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+                    "site-nav-link relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
                     active
                       ? "text-primary"
                       : "text-foreground/60 hover:text-primary",
@@ -97,7 +97,7 @@ export function PublicHeader({ agency }: PublicHeaderProps) {
                     <motion.span
                       layoutId="public-nav-pill"
                       aria-hidden
-                      className="absolute inset-0 rounded-full bg-background shadow-sm ring-1 ring-primary/10"
+                      className="site-nav-pill absolute inset-0 rounded-full bg-background shadow-sm ring-1 ring-primary/10"
                       transition={{
                         type: "spring",
                         stiffness: 420,
@@ -114,7 +114,7 @@ export function PublicHeader({ agency }: PublicHeaderProps) {
           <div className="flex items-center gap-2">
             <Link
               href={contact.href}
-              className="hidden items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-background shadow-sm transition hover:bg-secondary hover:shadow md:inline-flex"
+              className="site-btn site-btn-pill hidden items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-background shadow-sm transition hover:bg-secondary hover:shadow md:inline-flex"
             >
               {contact.label}
               <ArrowRight size={14} aria-hidden />

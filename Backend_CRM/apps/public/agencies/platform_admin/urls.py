@@ -23,6 +23,7 @@ urlpatterns = [
     path("agencies/<int:pk>/restore/", agencies.AgencyRestoreView.as_view()),
     path("agencies/<int:pk>/domains/", agencies.DomainListView.as_view()),
     path("agencies/<int:pk>/domains/<int:domain_id>/", agencies.DomainDetailView.as_view()),
+    path("agencies/<int:pk>/domains/<int:domain_id>/verify/", agencies.DomainVerifyView.as_view()),
     path("agencies/<int:pk>/admins/", agencies.AgencyAdminsView.as_view()),
     path("agencies/<int:pk>/users/", agencies.AgencyUsersView.as_view()),
     path("agencies/<int:pk>/users/<int:user_id>/", agencies.AgencyUserDetailView.as_view()),

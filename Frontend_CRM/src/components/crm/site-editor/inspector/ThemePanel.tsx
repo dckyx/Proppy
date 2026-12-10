@@ -12,8 +12,78 @@ import {
   matchPreset,
 } from "@/lib/site/site-themes";
 import type { AgencyThemeSettings } from "@/types";
+import {
+  SITE_STYLES,
+  resolveSiteStyle,
+  type SiteStyleId,
+} from "@/lib/site/site-styles";
 import { BASE_COLORS } from "./StylePanel";
 import { Segmented } from "./controls";
+
+/** Miniatura stylu: nagłówek, karta i przycisk narysowane kolorami i kształtami danego stylu */
+function StyleThumb({ id }: { id: SiteStyleId }) {
+  const style = SITE_STYLES.find((x) => x.id === id)!;
+  const c = style.theme;
+  const radius =
+    id === "editorial" ? 0 : id === "glass" ? 10 : id === "minimal" ? 3 : 6;
+  const glass = id === "glass";
+  const border = glass
+    ? "1px solid #ffffffcc"
+    : `1px solid ${c.primary_color}22`;
+  const panel = glass ? "#ffffff99" : undefined;
+  return (
+    <span
+      aria-hidden
+      className="block overflow-hidden rounded"
+      style={{
+        backgroundColor: c.background_color,
+        backgroundImage: glass
+          ? `radial-gradient(circle at 10% 0%, ${c.accent_color}66, transparent 60%)`
+          : undefined,
+        padding: 6,
+      }}
+    >
+      <span
+        className="mb-1.5 flex h-3 items-center justify-between px-1.5"
+        style={{
+          border,
+          backgroundColor: panel,
+          borderRadius: id === "classic" || glass ? 99 : radius,
+          borderWidth: id === "editorial" ? "0 0 2px" : undefined,
+        }}
+      >
+        <span
+          className="h-1 w-4 rounded-sm"
+          style={{ backgroundColor: c.primary_color }}
+        />
+        <span
+          className="h-1 w-6 rounded-sm opacity-50"
+          style={{ backgroundColor: c.primary_color }}
+        />
+      </span>
+      <span className="flex gap-1.5">
+        <span
+          className="h-9 flex-1 p-1"
+          style={{ border, borderRadius: radius, backgroundColor: panel }}
+        >
+          <span className="block h-4 rounded-[1px] opacity-30" style={{ backgroundColor: c.secondary_color }} />
+          <span className="mt-1 block h-1 w-3/4 rounded-sm" style={{ backgroundColor: c.primary_color }} />
+        </span>
+        <span className="flex w-1/3 flex-col justify-center gap-1">
+          <span className="h-1.5 rounded-sm" style={{ backgroundColor: c.text_color, opacity: 0.7 }} />
+          <span
+            className="h-2.5"
+            style={{
+              backgroundColor: c.primary_color,
+              borderRadius: id === "classic" || glass ? 99 : radius,
+            }}
+          />
+          <span className="h-1 w-1/2 rounded-sm" style={{ backgroundColor: c.accent_color }} />
+        </span>
+      </span>
+    </span>
+  );
+}
 
 export function ThemePanel({
   theme,
@@ -22,6 +92,7 @@ export function ThemePanel({
   theme: AgencyThemeSettings;
   onTheme: (patch: Partial<AgencyThemeSettings>, key?: string) => void;
 }) {
+  const activeStyle = resolveSiteStyle(theme.site_style);
   const activePreset = matchPreset(theme);
   const activeFont = matchFontPair(theme);
   const isBase = COLOR_FIELDS.every(
@@ -32,7 +103,37 @@ export function ThemePanel({
   return (
     <div className="space-y-5">
       <section className="space-y-2">
-        <span className="text-xs text-foreground/55">Gotowe motywy</span>
+        <span className="text-xs text-foreground/55">Styl strony</span>
+        <div className="grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2">
+          {SITE_STYLES.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              // styl ustawia kolory, czcionki i zaokrąglenia, które można potem zmienić ręcznie
+              onClick={() => onTheme({ ...st.theme, site_style: st.id })}
+              aria-pressed={activeStyle === st.id}
+              title={st.description}
+              className={[
+                "rounded-md border p-2 text-left transition",
+                activeStyle === st.id
+                  ? "border-sky-500 ring-1 ring-sky-500"
+                  : "border-primary/10 hover:border-primary/30",
+              ].join(" ")}
+            >
+              <StyleThumb id={st.id} />
+              <span className="mt-1.5 block text-xs font-medium text-primary">
+                {st.name}
+              </span>
+              <span className="block text-[11px] leading-snug text-foreground/50">
+                {st.description}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <span className="text-xs text-foreground/55">Palety kolorów</span>
         <div className="grid grid-cols-2 gap-1.5">
           {THEME_PRESETS.map((preset) => (
             <button

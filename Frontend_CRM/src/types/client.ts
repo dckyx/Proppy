@@ -9,6 +9,10 @@ export type Client = SoftDelete & {
   last_name: string;
   email: string | null;
   phone: string | null;
+  address_city?: string | null;
+  address_postal_code?: string | null;
+  address_street?: string | null;
+  address_house_number?: string | null;
   is_buyer: boolean;
   is_seller: boolean;
   status: ClientStatus;

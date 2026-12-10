@@ -29,10 +29,10 @@ export default async function KontaktSaasPage() {
       <p className="text-sm">
         {t.mail}{" "}
         <a
-          href="mailto:kontakt@proppy.pl"
+          href="mailto:kontakt@proppy-crm.tech"
           className="font-medium text-stone-900 underline-offset-4 hover:underline dark:text-stone-50"
         >
-          kontakt@proppy.pl
+          kontakt@proppy-crm.tech
         </a>
       </p>
     </SaasSubpage>

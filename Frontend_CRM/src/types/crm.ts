@@ -111,6 +111,13 @@ export type AgencyContract = {
   status: ContractStatus | string;
   file_url: string;
   file_name: string;
+  file_size?: number | null;
+  file_uploaded_at?: string | null;
+  file_uploaded_by?: number | null;
+  file_uploaded_by_name?: string | null;
+  file_modified_at?: string | null;
+  file_modified_by?: number | null;
+  file_modified_by_name?: string | null;
   agent_name?: string | null;
   client_name?: string | null;
   property_title?: string | null;

@@ -1,2 +1,1 @@
-# Optional object storage (gallery / documents). App falls back to MEDIA_ROOT without it.
-boto3>=1.34.0
+# boto3 jest już w requirements.txt (S3 jest obowiązkowe); plik zostaje, bo Dockerfile go kopiuje.

@@ -25,7 +25,6 @@ x-backend-env: &backend-env
   CELERY_BROKER_URL: redis://redis:6379/0
   CELERY_RESULT_BACKEND: redis://redis:6379/0
   CELERY_TASK_ALWAYS_EAGER: "0"
-  MEDIA_PUBLIC_BASE: ${MEDIA_PUBLIC_BASE:-}
   EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
   EMAIL_HOST: ${EMAIL_HOST:-localhost}
   EMAIL_PORT: ${EMAIL_PORT:-25}
@@ -33,10 +32,11 @@ x-backend-env: &backend-env
   EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
   EMAIL_USE_TLS: ${EMAIL_USE_TLS:-0}
   DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Proppy CRM <no-reply@localhost>}
-  AWS_STORAGE_BUCKET_NAME: ${AWS_STORAGE_BUCKET_NAME:-}
-  AWS_S3_REGION_NAME: ${AWS_S3_REGION_NAME:-}
-  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+  # pliki idą tylko do AWS S3 (bez nich kontenery się nie uruchomią)
+  AWS_STORAGE_BUCKET_NAME: ${AWS_STORAGE_BUCKET_NAME:?ustaw AWS_STORAGE_BUCKET_NAME (bucket S3 na pliki)}
+  AWS_S3_REGION_NAME: ${AWS_S3_REGION_NAME:?ustaw AWS_S3_REGION_NAME (np. eu-central-1)}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?ustaw AWS_ACCESS_KEY_ID}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?ustaw AWS_SECRET_ACCESS_KEY}
   AWS_S3_PRIVATE: ${AWS_S3_PRIVATE:-true}
   AWS_S3_SSE: ${AWS_S3_SSE:-AES256}
 
@@ -74,9 +74,6 @@ services:
     environment:
       <<: *backend-env
       RUN_MIGRATIONS: "1"
-      SERVE_MEDIA: "0"
-    volumes:
-      - media_data:/app/media
     depends_on:
       db:
         condition: service_healthy
@@ -91,8 +88,6 @@ services:
     environment:
       <<: *backend-env
       RUN_MIGRATIONS: "0"
-    volumes:
-      - media_data:/app/media
     depends_on:
       backend:
         condition: service_started
@@ -132,4 +127,3 @@ services:
 
 volumes:
   postgres_data:
-  media_data:

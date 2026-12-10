@@ -17,7 +17,7 @@ export default async function Page() {
         privacyHref="/polityka-prywatnosci"
         controller={{
           name: "Proppy CRM (zespół projektu)",
-          details: ["kontakt@proppy.pl"],
+          details: ["kontakt@proppy-crm.tech"],
           site: `${ROOT_DOMAIN}/polityka-cookies`,
         }}
       />
