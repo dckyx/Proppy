@@ -1,6 +1,6 @@
-# EstateCRM (Proppy)
+# Proppy
 
-EstateCRM to system CRM dla biur nieruchomości, udostępniany jako usługa (SaaS). Każde biuro ma własny panel CRM, stronę internetową z ofertami oraz osobną subdomenę. Projekt powstał jako praca inżynierska.
+Proppy to system CRM dla biur nieruchomości, udostępniany jako usługa. Każde biuro ma własny panel CRM, stronę internetową z ofertami oraz osobną subdomenę. Projekt powstał jako praca inżynierska.
 
 ## Funkcje
 
@@ -87,3 +87,7 @@ npm run test:e2e
 - środowisko deweloperskie i opcjonalny AWS S3: [docs/DOCKER.md](docs/DOCKER.md).
 
 Wartości `NEXT_PUBLIC_*` są zapisywane podczas budowania obrazu, więc po ich zmianie trzeba zbudować go ponownie (`--build`).
+
+Demo:
+https://proppy-crm.tech
+https://oferty.huubi.dev
